@@ -149,9 +149,15 @@ export const CATALOGOS_SEMILLA: Record<string, ItemCatalogo[]> = {
   'tipos-identificacion': items(
     ['CC', 'Cédula de ciudadanía'],
     ['TI', 'Tarjeta de identidad'],
+    ['RC', 'Registro civil'],
     ['CE', 'Cédula de extranjería'],
+    ['PAS', 'Pasaporte'],
     ['PPT', 'Permiso por protección temporal'],
-    ['PAS', 'Pasaporte']
+    ['PEP', 'Permiso especial de permanencia'],
+    ['SC', 'Salvoconducto de permanencia'],
+    ['CD', 'Carné diplomático'],
+    ['NUIP', 'NUIP'],
+    ['OT', 'Otro']
   ),
   estratos: items(['1', 'Estrato 1'], ['2', 'Estrato 2'], ['3', 'Estrato 3'], ['4', 'Estrato 4'], ['5', 'Estrato 5'], ['6', 'Estrato 6']),
   // Listado completo (Psicología). Fuente: «Revisión de Flujos Línea Alma» y formulario Violeta Te Orienta, sección 6.
@@ -177,6 +183,7 @@ export const CATALOGOS_SEMILLA: Record<string, ItemCatalogo[]> = {
     ['LINEA_122', 'Línea 122 - Fiscalía'],
     ['LINEA_155', 'Línea 155 - Nacional'],
     ['MODULO_DIVERSO_123', 'Módulo Diverso Línea 123 Social'],
+    ['PROCURADURIA', 'Procuraduría General de la Nación'],
     ['RUTA_SALUD', 'Ruta de salud'],
     ['OTRA', 'Otra (¿Cuál?)'],
     ['SIN_DECISION', 'No acepta / No toma ninguna decisión en esta sesión']
@@ -186,14 +193,6 @@ export const CATALOGOS_SEMILLA: Record<string, ItemCatalogo[]> = {
     ['SPYB', 'Seguridad a personas y bienes'],
     ['MASCULINIDADES', 'Programa de masculinidades'],
     ['BIENESTAR_FACULTAD', 'Bienestar universitario de la facultad, escuela o instituto correspondiente']
-  ),
-  'rutas-externas-aph': items(
-    ['COMISARIA_FAMILIA', 'Comisaría de Familia – CDF'],
-    ['FISCALIA', 'Fiscalía General de la Nación – FGN'],
-    ['INSPECCION_POLICIA', 'Inspección de Policía'],
-    ['PROCURADURIA', 'Procuraduría General de la Nación'],
-    ['RUTA_SALUD', 'Ruta de salud'],
-    ['OTRA', 'Otra (¿Cuál?)']
   ),
   'motivos-cierre-aph': items(
     ['NO_ACEPTA_PSICOLOGIA', 'La persona no desea atención psicológica'],

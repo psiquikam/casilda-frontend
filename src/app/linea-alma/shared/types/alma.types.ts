@@ -294,7 +294,6 @@ export type NombreCatalogo =
   | 'parentescos-solicitante'
   | 'textos-consentimiento'
   | 'destinos-internos-aph'
-  | 'rutas-externas-aph'
   | 'identidades-genero'
   | 'vinculos-udea'
   // Psicología
@@ -314,7 +313,6 @@ export const NOMBRES_CATALOGO: readonly NombreCatalogo[] = [
   'parentescos-solicitante',
   'textos-consentimiento',
   'destinos-internos-aph',
-  'rutas-externas-aph',
   'identidades-genero',
   'vinculos-udea',
   'dimensiones-salud-mental',

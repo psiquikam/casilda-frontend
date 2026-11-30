@@ -658,6 +658,18 @@ Rama `fix/07/20/casilda/ajustes-LA-psicologia`. Pedido del equipo: que nadie ten
 - **No se usó `mat-timepicker`:** `CustomDateAdapter` no maneja horas y cambiarlo afecta a toda la aplicación.
 - **Sin tocar:** el módulo antiguo `atencion-pr` y los campos de fecha de otros módulos (Equipo de Atención, SPyB).
 
+### 2026-11-30 — Línea Alma: solicitud de ajustes de APH
+Rama `fix/11/021/casilda/solicitud-ajustes-linea-alma`. Respuesta punto por punto en
+`docs/contratos/linea-alma/contrato-revision-flujos-2026-11.md` §7; pedidos a Backend (BE-24…27) en
+`revision-backend-vs-front-2026-11-20.md` §0.7.
+
+- Título «Solicitud de Atención», «¿Cuál es la relación?», «Fecha de remisión», tipos de documento completos (mock; en producción
+  salen del maestro compartido) y aviso de datos precargados al tomar una remisión.
+- «Peligro inminente» pasa a **«No realización de triaje»**; el peligro se marca aparte y es lo único que habilita activar rutas sin
+  consentimiento (`omisionTriaje.peligroInminente` ya no es siempre `true`). Con `extensiones: false` la casilla es obligatoria.
+- APH usa el listado externo completo (`rutas-externas-aph` retirado) y puede registrar novedades desde el detalle también después de
+  derivar a Psicología. El PDF del manual APH no se regeneró.
+
 ### Pendiente
 0. **Línea Alma Psicología, decisiones y backend (2026-11-30):** el equipo debe resolver las tres preguntas de recontactos
    (`estado-actual-front-back-2026-11-30.md` §5.3): si el recontacto sobre un caso cerrado es lo que quiere producto, quién decide

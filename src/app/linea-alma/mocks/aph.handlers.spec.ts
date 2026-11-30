@@ -150,6 +150,13 @@ describe('manejadores mock de APH', () => {
       expect((con.cuerpo as AtencionAphDto).omisionTriaje?.peligroInminente).toBeTrue();
     });
 
+    it('permite no realizar el triaje por un motivo distinto al peligro inminente', () => {
+      const a = crearBorrador();
+      const r = llamar('PUT', `/atenciones-aph/${a.idAtencion}/triaje`, { version: 1, peligroInminente: false, justificacionOmision: 'La llamada se cortó antes del triaje.' });
+      expect(r.estado).toBe(200);
+      expect((r.cuerpo as AtencionAphDto).omisionTriaje?.peligroInminente).toBeFalse();
+    });
+
     it('no acepta triaje y omisión a la vez', () => {
       const a = crearBorrador();
       const r = llamar('PUT', `/atenciones-aph/${a.idAtencion}/triaje`, { version: 1, triaje: 'BAJO', peligroInminente: true, justificacionOmision: 'Justificación larga.' });
@@ -452,7 +459,6 @@ describe('manejadores mock de APH', () => {
         'destinos-internos',
         'rutas-externas',
         'destinos-internos-aph',
-        'rutas-externas-aph',
         'parentescos-solicitante',
         'identidades-genero',
         'vinculos-udea',
@@ -465,12 +471,11 @@ describe('manejadores mock de APH', () => {
       }
     });
 
-    it('APH ofrece 3 remisiones internas y 6 externas; Psicología, el listado completo', () => {
+    it('APH ofrece 3 remisiones internas; las externas son el listado completo, igual que en Psicología', () => {
       const largo = (nombre: string) => (llamar('GET', `/catalogos/${nombre}`).cuerpo as unknown[]).length;
       expect(largo('destinos-internos-aph')).toBe(3);
-      expect(largo('rutas-externas-aph')).toBe(6);
       expect(largo('destinos-internos')).toBe(7);
-      expect(largo('rutas-externas')).toBe(15);
+      expect(largo('rutas-externas')).toBe(16);
     });
 
     it('la relación con la persona tiene las 16 opciones de la revisión de flujos', () => {

@@ -200,7 +200,7 @@ Aquí se identifica a la persona que requiere atención, se consulta si ya tiene
 
 | # | Qué hacer |
 |:--:|---|
-| **1** | **Tipo de documento** (obligatorio). |
+| **1** | **Tipo de documento** (obligatorio): cédula, tarjeta de identidad, registro civil, cédula de extranjería, pasaporte, permiso por protección temporal, permiso especial de permanencia, salvoconducto, carné diplomático, NUIP u otro. Con el servicio real se muestran los tipos que tenga cargados Backend. |
 | **2** | **Número de documento** (obligatorio), sin puntos ni espacios; solo acepta dígitos. Con *Enter* también consulta. |
 | **3** | Pulse **Consultar**. El sistema revisa si la persona ya tiene historial (ver la tabla de abajo). |
 | **4** | Datos de la persona: **primer y segundo nombre, primer y segundo apellido** (solo letras), fecha de nacimiento, identidad de género, vínculo con la universidad, correo personal, ciudad de residencia y estrato. **Pregunte solo lo que la persona quiera compartir.** |
@@ -211,6 +211,7 @@ Aquí se identifica a la persona que requiere atención, se consulta si ya tiene
 | Sin historial | «No encontramos atenciones previas…» | Continúe normalmente. |
 | Con historial | «La persona ya tiene historial en Línea Alma…» | La llamada se registra como **atención nueva**; no se vincula sola. |
 | **Seguimiento psicológico activo** | Aviso con fecha del próximo seguimiento y profesional a cargo | Solo informativo. El sistema avisa a Psicología; **usted no vincula nada**. |
+| Con historial, sin seguimiento ni caso cerrado | El mismo aviso añade que no hay seguimiento activo ni caso cerrado | Continúe con el registro. |
 | **Caso cerrado** | Aviso con número de caso y fecha de cierre | Si la persona solo necesita contención, vea la [sección 8.3](#83-contención-después-del-cierre). |
 
 ![Captura 5. Consulta con seguimiento psicológico activo](manual-linea-alma/img/05-alerta-seguimiento.png)
@@ -253,7 +254,7 @@ Se habilita cuando el paso 2 está completo y guardado. Seleccione **el nivel qu
 | # | Qué hacer |
 |:--:|---|
 | **1** | Elija **Alto**, **Medio** o **Bajo**. De él depende el plazo de primer contacto de Psicología. |
-| **2** | **Peligro inminente para la vida:** permite omitir el triaje (ver abajo). |
+| **2** | **No realización de triaje:** exige explicar el motivo (ver abajo). |
 | **3** | Pulse **Guardar triaje**. |
 | **4** | **Nota de valoración APH** (opcional): Psicología la verá como la nota de APH. Tiene su propio botón de guardado. |
 
@@ -263,19 +264,19 @@ Se habilita cuando el paso 2 está completo y guardado. Seleccione **el nivel qu
 | Medio | 24 horas |
 | Bajo | 48 horas |
 
-**Si hay peligro inminente para la vida**, elija esa opción, escriba la **justificación** (mínimo 10 caracteres: la situación que obliga a actuar sin triaje) y pulse **Registrar omisión del triaje**. Podrá activar de inmediato a SPyB o a las líneas 123 **sin esperar el consentimiento**. Para derivar luego a Psicología deberá registrar el triaje.
+**Si no va a realizar el triaje**, elija **No realización de triaje**, escriba el **motivo** (mínimo 10 caracteres) y pulse **Registrar que no se realiza**. Si el motivo es un riesgo para la vida, marque **Hay peligro inminente para la vida**: solo así podrá activar de inmediato a SPyB o a las líneas 123 **sin esperar el consentimiento**. Con el servicio real, por ahora solo se puede dejar de realizar el triaje por peligro inminente y la casilla es obligatoria. Para derivar luego a Psicología deberá registrar el triaje.
 
-![Captura 8. Peligro inminente](manual-linea-alma/img/08-peligro-inminente.png)
+![Captura 8. No realización de triaje](manual-linea-alma/img/08-peligro-inminente.png)
 
-*Captura 8. Triaje omitido por peligro inminente.*
+*Captura 8. No realización de triaje.*
 
 | # | Qué hacer |
 |:--:|---|
-| **1** | Elija **Peligro inminente para la vida**. |
-| **2** | Escriba la **justificación** de la omisión. |
-| **3** | Pulse **Registrar omisión del triaje**. |
+| **1** | Elija **No realización de triaje**. |
+| **2** | Escriba el **motivo** y, si corresponde, marque el peligro inminente. |
+| **3** | Pulse **Registrar que no se realiza**. |
 
-Cuando el triaje o la omisión queden registrados, pulse **Continuar a remisiones**.
+Cuando el triaje o el motivo queden registrados, pulse **Continuar a remisiones**.
 
 ### 6.4. Paso 4 · Remisiones
 
@@ -323,11 +324,13 @@ Reúne la remisión a Psicología y las remisiones y rutas internas y externas.
 
 La regla de consentimiento es la misma de la remisión a Psicología; solo si hay **peligro inminente** y la instancia lo admite puede marcar **«activar sin esperar el consentimiento»**, y la remisión queda marcada así.
 
-**Remisiones externas.** Pulse **Agregar remisión externa**, elija la **entidad** (Comisaría de Familia, Fiscalía, Inspección de Policía, Procuraduría, Ruta de salud u Otra), indique la **fecha de activación** y el **motivo** y pulse **Registrar ruta**.
+**Remisiones externas.** Pulse **Agregar remisión externa**, elija la **entidad** (Código Fucsia, Comisaría de Familia, Defensoría del Pueblo, Dupla psicojurídica, Fiscalía, Gerencia de Diversidades, Inspección de Policía, Procuraduría, Ruta de salud, las líneas 122, 123 y 155, Módulo Diverso u Otra), indique la **fecha de remisión** y el **motivo** y pulse **Registrar ruta**.
 
 **«No acepta» y «No aplica».** Estas opciones solo dejan constancia: **no piden consentimiento ni motivo** y no llegan a ninguna bandeja.
 
 **Novedades y cierre de cada remisión.** Cada remisión admite **varias novedades** con fecha y hora, útiles cuando vuelve a comunicarse con la persona y esta le cuenta cómo va el trámite: pulse **Agregar novedad**, escriba la novedad (entre 5 y 500 caracteres) y la fecha y hora en que la supo (no puede ser futura). En las rutas externas use **Actualizar estado** para marcarla *En seguimiento* o *Cerrada* con su resultado; en una remisión interna, **Cerrar derivación** con el resultado.
+
+**Dónde registrar las novedades después.** En **Menú → Línea Alma → Remisiones recibidas → Mis atenciones**, pulse **Ver detalle** y busque la remisión: **Agregar novedad** sigue disponible mientras la atención no esté cerrada, también después de derivar a Psicología.
 
 > ℹ️ **Remitir o cerrar una remisión no cierra la atención.** La atención sigue *En gestión*; se cierra aparte ([sección 8.2](#82-cerrar-la-atención)). ⚠️ **Mientras haya rutas externas en curso no podrá cerrar la atención.**
 
@@ -338,7 +341,7 @@ La regla de consentimiento es la misma de la remisión a Psicología; solo si ha
 | **La persona llama y quiere ayuda** | Una estudiante llama angustiada y acepta hablar con Psicología. | Registra la solicitud directa, completa la persona y los hechos, registra el triaje y deriva con consentimiento verbal. | La atención pasa a *Esperando a Psicología* con un plazo según el triaje. |
 | **Llama un familiar** | La madre de una estudiante llama preocupada por su hija. | En el paso 1 elige *Solicitud indirecta*, escribe los datos de la madre y la relación; en el paso 2, los de la estudiante. | La atención queda a nombre de la estudiante; los datos de la madre quedan como «quien se comunica». |
 | **La persona ya tiene un caso** | Quien llama ya tiene seguimiento activo con Psicología. | Consulta el documento y lee el aviso; registra la llamada como atención nueva. | Psicología recibe un *recontacto* y decide si vincula, abre un caso nuevo o registra una contención puntual. |
-| **Hay peligro inminente** | La persona refiere que está en riesgo ahora. | Elige *Peligro inminente*, justifica la omisión del triaje y agrega una remisión a SPyB o a la línea 123 sin esperar el consentimiento. | La remisión queda marcada como activada sin consentimiento previo. |
+| **Hay peligro inminente** | La persona refiere que está en riesgo ahora. | Elige *No realización de triaje*, explica el motivo, marca el peligro inminente y agrega una remisión a SPyB o a la línea 123 sin esperar el consentimiento. | La remisión queda marcada como activada sin consentimiento previo. |
 | **La persona no quiere Psicología** | Llama, pero solo quiere desahogarse. | Registra el triaje, responde que no desea remisión y, si hace falta, agrega remisiones; luego cierra la atención. | La atención se cierra **sin número de caso**: el caso solo se crea cuando Psicología atiende. |
 | **Hay que avisar a otra dependencia** | La situación requiere que SPyB o la UAD la conozcan. | En el paso 4 agrega una remisión interna con motivo y consentimiento. | Llega a la bandeja del módulo que corresponde. |
 | **Seguimiento de una remisión** | Dos días después la persona vuelve a llamar y cuenta cómo va el trámite. | En la remisión pulsa *Agregar novedad* con la fecha y hora en que lo supo. | Queda en el historial de esa remisión; la atención sigue abierta. |
@@ -375,9 +378,9 @@ Si escribió datos y intenta salir de la pantalla (por ejemplo, con el menú), e
 | **3** | Pulse **Tomar remisión** en la fila. |
 | **4** | Cada fila muestra código, persona, origen o canal, fecha, resumen y estado; si está derivada, el **plazo del primer contacto**. |
 
-**Tomar una remisión.** Se abre **la misma pantalla de «Registrar nueva atención»**, con todos los campos, para que complete el registro. **APH que atiende** y **Fecha y hora de atención** vienen asignadas. Si la remisión ya trae triaje, se abre en el paso 3. Si otra persona la tomó antes, el sistema avisa del conflicto y recarga la lista; elija otra.
+**Tomar una remisión.** Se abre **la misma pantalla de «Registrar nueva atención»**, con todos los campos, para que complete el registro. **APH que atiende** y **Fecha y hora de atención** vienen asignadas. Si la remisión ya trae triaje, se abre en el paso 3. Un aviso arriba lista los **datos que llegaron con la remisión**: siempre el documento y, según lo que haya enviado el origen, nombres, teléfono, correo, ciudad, estrato, datos de quien solicita y motivo de consulta. Verifíquelos con la persona. Si otra persona la tomó antes, el sistema avisa del conflicto y recarga la lista; elija otra.
 
-**Retomar un borrador:** en *Mis atenciones* pulse **Retomar**. Para solo consultar: **Ver detalle**.
+**Retomar un borrador:** en *Mis atenciones* pulse **Retomar**. Para consultar o registrar novedades de las remisiones: **Ver detalle**.
 
 > **Cualquier perfil APH ve todas las remisiones recibidas**, no solo las propias; así se puede cubrir el cambio de turno. Quien tiene rol de Revisión solo ve el botón **Ver**.
 
@@ -682,7 +685,7 @@ Las etiquetas **Hoy** y **Pendiente de registrar** (control que ya pasó sin seg
 |---|---|---|
 | «Elija el canal de ingreso para continuar» | Falta el canal (o la relación, en una solicitud indirecta) | Complételo y pulse *Continuar*. |
 | «El triaje se habilita cuando complete los campos obligatorios…» | Falta algo obligatorio del paso 2 | Revise los campos con asterisco y pulse *Guardar y continuar*. |
-| «Seleccione el triaje o registre el peligro inminente para continuar» | Falta el triaje | Elija un nivel u omítalo con justificación. |
+| «Seleccione el nivel de triaje o «No realización de triaje» para continuar» | Falta el triaje | Elija un nivel o registre por qué no se realiza. |
 | «Falta registrar el consentimiento de la persona…» | La derivación exige consentimiento | Lea el texto y marque la casilla, o use peligro inminente si aplica. |
 | «Para derivar a Psicología primero registre el triaje» | No hay triaje | Vuelva a *Guardar triaje*. |
 | «Antes de continuar consulte el documento…» | No consultó si la persona tiene historial | Pulse *Consultar*. |
@@ -750,7 +753,7 @@ La bandeja de Psicología trae estas situaciones ficticias; los códigos `ALMA-�
 | **Solicitud directa / indirecta** | Directa: la persona afectada se comunica. Indirecta: un tercero informa la situación de otra persona. |
 | **Triaje** | Nivel de prioridad (Alto, Medio, Bajo) dado por la herramienta de triaje. |
 | **Primer contacto** | Primera comunicación de Psicología con la persona; tiene plazo según el triaje. |
-| **Peligro inminente** | Riesgo para la vida que permite omitir el triaje y activar remisiones sin consentimiento previo. |
+| **Peligro inminente** | Riesgo para la vida: uno de los motivos para no realizar el triaje, y el único que permite activar remisiones sin consentimiento previo. |
 | **Remisión** | Solicitud que llega de EA, SPyB o UAD, o derivación que APH o Psicología hacen a una instancia interna o entidad externa. |
 | **SPyB** | Seguridad a Personas y Bienes. |
 | **UAD** | Unidad de Asuntos Disciplinarios. |

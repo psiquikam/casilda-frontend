@@ -29,7 +29,10 @@ import { ConsultaPersonaVista } from '../../services/personas-alma.service';
           <mat-icon aria-hidden="true">history</mat-icon>
           <span>
             La persona ya tiene historial en Línea Alma@if (consulta().nombreCompleto) { : <strong>{{ consulta().nombreCompleto }}</strong> }.
-            Esta llamada se registrará como una <strong>atención nueva</strong>.
+            Esta llamada se registrará como una <strong>atención nueva</strong>; las anteriores no se modifican.
+            @if (!consulta().seguimientoActivo && !consulta().casoCerrado) {
+              No tiene seguimiento psicológico activo ni un caso cerrado: continúe con el registro.
+            }
           </span>
         </p>
       }

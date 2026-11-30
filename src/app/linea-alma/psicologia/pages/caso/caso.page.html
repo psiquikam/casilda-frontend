@@ -100,7 +100,7 @@
       <h2 id="caso-riesgo">Riesgo</h2>
       <p class="caso__nota">Se conservan las dos valoraciones: la clínica de Psicología no modifica el triaje de APH (RN-ALMA-04).</p>
       <dl class="caso__datos">
-        <div><dt>Triaje de APH</dt><dd>{{ c.triajeAph ? etiquetaTriaje[c.triajeAph] : 'Omitido por peligro inminente' }}</dd></div>
+        <div><dt>Triaje de APH</dt><dd>{{ c.triajeAph ? etiquetaTriaje[c.triajeAph] : 'No se realizó' }}</dd></div>
         <div><dt>Valoración clínica de Psicología</dt><dd>{{ c.valoracionRiesgo ? etiquetaRiesgo[c.valoracionRiesgo.nivel] : 'Sin valoración' }}</dd></div>
         @if (c.valoracionRiesgo?.descripcion; as d) { <div class="caso__ancho"><dt>Descripción</dt><dd>{{ d }}</dd></div> }
         <div class="caso__ancho">
