@@ -128,6 +128,7 @@ describe('RepartoModalComponent', () => {
     component.guardar();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.reparto-progreso')?.textContent).toContain('Procesando el reparto');
+    expect(fixture.nativeElement.querySelector('.reparto-progreso')?.textContent).not.toContain('de prueba');
     component.cerrar();
     component.guardar();
     expect(dialogRef.disableClose).toBeTrue();
@@ -140,6 +141,20 @@ describe('RepartoModalComponent', () => {
     expect(dialogo.aviso).toHaveBeenCalledWith(jasmine.objectContaining({
       titulo: 'Reparto guardado',
       mensaje: jasmine.stringMatching('no se pudo enviar')
+    }));
+    expect(dialogo.aviso.calls.mostRecent().args[0].mensaje).not.toContain('de prueba');
+  });
+
+  it('informa el envío sin presentar los correos como prueba', () => {
+    solicitudService.asignar.and.returnValue(of({ id: 4, estadoCorreoReparto: 'ENVIADO' } as SolicitudAcompanamientoResponse));
+    component.repartoForm.patchValue({
+      idTipoAsignacion: 1, idTipoServicio: 1, grupoProfesionalId: 7, observaciones: 'Reparto'
+    });
+
+    component.guardar();
+
+    expect(dialogo.aviso).toHaveBeenCalledWith(jasmine.objectContaining({
+      mensaje: 'El reparto se guardó y se enviaron los correos de notificación.'
     }));
   });
 });

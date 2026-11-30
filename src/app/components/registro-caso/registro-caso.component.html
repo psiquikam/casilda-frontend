@@ -19,7 +19,7 @@
       <h1>Registro de primera atención</h1>
     </header>
     @if (!casoId) {
-      <p role="status">Los datos se guardarán al registrar la atención con el consentimiento. Si sale antes, deberá ingresarlos nuevamente.</p>
+      <p role="status">Los datos se guardarán al completar la documentación del caso y cargar el consentimiento. Si sale antes, deberá ingresarlos nuevamente.</p>
     }
     <div class="form-container">
       <mat-card class="form-card">
@@ -986,8 +986,10 @@
                         <span>Seguimientos</span>
                       </ng-template>
                       <div class="tab-padding">
-                        <app-seccion-seguimientos
-                          [(seguimientos)]="seguimientosRegistrados"></app-seccion-seguimientos>
+                        <p>Agende la próxima cita de seguimiento para este caso.</p>
+                        <button mat-raised-button color="primary" type="button" (click)="programarSeguimiento()">
+                          <mat-icon aria-hidden="true">event_available</mat-icon> Agendar seguimiento
+                        </button>
                       </div>
                     </mat-tab>
                     <mat-tab>
@@ -1022,7 +1024,9 @@
               </form>
             </mat-card-content>
             <mat-card-actions align="end">
-              <button mat-raised-button color="primary" [disabled]="guardandoCompromisos" (click)="guardarAtencion()">Guardar</button>
+              @if (getLogicalTabIndex(activeTabIndex) !== 9) {
+                <button mat-raised-button color="primary" [disabled]="guardandoCompromisos" (click)="guardarAtencion()">Guardar</button>
+              }
             </mat-card-actions>
           </mat-card>
         </div>

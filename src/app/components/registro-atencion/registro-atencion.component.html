@@ -35,11 +35,11 @@
     <app-tabla-casos [dataSource]="dataSource" [displayedColumns]="displayedColumnsTablaInicial"
       [serverSidePagination]="true" [totalElements]="totalElementosCasos" [pageIndex]="pageIndexCasos"
       [pageSize]="pageSizeCasos" [expandedElement]="expandedElement"
-      [showManagementActions]="!soloLectura" [showRegisterAction]="!soloLectura"
+      [showManagementActions]="puedeGestionarReparto" [showRegisterAction]="!soloLectura"
       (iniciar)="iniciarAtencion($event)" (visualizar)="visualizarSolicitud($event)"
       (programarSeguimiento)="programarSeguimiento($event)"
       (verHistorial)="verHistorialCaso($event)"
-      (editar)="editarSolicitud($event)" (eliminar)="eliminarSolicitud($event)" (repartir)="repartirCaso($event)"
+      (editar)="editarSolicitud($event)" (repartir)="repartirCaso($event)"
       (expand)="expandedElement = expandedElement === $event ? null : $event"
       (filter)="applyFilter($event.column, $event.event)" (pageChange)="onPageChangeCasos($event)">
     </app-tabla-casos>
@@ -470,8 +470,12 @@
                   <span>Seguimientos</span>
                 </ng-template>
                 <div class="tab-padding">
-                  <app-seccion-seguimientos
-                    [(seguimientos)]="seguimientosRegistrados"></app-seccion-seguimientos>
+                  <p>Agende la próxima cita de seguimiento para este caso.</p>
+                  @if (!soloLectura) {
+                    <button mat-raised-button color="primary" type="button" (click)="programarSeguimiento(casoSeleccionado)">
+                      <mat-icon aria-hidden="true">event_available</mat-icon> Agendar seguimiento
+                    </button>
+                  }
                 </div>
               </mat-tab>
               <mat-tab>
@@ -506,9 +510,11 @@
         </form>
       </mat-card-content>
       <mat-card-actions align="end">
-        <button mat-raised-button color="primary" (click)="guardarAtencion()">
-          {{ casoSeleccionado?.tieneCodigoCaso ? 'Guardar seguimiento' : 'Guardar primera atención' }}
-        </button>
+        @if (activeTabIndex !== 6) {
+          <button mat-raised-button color="primary" (click)="guardarAtencion()">
+            {{ casoSeleccionado?.tieneCodigoCaso ? 'Guardar seguimiento' : 'Guardar primera atención' }}
+          </button>
+        }
       </mat-card-actions>
     </mat-card>
   </div>

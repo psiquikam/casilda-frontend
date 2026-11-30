@@ -3,9 +3,11 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 
 import { RegistroAtencionComponent } from './registro-atencion.component';
+import { TablaCasosComponent } from '../tabla-casos/tabla-casos.component';
 
 describe('RegistroAtencionComponent', () => {
   let component: RegistroAtencionComponent;
@@ -30,6 +32,17 @@ describe('RegistroAtencionComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('habilita la gestión de casos según el permiso de reparto', () => {
+    const permiso = spyOn(component['authService'], 'puedeRepartirSolicitudes').and.returnValue(false);
+    fixture.detectChanges();
+    const tabla = fixture.debugElement.query(By.directive(TablaCasosComponent)).componentInstance as TablaCasosComponent;
+    expect(tabla.showManagementActions).toBeFalse();
+
+    permiso.and.returnValue(true);
+    fixture.detectChanges();
+    expect(tabla.showManagementActions).toBeTrue();
   });
 
   it('no envía discapacidades vacías ni conserva las de otro caso', async () => {

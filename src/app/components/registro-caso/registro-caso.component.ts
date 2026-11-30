@@ -36,7 +36,7 @@ import { SeccionApreciacionesComponent, ApreciacionRegistrada } from '../seccion
 
 import { ModalCompromisosPersonaComponent } from '../modal-compromisos-persona/modal-compromisos-persona.component';
 import { ModalCompromisosProfesionalesComponent } from '../modal-compromisos-profesionales/modal-compromisos-profesionales.component';
-import { SeccionSeguimientosComponent, SeguimientoVbg } from '../seccion-seguimientos/seccion-seguimientos.component';
+import { SeguimientoVbg } from '../seccion-seguimientos/seccion-seguimientos.component';
 import { DialogoExitoComponent } from '../dialog-exito/dialog-exito.component';
 import { ModalCodigosPaisComponent } from '../modal-codigos-pais/modal-codigos-pais.component';
 import { AuthService } from '../../services/auth.service';
@@ -44,6 +44,7 @@ import { AtencionContextoRequestDto, AtencionRegistroRequestDto, CitaDto, Compro
 import { MaestroDto } from '../../services/listas.service';
 import { MaestrosVbgService } from '../../services/maestros-vbg.service';
 import { RegistroVbgDatosService } from '../../services/registro-vbg-datos.service';
+import { AgendamientoSeguimientoService } from '../../services/agendamiento-seguimiento.service';
 import { AMBITO_OCURRENCIA, FORMA_OCURRENCIA, LUGAR_OCURRENCIA, RELACION_MISIONAL, TEXTO_PROTOCOLO_RELACION_MISIONAL } from '../../core/catalogos/catalogo-vbg';
 import { environment } from '../../../environments/environment';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
@@ -73,7 +74,6 @@ import { formatFechaHoraCita } from '../../custom-date-adapter';
         MatAutocompleteModule,
         SeccionPresuntoAgresorComponent,
         SeccionApreciacionesComponent,
-        SeccionSeguimientosComponent,
         MatCheckboxModule,
         FormsModule
     ],
@@ -97,6 +97,7 @@ export class RegistroCasoComponent implements OnInit {
   readonly textoProtocoloRelacionMisional = TEXTO_PROTOCOLO_RELACION_MISIONAL;
   readonly ambitosOcurrencia = AMBITO_OCURRENCIA;
   private readonly registroVbgDatos = inject(RegistroVbgDatosService);
+  private readonly agendamientoSeguimiento = inject(AgendamientoSeguimientoService);
   casoForm!: FormGroup;
   atencionId: number | null = null;
   casoId: number | null = null;
@@ -1220,21 +1221,41 @@ export class RegistroCasoComponent implements OnInit {
     if (this.guardandoCompromisos) return;
     const targetVisualIndex = tabIndex !== null && tabIndex !== undefined ? tabIndex : this.activeTabIndex;
     const targetTabIndex = this.getLogicalTabIndex(targetVisualIndex);
-    if (!this.casoId && (targetTabIndex === 0 || targetTabIndex === 1)) {
-      this.notificacion.info('Los datos permanecen en el formulario. Se guardarán al registrar la primera atención con consentimiento.');
+    if (targetTabIndex === 9) {
+      this.notificacion.info('Use Agendar seguimiento para programar la próxima cita.');
       return;
     }
-    if (!this.casoId && targetTabIndex !== 5) {
-      this.notificacion.error('Guarde primero Registro de atención con el consentimiento para crear el caso.');
+    if (!this.casoId && (targetTabIndex === 0 || targetTabIndex === 1)) {
+      this.notificacion.info('Los datos permanecen en el formulario. Se guardarán al guardar la documentación del caso.');
+      return;
+    }
+    if (!this.casoId && targetTabIndex !== 2 && targetTabIndex !== 5) {
+      this.notificacion.error('Guarde primero la documentación del caso para crear el caso.');
       return;
     }
     if (!this.casoId && !(this.casoForm.get('consentimientoArchivo')?.value instanceof File)) {
       this.notificacion.error('Cargue el consentimiento de atención antes de crear el caso.');
       return;
     }
-    if (targetTabIndex === 5 && !this.resolverIdMaestro(this.casoForm.get('tipoServicio')?.value, this.catalogoTiposServicio)) {
+    if ((targetTabIndex === 5 || (!this.casoId && targetTabIndex === 2))
+        && !this.resolverIdMaestro(this.casoForm.get('tipoServicio')?.value, this.catalogoTiposServicio)) {
       this.notificacion.error('Seleccione el servicio de la atención.');
       return;
+    }
+    if (!this.casoId && targetTabIndex === 5) {
+      this.notificacion.info('El consentimiento y los datos permanecen en el formulario. Guarde la documentación para crear el caso.');
+      return;
+    }
+    if (!this.casoId && targetTabIndex === 2) {
+      const violencia = this.casoForm.get('violenciaGenero')?.value;
+      if (violencia !== 'SI' && violencia !== 'NO') {
+        this.notificacion.error('Indique si el hecho corresponde a violencia basada en género.');
+        return;
+      }
+      if (violencia === 'SI' && !this.resolverIdMaestro(this.casoForm.get('queForma')?.value, this.catalogoFormasOcurrencia)) {
+        this.notificacion.error('Seleccione la forma de ocurrencia en la documentación del caso.');
+        return;
+      }
     }
     if (targetTabIndex > 5 && !this.atencionId) {
       this.notificacion.error('Guarde primero Registro de atención para habilitar las demás pestañas.');
@@ -1243,13 +1264,14 @@ export class RegistroCasoComponent implements OnInit {
     this.guardandoCompromisos = true;
     this.construirRegistroAtencionRequest(targetTabIndex)
       .then(async (dataFinal) => {
-        const esPrimeraAtencion = targetTabIndex === 5 && this.casoId == null;
+        const esPrimeraAtencion = targetTabIndex === 2 && this.casoId == null;
         const guardado: Observable<{ id?: number; casoId?: number; codigoCaso?: string }> = esPrimeraAtencion
           ? this.registroVbgDatos.registrarPrimeraAtencion({
-              ...dataFinal,
+              ...await this.construirRegistroAtencionRequest(5),
               citaId: this.casoSeleccionado?.citaId,
               datosPersona: await this.construirRegistroAtencionRequest(0),
-              datosComplementarios: await this.construirRegistroAtencionRequest(1)
+              datosComplementarios: await this.construirRegistroAtencionRequest(1),
+              documentacionCaso: dataFinal
             }, this.casoSeleccionado?.idEstadoCita === EstadoCitaEnum.ATENDIDA)
           : this.registroVbgDatos.registrarPestana(
               targetTabIndex, dataFinal, this.casoId, this.casoSeleccionado?.citaId);
@@ -1259,10 +1281,11 @@ export class RegistroCasoComponent implements OnInit {
             this.tabErrors = new Set<string>();
             if (esPrimeraAtencion && atencion.casoId) {
               this.casoId = atencion.casoId;
+              this.casoSeleccionado.codigoCaso = atencion.codigoCaso;
               this.casoSeleccionado.idEstadoCita = EstadoCitaEnum.ATENDIDA;
               this.discapacidadesModificadas = false;
             }
-            if (targetTabIndex === 5 && atencion.id) this.atencionId = atencion.id;
+            if ((esPrimeraAtencion || targetTabIndex === 5) && atencion.id) this.atencionId = atencion.id;
             let titulo = '¡Guardado exitoso!';
             let mensaje = 'Datos de la pestaña guardados exitosamente.';
             if (esPrimeraAtencion && atencion.codigoCaso) {
@@ -1291,6 +1314,12 @@ export class RegistroCasoComponent implements OnInit {
         this.notificacion.error('No fue posible preparar el registro de atención. Revise los datos e intente de nuevo.', error);
         this.snackBar.open('No fue posible preparar el archivo o los seguimientos', 'Cerrar', { duration: 3500 });
       });
+  }
+
+  programarSeguimiento(): void {
+    const nombre = [this.casoForm.get('primerNombre')?.value, this.casoForm.get('primerApellido')?.value]
+      .filter(Boolean).join(' ');
+    this.agendamientoSeguimiento.programar(this.casoId, this.casoSeleccionado?.codigoCaso || `CAS-${this.casoId}`, nombre);
   }
 
   private async construirRegistroAtencionRequest(tabIndex: number): Promise<any> {

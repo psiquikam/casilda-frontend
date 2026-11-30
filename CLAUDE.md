@@ -792,6 +792,15 @@ Rama `fix/11/021/casilda/solicitud-ajustes-linea-alma`. Respuesta punto por punt
     `uad.adaptador: 'http'`** (ADMIN no ve bandejas con el servidor real, D-UAD-03). El equipo jurídico debe validar D-UAD-02…13 y 18–32. La corrección
     de `/solicitudes` (D-UAD-16), «Mis reportes» y la respuesta a la subsanación están en la rama del backend, sin integrar. La pantalla «Mis reportes» existe con mock; para producción falta el deploy, la prueba con HTTP y encender `uadMisReportes`. Hasta la prueba con HTTP, `/uad` funciona con datos simulados.
 
+### 2026-11-30 — Ajustes de revisión de Equipo de Atención
+
+- Primera atención: el caso se crea al guardar Documentación del caso, con consentimiento y datos previos; la documentación se persiste en la misma operación del backend.
+- La pestaña Seguimientos reutiliza el agendamiento de citas de Casos y no reemplaza registros históricos.
+- Se retira la eliminación física de solicitudes desde la bandeja de Casos para proteger los expedientes con citas y atenciones.
+- Las acciones de gestión de solicitudes en Casos usan el permiso de reparto de ADMIN y COORDINADOR; se conserva el seguimiento para PROFESIONAL.
+- Los avisos de reparto usan mensajes neutrales y diferencian el resultado del correo del guardado del reparto.
+- El contrato y las dependencias del backend se documentan en `docs/contratos/CONTRATO_SOLICITUDES_Y_REPARTO.md`. Su integración y despliegue con los scripts SQL siguen siendo necesarios para QA.
+
 ## 6. Reglas que no se deben romper
 
 1. Nada de listas, URLs, colores ni textos de negocio quemados en componentes:
