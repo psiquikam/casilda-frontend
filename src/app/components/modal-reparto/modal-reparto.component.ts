@@ -153,9 +153,9 @@ export class RepartoModalComponent implements OnInit {
         this.dialogRef.disableClose = false;
         this.dialogRef.close(solicitudActualizada);
         if (solicitudActualizada.estadoCorreoReparto === 'ERROR') {
-          this.dialogo.aviso({ titulo: 'Reparto guardado', icono: 'warning', mensaje: 'El reparto se guardó, pero no se pudo enviar el correo a todos los destinatarios de prueba. Revise la configuración del servidor.' });
+          this.dialogo.aviso({ titulo: 'Reparto guardado', icono: 'warning', mensaje: 'El reparto se guardó, pero no se pudo enviar el correo a todos los destinatarios. Comuníquese con soporte.' });
         } else if (solicitudActualizada.estadoCorreoReparto === 'ENVIADO') {
-          this.dialogo.aviso({ titulo: 'Reparto realizado', icono: 'check_circle', mensaje: 'El reparto se guardó y se enviaron los correos de prueba.' });
+          this.dialogo.aviso({ titulo: 'Reparto realizado', icono: 'check_circle', mensaje: 'El reparto se guardó y se enviaron los correos de notificación.' });
         } else if (solicitudActualizada.estadoCorreoReparto === 'DESACTIVADO') {
           this.dialogo.aviso({ titulo: 'Reparto realizado', icono: 'check_circle', mensaje: 'El reparto se guardó correctamente. La notificación de correo no está activada.' });
         } else {

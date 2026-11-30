@@ -4,6 +4,8 @@ Este documento describe el contrato que necesita el frontend de CASILDA para cre
 
 ## Reglas funcionales
 
+- La bandeja de Casos no ofrece eliminar solicitudes: una solicitud puede tener citas y atenciones asociadas.
+- Las acciones de reparto, visualización y edición de solicitud en Casos se muestran a ADMIN y COORDINADOR; PROFESIONAL conserva las acciones de atención y seguimiento que le correspondan.
 - Una solicitud nueva no tiene un tipo de reparto asignado.
 - Mientras no exista una asignación, el frontend muestra `Esperando reparto`.
 - `Esperando reparto` no pertenece al catálogo de tipos de reparto y no debe guardarse en `tipoasignacion`.
@@ -13,6 +15,21 @@ Este documento describe el contrato que necesita el frontend de CASILDA para cre
 - Los datos de la presunta persona agresora y las evidencias son opcionales.
 - Crear y editar deben persistir y devolver el mismo conjunto de datos.
 - La respuesta del listado debe contener los datos necesarios para desplegar el detalle sin depender de `localStorage`.
+
+## Dependencias de Equipo de Atención
+
+La primera atención, el seguimiento desde una cita y la última cita de la bandeja de contacto requieren integrar y desplegar el backend correspondiente, junto con sus scripts SQL. El frontend consume:
+
+- `GET /casos/{id}` y `GET /solicitudes/acompanamiento/{id}/ultima-cita`.
+- Los bloques `datosPersona` y `datosComplementarios` en `POST /atenciones/pestana/5`, y las discapacidades en la respuesta de la solicitud.
+- Para crear la primera atención, `POST /atenciones/pestana/5` recibe también `documentacionCaso`: el caso se crea al guardar Documentación del caso, con consentimiento y datos previos, en una misma operación.
+- `ordenReparto`, `fechaHoraReparto` y `estadoCorreoReparto`, `ambitoOcurrencia` como texto y `cual` en las rutas.
+
+La confirmación del reparto distingue entre correo enviado, error, envío desactivado o estado no recibido; el mensaje de error no implica que el reparto se haya revertido. Actualmente el backend envía a los destinatarios configurados, no necesariamente a la persona usuaria y al profesional asignado.
+
+La pestaña Seguimientos permite agendar una próxima cita mediante el mismo flujo de la bandeja de Casos. Antes de crear el caso no se puede agendar. El guardado de esa pestaña no sustituye los seguimientos históricos.
+
+El backend que exige `documentacionCaso` y este frontend deben desplegarse coordinadamente: el frontend anterior no envía ese bloque y no podrá crear primeras atenciones con el nuevo contrato.
 
 ## Crear una solicitud
 

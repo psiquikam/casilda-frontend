@@ -47,7 +47,6 @@ export class TablaCasosComponent implements AfterViewInit {
   @Output() verHistorial = new EventEmitter<any>();
   @Output() visualizar = new EventEmitter<any>();
   @Output() editar = new EventEmitter<any>();
-  @Output() eliminar = new EventEmitter<any>();
   @Output() repartir = new EventEmitter<any>();
   @Output() reprogramar = new EventEmitter<any>();
   @Output() cancelar = new EventEmitter<any>();

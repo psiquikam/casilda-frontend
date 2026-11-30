@@ -172,11 +172,6 @@
                   (click)="editar.emit(element); $event.stopPropagation()">
                   <mat-icon aria-hidden="true">edit</mat-icon>
                 </button>
-                <button mat-icon-button matTooltip="Eliminar solicitud"
-                  [attr.aria-label]="'Eliminar el caso ' + (element.id || element.casoId)"
-                  (click)="eliminar.emit(element); $event.stopPropagation()">
-                  <mat-icon aria-hidden="true">delete</mat-icon>
-                </button>
               }
             </div>
           </td>

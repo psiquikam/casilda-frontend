@@ -112,8 +112,8 @@ describe('RegistroCasoComponent', () => {
     const guardar = spyOn(component['registroVbgDatos'], 'registrarPestana').and.returnValue(of({}));
     spyOn(component['dialog'], 'open');
 
-    [5, 2, 4, 6, 3, 7, 8, 9, 10].forEach((indiceLogico, i) => {
-      component.guardarAtencion(i + 2);
+    [5, 2, 4, 6, 3, 7, 8, 10].forEach((indiceLogico) => {
+      component.guardarAtencion([0, 1, 5, 2, 4, 6, 3, 7, 8, 9, 10].indexOf(indiceLogico));
       flushMicrotasks();
       expect(guardar.calls.mostRecent().args[0]).toBe(indiceLogico);
     });
@@ -130,17 +130,18 @@ describe('RegistroCasoComponent', () => {
     const error = spyOn(component['notificacion'], 'error');
     component.guardarAtencion(0);
     component.guardarAtencion(1);
-    component.guardarAtencion(2);
+    component.guardarAtencion(3);
     expect(crear).not.toHaveBeenCalled();
     expect(guardar).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith('Cargue el consentimiento de atención antes de crear el caso.');
   });
 
-  it('crea el caso y la atención al guardar el consentimiento y los datos del formulario', fakeAsync(() => {
+  it('crea el caso y la atención al guardar la documentación con consentimiento', fakeAsync(() => {
     component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.PROGRAMADA });
     component.catalogoTiposServicio = [{ id: 2, nombre: 'Psicología' }];
     component.casoForm.patchValue({
       tipoServicio: 'Psicología',
+      violenciaGenero: 'NO',
       consentimientoArchivo: new File(['pdf'], 'consentimiento.pdf', { type: 'application/pdf' })
     });
     spyOn(component['solicitudService'], 'convertirArchivoABase64').and.resolveTo('cGRm');
@@ -150,17 +151,48 @@ describe('RegistroCasoComponent', () => {
 
     component.guardarAtencion(2);
     flushMicrotasks();
+    expect(crear).not.toHaveBeenCalled();
+    component.guardarAtencion(3);
+    flushMicrotasks();
     expect(crear).toHaveBeenCalled();
     expect(crear.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
       citaId: 1,
       idTipoServicio: 2,
       archivoConsentimientoContenido: 'cGRm',
       datosPersona: jasmine.any(Object),
-      datosComplementarios: jasmine.any(Object)
+      datosComplementarios: jasmine.any(Object),
+      documentacionCaso: jasmine.objectContaining({ violenciabasadagenero: false })
     }));
+
     expect(component.casoId).toBe(11);
     expect(component.atencionId).toBe(22);
   }));
+
+  it('no crea el caso si la documentación no indica si hay violencia de género', () => {
+    component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.PROGRAMADA });
+    component.catalogoTiposServicio = [{ id: 2, nombre: 'Psicología' }];
+    component.casoForm.patchValue({
+      tipoServicio: 'Psicología',
+      consentimientoArchivo: new File(['pdf'], 'consentimiento.pdf', { type: 'application/pdf' })
+    });
+    const crear = spyOn(component['registroVbgDatos'], 'registrarPrimeraAtencion');
+    const error = spyOn(component['notificacion'], 'error');
+    component.guardarAtencion(3);
+    expect(crear).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith('Indique si el hecho corresponde a violencia basada en género.');
+  });
+
+  it('agenda desde la primera atención usando el caso creado y no reemplaza seguimientos existentes', () => {
+    component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.PROGRAMADA });
+    component.casoId = 11;
+    component.casoSeleccionado.codigoCaso = 'CAS-11';
+    const programar = spyOn(component['agendamientoSeguimiento'], 'programar');
+    const guardar = spyOn(component['registroVbgDatos'], 'registrarPestana');
+    component.programarSeguimiento();
+    expect(programar).toHaveBeenCalledWith(11, 'CAS-11', jasmine.any(String));
+    component.guardarAtencion(8);
+    expect(guardar).not.toHaveBeenCalled();
+  });
 
   it('muestra la fecha y hora de la cita seleccionada', () => {
     const cita = {

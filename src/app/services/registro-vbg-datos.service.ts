@@ -124,7 +124,7 @@ export class RegistroVbgDatosService {
   }
 
   registrarPrimeraAtencion(
-    datos: { citaId: number; datosPersona: unknown; datosComplementarios: unknown },
+    datos: { citaId: number; datosPersona: unknown; datosComplementarios: unknown; documentacionCaso: unknown },
     citaAtendida: boolean
   ): Observable<{ id?: number; casoId?: number; codigoCaso?: string }> {
     if (!environment.datosDemostracion) {
@@ -135,6 +135,7 @@ export class RegistroVbgDatosService {
     return cita.pipe(
       switchMap(() => this.casosSimulados.guardarPestana(null, 0, datos.datosPersona, datos.citaId)),
       switchMap(caso => this.casosSimulados.guardarPestana(caso.id, 1, datos.datosComplementarios, datos.citaId).pipe(
+        switchMap(() => this.casosSimulados.guardarPestana(caso.id, 2, datos.documentacionCaso, datos.citaId)),
         switchMap(() => this.casosSimulados.guardarPestana(caso.id, 5, datos, datos.citaId)),
         map(atencion => ({ id: atencion.id, casoId: caso.id, codigoCaso: caso.codigo }))
       ))

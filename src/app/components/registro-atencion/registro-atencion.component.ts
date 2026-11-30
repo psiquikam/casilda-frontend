@@ -27,7 +27,6 @@ import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ModalDetalleSolicitudComponent } from '../modal-detalle-solicitud/modal-detalle-solicitud.component';
 import { ModalHistorialCasoComponent } from '../modal-historial-caso/modal-historial-caso.component';
-import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { RepartoModalComponent } from '../modal-reparto/modal-reparto.component';
 
 import { ModalDireccionComponent } from '../modal-direccion/modal-direccion.component';
@@ -43,9 +42,9 @@ import { TablaCitasComponent } from '../tabla-citas/tabla-citas.component';
 
 import { ModalCompromisosPersonaComponent } from '../modal-compromisos-persona/modal-compromisos-persona.component';
 import { ModalCompromisosProfesionalesComponent } from '../modal-compromisos-profesionales/modal-compromisos-profesionales.component';
-import { SeccionSeguimientosComponent, SeguimientoVbg } from '../seccion-seguimientos/seccion-seguimientos.component';
+import { SeguimientoVbg } from '../seccion-seguimientos/seccion-seguimientos.component';
 import { DialogoExitoComponent } from '../dialog-exito/dialog-exito.component';
-import { ModalProgramarSeguimientoComponent } from '../modal-programar-seguimiento/modal-programar-seguimiento.component';
+import { AgendamientoSeguimientoService } from '../../services/agendamiento-seguimiento.service';
 import { AuthService } from '../../services/auth.service';
 import { AtencionRegistroRequestDto, CasoDto, CitaDto, CompromisoPersonaRequestDto, CompromisoProfesionalRequestDto, EstadoCitaEnum, HechoRequestDto, SeguimientoAtencionRequestDto, SolicitudService, VinculoUdeAEnum } from '../../services/solicitud.service';
 import { MaestroDto } from '../../services/listas.service';
@@ -85,7 +84,6 @@ import { DialogoService } from '../../core/a11y/dialogo.service';
         TablaCasosComponent,
         SeccionPresuntoAgresorComponent,
         SeccionApreciacionesComponent,
-        SeccionSeguimientosComponent,
     ],
     templateUrl: './registro-atencion.component.html',
     styleUrls: ['./registro-atencion.component.scss', './registro-atencion.consulta.scss'],
@@ -104,6 +102,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
   private readonly route = inject(ActivatedRoute);
 
   private readonly registroVbgDatos = inject(RegistroVbgDatosService);
+  private readonly agendamientoSeguimiento = inject(AgendamientoSeguimientoService);
   atencionForm!: FormGroup;
   atencionId: number | null = null;
   casoId: number | null = null;
@@ -158,6 +157,10 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
 
   get soloLectura(): boolean {
     return this.authService.isRevisor() && !this.authService.hasAnyRole(['ADMIN', 'COORDINADOR', 'PROFESIONAL']);
+  }
+
+  get puedeGestionarReparto(): boolean {
+    return this.authService.puedeRepartirSolicitudes();
   }
 
   filterValues: any = {
@@ -1055,24 +1058,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       return;
     }
 
-    this.dialog.open(ModalProgramarSeguimientoComponent, {
-      width: '520px',
-      data: { codigo: caso.codigo, nombre: caso.nombre }
-    }).afterClosed().subscribe((datos) => {
-      if (!datos) {
-        return;
-      }
-      this.registroVbgDatos.programarCitaSeguimiento(casoId, datos).subscribe({
-        next: () => this.dialog.open(DialogoExitoComponent, {
-          width: '400px',
-          data: {
-            titulo: '¡Cita agendada!',
-            mensaje: `La cita de seguimiento se agregó a la agenda del caso ${caso.codigo}.`
-          }
-        }),
-        error: (error) => this.notificacion.error('No fue posible agendar la cita de seguimiento.', error)
-      });
-    });
+    this.agendamientoSeguimiento.programar(casoId, caso.codigo, caso.nombre);
   }
 
   editarSolicitud(caso: any): void {
@@ -1104,32 +1090,6 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     this.registroVbgDatos.obtenerPorId(caso.solicitudId).subscribe({
       next: (solicitud) => abrirDialogo(solicitud),
       error: (error) => this.notificacion.error('No fue posible cargar el detalle de la solicitud.', error)
-    });
-  }
-
-  eliminarSolicitud(caso: any): void {
-    const solicitudId = Number(caso.solicitudId);
-    if (!Number.isInteger(solicitudId) || solicitudId <= 0) {
-      this.notificacion.error('No fue posible identificar la solicitud que se desea eliminar.');
-      return;
-    }
-
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '350px',
-      data: {
-        titulo: 'Eliminar caso',
-        mensaje: `¿Confirma que desea eliminar el caso ${caso.id || caso.casoId}?`
-      }
-    });
-
-    dialogRef.afterClosed().subscribe((confirmado) => {
-      if (!confirmado) {
-        return;
-      }
-      this.solicitudService.eliminar(solicitudId).subscribe({
-        next: () => this.cargarCasos(this.pageIndexCasos, this.pageSizeCasos),
-        error: (error) => this.notificacion.error('No fue posible eliminar el caso. Intente de nuevo.', error)
-      });
     });
   }
 
@@ -1468,6 +1428,10 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
      * `construirRegistroAtencionRequest`, sin ninguna traducción.
      */
     const targetTabIndex = tabIndex !== null && tabIndex !== undefined ? tabIndex : this.activeTabIndex;
+    if (targetTabIndex === 6) {
+      this.notificacion.info('Use Agendar seguimiento para programar la próxima cita.');
+      return;
+    }
     if (!this.casoId) {
       this.notificacion.error('No se pudo identificar el caso para registrar la atención.');
       return;
