@@ -8,11 +8,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { NotificacionService } from '../../../../core/a11y/notificacion.service';
 import { CatalogosAlmaService, etiquetaDe } from '../../../shared/catalogos/catalogos-alma.service';
+import { momentoRedondeado } from '../../../shared/components/selector-fecha/fecha-hora';
+import { SelectorFechaComponent } from '../../../shared/components/selector-fecha/selector-fecha.component';
 import { ErrorAlma } from '../../../shared/http/alma-error';
 import { aplicarErroresServidor, mensajeDeError } from '../../../shared/http/errores-servidor';
 import { ETIQUETA_PROTOCOLO_INTENTO, ItemCatalogo, MAX_INTENTOS_CONTACTO } from '../../../shared/types/alma.types';
 import { advertenciasIntento, cierraPorNoContacto, puedeRegistrarIntento, requiereJustificacion } from '../../dominio/protocolo-intentos';
-import { aFechaLocal, desdeFechaLocal } from '../../dominio/seguimientos';
+import { desdeFechaLocal } from '../../dominio/seguimientos';
 import { NovedadPsicologia, NovedadesPsicologiaService } from '../../services/novedades-psicologia.service';
 
 /**
@@ -26,7 +28,7 @@ import { NovedadPsicologia, NovedadesPsicologiaService } from '../../services/no
  */
 @Component({
   selector: 'app-intentos-contacto',
-  imports: [DatePipe, ReactiveFormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [DatePipe, ReactiveFormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, SelectorFechaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './intentos-contacto.component.html',
   styleUrl: './intentos-contacto.component.scss'
@@ -51,9 +53,11 @@ export class IntentosContactoComponent implements OnInit {
   protected readonly errorCatalogo = signal(false);
   protected readonly enviando = signal(false);
   protected readonly formularioAbierto = signal(false);
+  /** Tope del calendario: un intento no se registra en un día futuro. Se refresca al abrir el formulario. */
+  protected readonly hoy = signal(new Date());
 
   protected readonly form = this.fb.nonNullable.group({
-    fechaHora: [aFechaLocal(new Date().toISOString()), Validators.required],
+    fechaHora: [momentoRedondeado(), Validators.required],
     resultado: ['', Validators.required],
     nota: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(1000)]],
     justificacion: ['', Validators.maxLength(1000)]
@@ -92,7 +96,9 @@ export class IntentosContactoComponent implements OnInit {
   }
 
   protected abrir(): void {
-    this.form.reset({ fechaHora: aFechaLocal(new Date().toISOString()), resultado: '', nota: '', justificacion: '' });
+    this.hoy.set(new Date());
+    // La hora se elige de una lista cada 5 minutos: «ahora» se propone redondeada hacia abajo.
+    this.form.reset({ fechaHora: momentoRedondeado(), resultado: '', nota: '', justificacion: '' });
     this.formularioAbierto.set(true);
   }
 

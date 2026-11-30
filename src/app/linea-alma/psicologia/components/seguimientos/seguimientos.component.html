@@ -61,12 +61,17 @@
         </fieldset>
 
         @if (continua()) {
-          <mat-form-field appearance="outline" class="seg__fecha">
-            <mat-label>Próximo control</mat-label>
-            <input matInput type="datetime-local" id="seg-proximoControl" formControlName="proximoControl" />
-            <mat-hint>El sistema envía el recordatorio por correo si la persona tiene uno registrado.</mat-hint>
-            @if (error('proximoControl', 'El próximo control'); as e) { <mat-error>{{ e }}</mat-error> }
-          </mat-form-field>
+          <app-selector-fecha
+            class="seg__fecha"
+            formControlName="proximoControl"
+            idCampo="seg-proximoControl"
+            etiqueta="Fecha del próximo control"
+            etiquetaHora="Hora"
+            ayuda="El sistema envía el recordatorio por correo si la persona tiene uno registrado."
+            [obligatorio]="true"
+            [min]="hoy"
+            [error]="error('proximoControl', 'El próximo control')"
+          />
         } @else if (valoresDeseaNo()) {
           <p class="casilda-alerta" role="status">
             <mat-icon aria-hidden="true">info</mat-icon>

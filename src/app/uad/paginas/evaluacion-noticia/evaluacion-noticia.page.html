@@ -405,6 +405,8 @@
                             [matDatepicker]="selectorFechaLimite"
                             [min]="fechaMinimaLimite"
                             (click)="selectorFechaLimite.open()"
+                            (keydown.enter)="$event.preventDefault(); selectorFechaLimite.open()"
+                            readonly
                           />
                           <mat-datepicker-toggle matIconSuffix [for]="selectorFechaLimite" aria-label="Abrir calendario: fecha límite para responder" />
                           <mat-datepicker #selectorFechaLimite />
@@ -470,6 +472,8 @@
                             [matDatepicker]="selectorFechaRemision"
                             [max]="fechaMaximaRemision"
                             (click)="selectorFechaRemision.open()"
+                            (keydown.enter)="$event.preventDefault(); selectorFechaRemision.open()"
+                            readonly
                           />
                           <mat-datepicker-toggle matIconSuffix [for]="selectorFechaRemision" aria-label="Abrir calendario: fecha de remisión" />
                           <mat-datepicker #selectorFechaRemision />

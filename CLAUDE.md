@@ -124,6 +124,7 @@ espaciados ni radios literales**: siempre `var(--token)`.
 | `BloqueoOptimista` | `src/app/linea-alma/shared/concurrencia/` | `version` en cada acción; ante 409 avisa, recarga y relanza; nunca reintenta solo (RNF-ALMA-001, F7). Equivale a `useBloqueoOptimista`. |
 | `AlertaGestionSimultaneaComponent` | `src/app/linea-alma/shared/components/alerta-gestion-simultanea/` | Caso con actuaciones activas en Equipo de Atención y Línea Alma (Q15). La usan APH y Psicología. |
 | `ROLES_HABILITADOS_PSICOLOGIA` · `psicologiaHabilitadaGuard` · `AlmaPermisosService.psicologiaHabilitada()` | `src/app/linea-alma/psicologia/psicologia-habilitacion.ts` | Despliegue controlado del submódulo Psicología: **hoy solo ADMIN** ve y entra; para abrirlo a otro rol basta añadirlo a la lista (menú, catálogo y guard la leen). |
+| `SelectorFechaComponent` · `fecha-hora.ts` | `src/app/linea-alma/shared/components/selector-fecha/` | Fecha, o fecha y hora, **por selección**: calendario y lista de horas cada 5 minutos; nadie digita. Control de formulario cuyo valor es el mismo texto de los campos nativos (`YYYY-MM-DD` o `YYYY-MM-DDTHH:mm`). **Todo campo de fecha u hora nuevo de Línea Alma lo usa.** |
 | `RecontactosPsicologiaService.resolucionDe()` | `src/app/linea-alma/psicologia/services/` | Decisión ya tomada sobre un recontacto (`GET .../recontactos/{id}/resolucion`). La recuerda por sesión, también el «no tiene»: la novedad no avisa si existe, y así se pregunta una sola vez. |
 | `NotificacionesPsicologiaService` | `src/app/linea-alma/psicologia/services/` | Polling cada 30 s de `GET /psicologia/notificaciones` detrás de una abstracción intercambiable por SSE/WebSocket (Q7). |
 | `UadApiPort` · `UadHttpAdapter` · `UadMockAdapter` · `provideUadApi()` | `src/app/uad/` | Puerto del módulo UAD y sus dos adaptadores; `environment.uad.adaptador` elige (`'mock'` en desarrollo, `'http'` en prod). Se provee en las rutas `/uad`, no en la raíz. |
@@ -642,6 +643,20 @@ sección F define este lote).
   también (falta `reabrirCaso`), con el servidor y con el mock. El front no envía esos campos hasta que el equipo decida.
 - **Ya estaba hecho** (se verificó, sin cambios): el menú «Pendientes atención por psicología», la etiqueta «Instancia
   interna», «Motivo de consulta» y el mínimo de 10 caracteres en la justificación del intento.
+
+### 2026-11-30 — Fechas y horas por selección en Línea Alma y UAD
+Rama `fix/07/20/casilda/ajustes-LA-psicologia`. Pedido del equipo: que nadie tenga que digitar una fecha ni una hora.
+
+- **Línea Alma:** `SelectorFechaComponent` reemplaza los cinco campos nativos (`type="date"` y `type="datetime-local"`):
+  fecha y hora del intento de contacto, próximo control del primer contacto y de los seguimientos, fecha de activación de
+  la ruta externa y fecha y hora de la novedad de una remisión. El día se elige en el calendario y la hora en una lista
+  cada 5 minutos. «Ahora» se propone redondeado hacia abajo (10:37 queda 10:35) para que no caiga en el futuro. Una hora ya
+  guardada que no cae en el paso se conserva y se muestra tal cual.
+- **Sin cambios de contrato:** el valor de cada control es el mismo texto de antes; al backend sigue viajando ISO.
+- **Mi agenda y UAD:** los siete calendarios que ya existían quedan de solo selección (`readonly`, se abren con clic o
+  Enter). Antes también dejaban escribir `dd/mm/aaaa`.
+- **No se usó `mat-timepicker`:** `CustomDateAdapter` no maneja horas y cambiarlo afecta a toda la aplicación.
+- **Sin tocar:** el módulo antiguo `atencion-pr` y los campos de fecha de otros módulos (Equipo de Atención, SPyB).
 
 ### Pendiente
 0. **Línea Alma Psicología, decisiones y backend (2026-11-30):** el equipo debe resolver las tres preguntas de recontactos

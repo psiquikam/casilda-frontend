@@ -18,6 +18,7 @@ import { CatalogosAlmaService } from '../../../shared/catalogos/catalogos-alma.s
 import { CaracterizacionFormComponent } from '../../../shared/components/caracterizacion-form/caracterizacion-form.component';
 import { GrupoCaracterizacion, construirPersona, crearGrupoCaracterizacion, unirNombre, valoresCaracterizacion } from '../../../shared/components/caracterizacion-form/caracterizacion-campos';
 import { EtiquetaCampoComponent } from '../../../shared/components/etiqueta-campo/etiqueta-campo.component';
+import { SelectorFechaComponent } from '../../../shared/components/selector-fecha/selector-fecha.component';
 import { SpybSoloLetrasDirective } from '../../../../seguridad-personas-bienes/shared/spyb-restricciones.directive';
 import { REGEX_LETRAS } from '../../../../seguridad-personas-bienes/shared/spyb-validadores';
 import { ConsentimientoInformadoComponent } from '../../../shared/components/consentimiento-informado/consentimiento-informado.component';
@@ -91,7 +92,8 @@ const CAMPOS_CARACTERIZACION: DescripcionCampos = {
     EtiquetaCampoComponent,
     SpybSoloLetrasDirective,
     ConsentimientoInformadoComponent,
-    ResumenErroresComponent
+    ResumenErroresComponent,
+    SelectorFechaComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './primer-contacto.component.html',
@@ -128,6 +130,8 @@ export class PrimerContactoComponent implements OnInit {
   /** El servidor rechazó el guardado con `RECONTACTO_PENDIENTE`: primero hay que resolver el recontacto. */
   protected readonly recontactoPendiente = signal(false);
   protected readonly maximoTextoClinico = MAX_TEXTO_CLINICO;
+  /** Límite inferior del calendario del próximo control. */
+  protected readonly hoy = new Date();
   private enviado = false;
   /** Se sale hacia Recontactos con el borrador ya guardado: no hay nada que confirmar. */
   private saliendoARecontactos = false;

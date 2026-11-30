@@ -19,6 +19,7 @@ import {
   RiesgoClinico
 } from '../../../shared/types/alma.types';
 import { desdeFechaLocal, fechaFuturaValidator } from '../../dominio/seguimientos';
+import { SelectorFechaComponent } from '../../../shared/components/selector-fecha/selector-fecha.component';
 import { CasoAlma, CasosAlmaService } from '../../services/casos-alma.service';
 
 type Continuar = '' | 'SI' | 'NO';
@@ -33,7 +34,7 @@ type Continuar = '' | 'SI' | 'NO';
  */
 @Component({
   selector: 'app-seguimientos',
-  imports: [DatePipe, ReactiveFormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatRadioModule, MatSelectModule, EtiquetaCampoComponent],
+  imports: [DatePipe, ReactiveFormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatRadioModule, MatSelectModule, EtiquetaCampoComponent, SelectorFechaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './seguimientos.component.html',
   styleUrl: './seguimientos.component.scss'
@@ -63,6 +64,8 @@ export class SeguimientosComponent {
     deseaContinuar: ['' as Continuar, Validators.required],
     proximoControl: ['', fechaFuturaValidator()]
   });
+  /** Límite inferior del calendario del próximo control. */
+  protected readonly hoy = new Date();
   private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
   protected readonly continua = computed(() => this.valores().deseaContinuar === 'SI');

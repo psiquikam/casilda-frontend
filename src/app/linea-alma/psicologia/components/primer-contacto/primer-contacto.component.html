@@ -194,12 +194,17 @@
           <mat-hint>Lo que la persona decidió hacer y lo que ofrece Línea Alma.</mat-hint>
           @if (error('acuerdos', 'acuerdos', 'Los acuerdos'); as e) { <mat-error>{{ e }}</mat-error> }
         </mat-form-field>
-        <mat-form-field appearance="outline" class="pc__fecha">
-          <mat-label>Próximo control</mat-label>
-          <input matInput type="datetime-local" id="pc-acu-proximoControl" formControlName="proximoControl" />
-          <mat-hint>Fecha y hora acordadas. El sistema enviará el recordatorio por correo si hay uno registrado.</mat-hint>
-          @if (error('acuerdos', 'proximoControl', 'El próximo control'); as e) { <mat-error>{{ e }}</mat-error> }
-        </mat-form-field>
+        <app-selector-fecha
+          class="pc__fecha"
+          formControlName="proximoControl"
+          idCampo="pc-acu-proximoControl"
+          etiqueta="Fecha del próximo control"
+          etiquetaHora="Hora"
+          ayuda="Fecha y hora acordadas. El sistema enviará el recordatorio por correo si hay uno registrado."
+          [obligatorio]="true"
+          [min]="hoy"
+          [error]="error('acuerdos', 'proximoControl', 'El próximo control')"
+        />
 
         @if (requiereDecision() && casoActivo(); as caso) {
           <fieldset class="pc__fieldset pc__decision">
