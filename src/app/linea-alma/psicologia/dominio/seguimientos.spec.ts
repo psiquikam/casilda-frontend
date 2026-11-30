@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { aFechaLocal, contadorControles, desdeFechaLocal, fechaFuturaValidator, validarFechaFutura } from './seguimientos';
+import { aFechaDia, aFechaLocal, contadorControles, desdeFechaLocal, diaLocal, fechaFuturaValidator, validarFechaFutura } from './seguimientos';
 
 /** J-1.5 / J-3.1 — contador informativo (RN-ALMA-05) y validación de la fecha del próximo control. */
 describe('reglas de seguimientos', () => {
@@ -13,6 +13,19 @@ describe('reglas de seguimientos', () => {
     expect(contador.texto).toBe('5/3');
     expect(contador.excedeReglamentarios).toBeTrue();
     expect(contador.faltanParaReglamentarios).toBe(0);
+  });
+
+  it('`aFechaDia` da el día en hora local, también de noche, y `null` sin fecha válida', () => {
+    expect(aFechaDia(new Date(2026, 10, 30, 23, 30))).toBe('2026-11-30');
+    expect(aFechaDia(new Date(2026, 0, 5, 0, 0))).toBe('2026-01-05');
+    expect(aFechaDia(null)).toBeNull();
+    expect(aFechaDia(new Date('no es fecha'))).toBeNull();
+  });
+
+  it('`diaLocal` devuelve la medianoche local y cruza de mes', () => {
+    const base = new Date(2026, 10, 30, 21, 15);
+    expect(diaLocal(0, base)).toEqual(new Date(2026, 10, 30));
+    expect(aFechaDia(diaLocal(14, base))).toBe('2026-12-14');
   });
 
   it('convierte entre `datetime-local` e ISO sin perder la hora local', () => {

@@ -31,15 +31,18 @@
   text-align: center;
 }
 
+/* Etiqueta arriba y campo debajo, como en el resto de Línea Alma; el botón se alinea con los campos. */
 .agenda__filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 260px));
+  align-items: end;
+  gap: var(--space-4);
 }
 
 .agenda__botones {
-  padding-top: var(--space-2);
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
 }
 
 .agenda__lista {

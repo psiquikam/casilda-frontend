@@ -18,22 +18,52 @@
   }
 
   <form class="agenda__filtros alma-tarjeta" (ngSubmit)="cargar()" aria-label="Rango de la agenda">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Desde</mat-label>
-      <input matInput type="date" name="desde" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Hasta</mat-label>
-      <input matInput type="date" name="hasta" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
-    </mat-form-field>
-    @if (puedeVerTodos()) {
+    <div class="spyb-campo">
+      <app-etiqueta-campo texto="Desde" para="agenda-desde" [obligatorio]="true" />
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Alcance</mat-label>
-        <mat-select name="alcance" [ngModel]="alcance()" (ngModelChange)="alcance.set($event)">
-          <mat-option value="mios">Mis casos</mat-option>
-          <mat-option value="todos">Todo el equipo</mat-option>
-        </mat-select>
+        <input
+          matInput
+          id="agenda-desde"
+          name="desde"
+          autocomplete="off"
+          [matDatepicker]="selectorDesde"
+          [max]="hasta()"
+          [ngModel]="desde()"
+          (ngModelChange)="desde.set($event)"
+          (click)="selectorDesde.open()"
+        />
+        <mat-datepicker-toggle matIconSuffix [for]="selectorDesde" aria-label="Abrir calendario: desde" />
+        <mat-datepicker #selectorDesde />
       </mat-form-field>
+    </div>
+    <div class="spyb-campo">
+      <app-etiqueta-campo texto="Hasta" para="agenda-hasta" [obligatorio]="true" />
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <input
+          matInput
+          id="agenda-hasta"
+          name="hasta"
+          autocomplete="off"
+          [matDatepicker]="selectorHasta"
+          [min]="desde()"
+          [ngModel]="hasta()"
+          (ngModelChange)="hasta.set($event)"
+          (click)="selectorHasta.open()"
+        />
+        <mat-datepicker-toggle matIconSuffix [for]="selectorHasta" aria-label="Abrir calendario: hasta" />
+        <mat-datepicker #selectorHasta />
+      </mat-form-field>
+    </div>
+    @if (puedeVerTodos()) {
+      <div class="spyb-campo">
+        <app-etiqueta-campo texto="Alcance" para="agenda-alcance" ayuda="«Mis casos» muestra solo los controles de los casos a su cargo." />
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-select id="agenda-alcance" name="alcance" [ngModel]="alcance()" (ngModelChange)="alcance.set($event)">
+            <mat-option value="mios">Mis casos</mat-option>
+            <mat-option value="todos">Todo el equipo</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
     }
     <div class="agenda__botones">
       <button type="submit" class="boton boton--primario">Consultar</button>

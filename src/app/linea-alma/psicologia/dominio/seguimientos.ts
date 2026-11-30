@@ -42,6 +42,21 @@ export function aFechaLocal(iso: string | null | undefined): string {
   return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}T${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`;
 }
 
+/**
+ * Día de calendario (`YYYY-MM-DD`) en **hora local**; `null` si no hay fecha válida. No usa
+ * `toISOString()`: en Colombia (UTC-5) devolvería el día siguiente a partir de las 7 p. m.
+ */
+export function aFechaDia(fecha: Date | null | undefined): string | null {
+  if (!(fecha instanceof Date) || Number.isNaN(fecha.getTime())) return null;
+  const dos = (n: number) => String(n).padStart(2, '0');
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
+}
+
+/** Medianoche local de `base` más `dias`: valor inicial y límites de un selector de calendario. */
+export function diaLocal(dias = 0, base: Date = new Date()): Date {
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + dias);
+}
+
 /** Mensaje si la fecha no es futura; `null` si es válida. `ahoraMs` permite anclar al reloj del servidor. */
 export function validarFechaFutura(valor: string | null | undefined, ahoraMs: number = Date.now()): string | null {
   const iso = desdeFechaLocal(valor);
