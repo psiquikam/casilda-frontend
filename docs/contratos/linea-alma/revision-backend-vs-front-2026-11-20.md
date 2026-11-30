@@ -7,6 +7,18 @@
 > `src/app/linea-alma/` del front. Revisión **estática** (código y SQL); no se ejecutó nada contra QA.
 > **Contratos de referencia:** `docs/contratos/linea-alma/` (APH y Psicología, decisiones D-ALMA-01…13 y D-PSI-01…19).
 
+> **Nota del 30 de noviembre de 2026: este documento queda como historial.** La foto vigente está en
+> [`estado-actual-front-back-2026-11-30.md`](estado-actual-front-back-2026-11-30.md). Dos afirmaciones de aquí ya no son ciertas:
+>
+> - **Recontactos sí existe en el backend.** `GET /alma/psicologia/recontactos` y `GET`/`POST .../recontactos/{id}/resolucion`
+>   están en `main` (`3e0ae44`, PR #27). Los §0.1, BE-23 y P-9 lo dan por «sin empezar».
+> - **Psicología ya no está en una rama sin PR.** Bandeja, tomar y liberar, novedad, intentos, notificaciones y primer contacto
+>   se integraron a `main` (PR #25), y los catálogos se corrigieron en el PR #28.
+>
+> Siguen sin existir en el backend: agenda, expediente (`/alma/casos/*`), seguimientos, cierre, PDF, el catálogo
+> `motivos-cierre-psicologia` y `PATCH .../novedades/{id}/persona`. El contrato de recontactos que implementó el backend
+> difiere del propuesto por el front: ver el §5 del documento del 30 de noviembre.
+
 Esta revisión se repite cuando cambia el backend. **La del 24 de noviembre está en el §0**; los §1 a §4 conservan el texto del 20 de noviembre
 y el estado vigente de cada ítem está en el §5.
 
