@@ -1,5 +1,5 @@
 import { AtencionAphDto } from '../shared/types/alma-dto';
-import { CasoDto, IntentoContactoDto, SeguimientoDto } from '../shared/types/alma-psicologia-dto';
+import { CasoDto, DetalleResolucionRecontactoDto, IntentoContactoDto, SeguimientoDto } from '../shared/types/alma-psicologia-dto';
 import { DecisionRecontacto, ItemCatalogo, protocoloDeIntento } from '../shared/types/alma.types';
 import { atencion } from './alma-mock-seed';
 
@@ -22,6 +22,8 @@ export interface NovedadMock {
   intentos: IntentoContactoDto[];
   /** Decisión tomada sobre el recontacto (`null` mientras esté pendiente). */
   recontactoResuelto: DecisionRecontacto | null;
+  /** Detalle de la resolución (≈ `resolucionrecontactopsicologia`). Solo existe si se resolvió desde Recontactos. */
+  resolucion?: DetalleResolucionRecontactoDto | null;
 }
 
 function items(...pares: [string, string][]): ItemCatalogo[] {

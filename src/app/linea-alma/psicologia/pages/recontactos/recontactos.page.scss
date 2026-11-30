@@ -211,6 +211,20 @@
   white-space: normal;
 }
 
+.rec__toma {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  grid-column: 1 / -1;
+}
+
+.rec__ayuda {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
 .rec__error {
   margin: 0;
   font-size: var(--font-size-sm);

@@ -50,6 +50,9 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   CASO_NO_ENCONTRADO: 'No encontramos el caso. Revise el número o vuelva a la bandeja.',
   NOVEDAD_NO_ENCONTRADA: 'No encontramos la novedad. Es posible que todavía no haya sido derivada a Psicología.',
   RECONTACTO_YA_RESUELTO: 'Este recontacto ya fue resuelto. Actualizamos la lista.',
+  RECONTACTO_PENDIENTE:
+    'La persona tiene casos anteriores. Antes de guardar el primer contacto, resuelva el recontacto o confirme que se abre un caso nuevo.',
+  RESOLUCION_NO_ENCONTRADA: 'Esta novedad no tiene una decisión de recontacto registrada.',
   PDF_NO_DISPONIBLE: 'El PDF del caso todavía no está disponible. Intente de nuevo en unos minutos.'
 };
 
