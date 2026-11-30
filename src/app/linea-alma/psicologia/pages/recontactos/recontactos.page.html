@@ -74,7 +74,7 @@
               <dl>
                 <div><dt>Registrada</dt><dd>{{ r.fechaCreacion | date: 'd MMM y, h:mm a' }}</dd></div>
                 <div><dt>Canal</dt><dd>{{ etiquetaCanal[r.canalIngreso] }}</dd></div>
-                <div><dt>Triaje de APH</dt><dd>{{ r.triaje ? etiquetaTriaje[r.triaje] : 'Omitido por peligro inminente' }}</dd></div>
+                <div><dt>Triaje de APH</dt><dd>{{ r.triaje ? etiquetaTriaje[r.triaje] : 'No se realizó' }}</dd></div>
                 <div class="rec__dato--ancho"><dt>Motivo de consulta</dt><dd>{{ r.motivoConsulta ?? 'Sin registrar' }}</dd></div>
                 <div class="rec__dato--ancho"><dt>Nota de APH</dt><dd>{{ r.notaAph ?? 'Sin nota' }}</dd></div>
               </dl>

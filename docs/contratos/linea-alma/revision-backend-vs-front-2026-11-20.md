@@ -18,6 +18,8 @@
 > Siguen sin existir en el backend: agenda, expediente (`/alma/casos/*`), seguimientos, cierre, PDF, el catálogo
 > `motivos-cierre-psicologia` y `PATCH .../novedades/{id}/persona`. El contrato de recontactos que implementó el backend
 > difiere del propuesto por el front: ver el §5 del documento del 30 de noviembre.
+>
+> **Sí está vigente el §0.7** (pedidos a Backend por la solicitud de ajustes de Línea Alma, 30 de noviembre).
 
 Esta revisión se repite cuando cambia el backend. **La del 24 de noviembre está en el §0**; los §1 a §4 conservan el texto del 20 de noviembre
 y el estado vigente de cada ítem está en el §5.
@@ -59,7 +61,7 @@ Eso convierte en errores varias cosas que hoy el front envía:
 | N-1 | ✅ **Resuelto en el front (24 nov.).** **Nombres separados.** La atención y la consulta previa usan `persona.primerNombre`, `segundoNombre`, `primerApellido`, `segundoApellido`; `nombres` y `apellidos` **ya no existen** en `persona` (la respuesta de `GET /alma/personas/consulta` también). | El front manda y espera `nombres`/`apellidos`: respuesta `400 «Campo no permitido»` al crear o editar. | **Hecho:** `almaContratoInterceptor` envía los cuatro campos y reconstruye `nombres`/`apellidos` al recibir (ver §0.4). |
 | N-2 | ✅ **Contenido en el front; falta Backend.** **Campos que el front envía y el backend no admite** en `persona`: `fechaNacimiento`, `identidadGenero`, `vinculoUniversidad`; en la atención: `lugarOcurrencia`; en `solicitante`: `correo`, `parentescoOtro`. | `400 «Campo no permitido»` en `POST`/`PATCH /atenciones-aph` y también en el primer contacto (la lista de `persona` es la misma). | **Backend:** aceptarlos (contrato en `contrato-revision-flujos-2026-11.md`). **Front (hecho):** con `environment.lineaAlma.extensiones = false` (producción) los oculta y no los envía, así que hoy se puede guardar una atención contra el backend real. |
 | N-3 | **Endpoints de la revisión de flujos que no existen**: `POST`/`DELETE /atenciones-aph/{id}/evidencias`, `POST .../seguimientos` en derivaciones internas y rutas externas, `PATCH /alma/psicologia/novedades/{id}/persona`. | `404` o `405`. | Backend (ver `contrato-revision-flujos-2026-11.md`). |
-| N-4 | **Catálogos nuevos del front sin respaldo**: `destinos-internos-aph`, `rutas-externas-aph`, `identidades-genero`, `vinculos-udea`, y las 16 opciones de `parentescos-solicitante` y las 15 de `rutas-externas`. | `404` (`CatalogoAlmaService` solo acepta los nombres que conoce). | Backend + equipo (el listado de identidades de género es placeholder). |
+| N-4 | **Catálogos nuevos del front sin respaldo**: `destinos-internos-aph`, `rutas-externas-aph`, `identidades-genero`, `vinculos-udea` (`rutas-externas-aph` se retiró el 30 de nov.), y las 16 opciones de `parentescos-solicitante` y las 15 de `rutas-externas`. | `404` (`CatalogoAlmaService` solo acepta los nombres que conoce). | Backend + equipo (el listado de identidades de género es placeholder). |
 | N-5 | **Teléfono.** El backend sigue con `^\+?\d{7,15}$` en `persona` y `solicitante`. El §C-3 pedía `^[0-9]{7,12}$` y obligatorio al pasar a triaje. | Sin cambio en el backend: acepta `+` y hasta 15 dígitos. | Backend (C-3 sigue abierto). |
 
 Con la capa de compatibilidad del §0.4, **ya se puede apagar el servidor simulado de APH** (F-2) contra el backend real; lo que dependa de N-2 a N-4 queda oculto hasta que Backend lo habilite.
@@ -110,7 +112,7 @@ a Psicología en QA**. C-1 (notas y cierre de rutas), C-2 (valoración en cada s
 | # | Catálogo | Contenido |
 |---|---|---|
 | **BE-11** | `destinos-internos-aph` (nuevo) | `SPYB`, `MASCULINIDADES`, `BIENESTAR_FACULTAD` |
-| **BE-12** | `rutas-externas-aph` (nuevo) | `COMISARIA_FAMILIA`, `FISCALIA`, `INSPECCION_POLICIA`, `PROCURADURIA`, `RUTA_SALUD`, `OTRA` |
+| ~~**BE-12**~~ | ~~`rutas-externas-aph`~~ | **Retirado el 30 de nov.:** APH usa `rutas-externas`, el mismo de Psicología (ver §0.7). |
 | **BE-13** | `destinos-internos` (cambia, 7) y `rutas-externas` (cambia, 15) | Incluyen `SIN_DECISION` y `NO_APLICA`; `LINEA_123` pasa a `LINEA_123_AGENCIA_MUJER` y `LINEA_123_MUJER_ANTIOQUIA`. Detalle en `contrato-revision-flujos-2026-11.md` §4.1. |
 | **BE-14** | `parentescos-solicitante` (cambia, 16) | Con `OTRO` que habilita «¿Cuál?». |
 | **BE-15** | `identidades-genero` (nuevo, **placeholder**) y `vinculos-udea` (nuevo, 18) | La lista oficial de identidades la define el Equipo de Atención. |
@@ -134,6 +136,24 @@ a Psicología en QA**. C-1 (notas y cierre de rutas), C-2 (valoración en cada s
 | **BE-23** | Lo que falta de la rama | Expediente (`GET /alma/casos/{numeroCaso}`), seguimientos, cierre y PDF, agenda, recontactos, telepsiquiatría y el catálogo `motivos-cierre-psicologia` (P-5 a P-9, P-11, P-12). |
 
 **Nota sobre C-1 (observaciones de ruta).** El front **ya no consume** `POST .../notas`: las observaciones de cada remisión son las novedades con fecha y hora de BE-18, que cubren lo mismo. Si Backend ya implementó `/notas`, no hace falta quitarlo, pero el front no lo usa. El cierre de una **ruta externa** sigue siendo el `PATCH` que ya existe, con `resultado`; el de la derivación interna es BE-19.
+
+---
+
+### 0.7 Pedidos del 30 de noviembre (solicitud de ajustes de Línea Alma)
+
+Verificado de forma estática contra `origin/main` del backend (`3e0ae44`). Contrato en `contrato-revision-flujos-2026-11.md` §6.
+
+| # | Cambio en Backend | Dónde | Detalle | Prioridad |
+|---|---|---|---|---|
+| **BE-24** | **No realizar el triaje sin peligro inminente** | `AtencionAlmaService.registrarTriaje()` y `respuesta()` | Hoy, sin `triaje`, exige `peligroInminente: true` (si no, `422 TRIAJE_REQUERIDO`), solo guarda la justificación con peligro y la respuesta fija `omisionTriaje.peligroInminente = true`. Aceptar `peligroInminente: false` con `justificacionOmision` (10–1000), **guardar el indicador** y devolverlo. La excepción de consentimiento sigue solo con peligro. | Alta |
+| **BE-25** | **Completar tipos de documento** | tabla `tipoidentificacion` y validación en `AtencionAlmaService` | Agregar `RC`, `PEP`, `SC`, `CD` (hoy: `TI`, `CC`, `CE`, `PA`, `PPT`, `NUIP`, `OT`). Admitir letras en `SC` y `CD` (hoy solo `CE`, `PA`, `PAS`). La tabla es compartida: **aplica a toda la plataforma**. | Media |
+| **BE-26** | **Consulta previa con atenciones APH** | `ConsultaPreviaAlmaService.consultar()` | Solo mira la tabla de personas y `casopsicologia`; las atenciones APH no crean persona (la crea el primer contacto). Responder `existe: true` también si hay filas en `atencionalmaaph` con ese tipo y número de documento. | Alta |
+| **BE-13** (actualizado) | **`rutas-externas` completo** | `catalogoalmaitem` | `hotfix_catalogos_linea_alma.sql` ya trae `PROCURADURIA` y casi todo el listado. Faltan `LINEA_123_AGENCIA_MUJER`, `LINEA_123_MUJER_ANTIOQUIA` y `MODULO_DIVERSO_123` (hoy hay `LINEA_123`, el único código que `RutaExternaAlmaService` admite con peligro inminente: ampliarlo a las dos líneas). Confirmar que el hotfix esté ejecutado en QA. | Alta |
+| **BE-18** (precisión) | Novedades de remisiones | endpoints nuevos | Aceptarlas en cualquier estado de la atención salvo `CERRADO` y `PENDIENTE_APH` (como `verificarAbiertaParaRutas`), incluido `PENDIENTE_PSICOLOGIA`. Hoy las rutas solo las ve quien tomó la atención y ADMIN: confirmar si otro turno de APH debe poder registrar novedades. | Media |
+| **BE-27** (pregunta) | Datos de origen de una remisión | `AtencionAlmaService.respuesta()` | `consentimiento`, `peligroInminente` y `referenciaOrigen` quedan en `datosRemision` y no se devuelven. Decidir si APH debe verlos al tomarla. | Baja |
+
+**Sin cambio de backend:** el título del paso, la etiqueta «Fecha de remisión» (el campo sigue siendo `fechaActivacion`) y el aviso de
+datos precargados. El «¿Cuál?» de la relación depende de **BE-10**, ya pedido.
 
 ---
 

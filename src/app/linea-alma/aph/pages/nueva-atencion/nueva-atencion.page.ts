@@ -174,7 +174,7 @@ export class NuevaAtencionPage implements OnInit, ConCambiosPendientes {
    */
   protected readonly solicitudCompleta = signal(false);
   protected readonly registroGuardado = signal(false);
-  /** Las remisiones se abren cuando ya hay triaje (o la omisión por peligro inminente): la atención sale de «Borrador». */
+  /** Las remisiones se abren cuando ya hay triaje (o el motivo por el que no se realiza): la atención sale de «Borrador». */
   protected readonly triajeRegistrado = computed(() => {
     const a = this.atencion();
     return !!a && a.estado !== 'BORRADOR';
@@ -200,6 +200,24 @@ export class NuevaAtencionPage implements OnInit, ConCambiosPendientes {
   protected readonly parentescoOtro = signal(false);
   protected readonly idAtencion = computed(() => this.atencion()?.idAtencion ?? null);
   protected readonly esRemision = computed(() => this.atencion()?.canalIngreso.startsWith('REMISION_') ?? false);
+  /** Qué llegó diligenciado desde el origen, para que APH sepa qué verificar y qué falta. */
+  protected readonly datosPrecargados = computed(() => {
+    const a = this.atencion();
+    if (!a || !this.esRemision()) return '';
+    const p = a.persona;
+    return [
+      'documento',
+      (p.nombres || p.apellidos) && 'nombres y apellidos',
+      p.telefonoPrincipal && 'teléfono',
+      p.correoPersonal && 'correo',
+      p.ciudad && 'ciudad',
+      p.estrato && 'estrato',
+      a.solicitante?.esTercero && 'datos de quien solicita',
+      a.motivoConsulta && 'motivo de consulta'
+    ]
+      .filter(Boolean)
+      .join(', ');
+  });
   protected readonly canales = computed<readonly CanalIngreso[]>(() => {
     const actual = this.atencion()?.canalIngreso;
     return actual && !CANALES_DIRECTOS.includes(actual) ? [actual] : CANALES_DIRECTOS;

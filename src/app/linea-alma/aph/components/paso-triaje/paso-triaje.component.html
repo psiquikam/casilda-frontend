@@ -12,36 +12,54 @@
           <span class="triaje__ayuda">Psicología debe hacer el primer contacto en un máximo de {{ horas[t] }} horas.</span>
         </mat-radio-button>
       }
-      <mat-radio-button value="OMITIR" class="triaje__opcion triaje__opcion--peligro">
-        <span class="triaje__nivel">Peligro inminente para la vida</span>
-        <span class="triaje__ayuda">Permite omitir el triaje. Exige explicar el motivo y habilita activar a SPyB o a la Línea 123 de inmediato.</span>
+      <mat-radio-button value="OMITIR" class="triaje__opcion">
+        <span class="triaje__nivel">No realización de triaje</span>
+        <span class="triaje__ayuda">Exige explicar el motivo. El peligro inminente para la vida es uno de los posibles.</span>
       </mat-radio-button>
     </mat-radio-group>
     @if (error('opcion', 'el triaje'); as e) {
-      <p class="triaje__error" role="alert">Seleccione el triaje o registre el peligro inminente para continuar.</p>
+      <p class="triaje__error" role="alert">Seleccione el nivel de triaje o «No realización de triaje» para continuar.</p>
     }
 
     @if (omitiendo()) {
       <mat-form-field appearance="outline" class="triaje__justificacion">
-        <mat-label>Justificación de la omisión</mat-label>
+        <mat-label>Motivo por el que no se realiza el triaje</mat-label>
         <textarea matInput id="triaje-justificacion" formControlName="justificacion" rows="4" autocomplete="off"></textarea>
-        <mat-hint>Describa la situación que obliga a actuar sin triaje (mínimo 10 caracteres).</mat-hint>
-        @if (error('justificacion', 'la justificación'); as e) { <mat-error>{{ e }}</mat-error> }
+        <mat-hint>Explique por qué no se realiza (mínimo 10 caracteres).</mat-hint>
+        @if (error('justificacion', 'el motivo'); as e) { <mat-error>{{ e }}</mat-error> }
       </mat-form-field>
+
+      <mat-checkbox formControlName="peligro" class="triaje__peligro">
+        {{ extensiones ? 'Hay peligro inminente para la vida' : 'Confirmo que hay peligro inminente para la vida' }}
+      </mat-checkbox>
+      <p class="triaje__intro">
+        Marcarlo habilita activar a SPyB o a la Línea 123 sin esperar el consentimiento.
+        @if (!extensiones) { Por ahora el sistema solo permite no realizar el triaje en este caso. }
+      </p>
+      @if (form.controls.peligro.touched && form.controls.peligro.invalid) {
+        <p class="triaje__error" role="alert">Confirme el peligro inminente o seleccione un nivel de triaje.</p>
+      }
     }
 
     @if (!soloLectura()) {
       <button type="submit" class="boton boton--primario" [disabled]="enviando()">
-        {{ omitiendo() ? 'Registrar omisión del triaje' : 'Guardar triaje' }}
+        {{ omitiendo() ? 'Registrar que no se realiza' : 'Guardar triaje' }}
       </button>
     }
   </form>
+
+  @if (atencion().omisionTriaje && !peligroRegistrado()) {
+    <div class="casilda-alerta casilda-alerta--precaucion" role="status">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>No se realizó el triaje. Para derivar a Psicología deberá registrarlo después.</span>
+    </div>
+  }
 
   @if (peligroRegistrado()) {
     <div class="casilda-alerta casilda-alerta--precaucion" role="status">
       <mat-icon aria-hidden="true">priority_high</mat-icon>
       <span>
-        El triaje quedó omitido por peligro inminente. Active ahora la ruta que corresponda{{ panelPeligro() ? '' : ' en el paso «Remisiones»' }}. Para derivar a
+        No se realizó el triaje por peligro inminente. Active ahora la ruta que corresponda{{ panelPeligro() ? '' : ' en el paso «Remisiones»' }}. Para derivar a
         Psicología deberá registrar el triaje después.
       </span>
     </div>

@@ -40,9 +40,9 @@ const ETIQUETA_ESTADO_RUTA: Record<EstadoRutaExterna, string> = {
  *
  * **Frontera F6**: es reutilizable sin cambios por Psicología (J-1.6) porque recibe
  * `contexto = { tipo: 'ATENCION_APH' | 'CASO', id }`. Los destinos salen de los catálogos, nunca de
- * listas quemadas, y `perfil` elige cuáles: APH ofrece el listado acordado durante la llamada
- * (`destinos-internos-aph`, `rutas-externas-aph`); Psicología, el completo (`destinos-internos`,
- * `rutas-externas`). Revisión de flujos de Línea Alma, noviembre de 2026.
+ * listas quemadas. En las internas `perfil` elige: APH ofrece el listado acordado durante la llamada
+ * (`destinos-internos-aph`); Psicología, el completo (`destinos-internos`). Las entidades externas
+ * (`rutas-externas`) son las mismas para los dos (solicitud de ajustes de Línea Alma).
  *
  * Consentimiento (RN-ALMA-02): toda derivación lo exige, **salvo peligro inminente hacia SPyB o
  * Línea 123**. Si el padre ya tiene un consentimiento vigente lo pasa en `consentimiento` y no se
@@ -183,7 +183,7 @@ export class PanelDerivacionesComponent implements OnInit {
   }
 
   private catalogoExterno(): NombreCatalogo {
-    return this.perfil() === 'APH' && environment.lineaAlma.extensiones ? 'rutas-externas-aph' : 'rutas-externas';
+    return 'rutas-externas';
   }
 
   /** `true` para «No acepta / No toma ninguna decisión» y «No aplica». */

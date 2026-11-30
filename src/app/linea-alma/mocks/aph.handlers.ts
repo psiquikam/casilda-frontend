@@ -241,12 +241,12 @@ const registrarTriaje = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   if (bloqueo) return bloqueo;
 
   const conTriaje = TRIAJES.includes(c.triaje);
-  const omision = c.peligroInminente === true;
+  const omision = c.peligroInminente === true || typeof c.justificacionOmision === 'string';
   if (conTriaje === omision) {
     return errorMock(422, 'TRIAJE_REQUERIDO', 'Indique el triaje o registre el motivo por el que se omite.');
   }
   if (omision && !minimoNota(c.justificacionOmision, MIN_JUSTIFICACION)) {
-    return validacion({ justificacionOmision: 'Escriba brevemente por qué se omite el triaje (mínimo 10 caracteres).' });
+    return validacion({ justificacionOmision: 'Escriba brevemente por qué no se realiza el triaje (mínimo 10 caracteres).' });
   }
   if (!atencion.motivoConsulta?.trim()) {
     return errorMock(422, 'ATENCION_INCOMPLETA', 'Falta el motivo de consulta.', { motivoConsulta: 'Escriba el motivo de consulta.' });
@@ -255,14 +255,14 @@ const registrarTriaje = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const nueva = guardarVersion(s, atencion, {
     estado: 'EN_GESTION_APH',
     triaje: conTriaje ? c.triaje : null,
-    omisionTriaje: omision ? { peligroInminente: true, justificacion: String(c.justificacionOmision).trim() } : null
+    omisionTriaje: omision ? { peligroInminente: c.peligroInminente === true, justificacion: String(c.justificacionOmision).trim() } : null
   });
   s.registrarAuditoria(
     'ATENCION_APH',
     nueva.idAtencion,
     p.usuario,
     'CAMBIO_ESTADO',
-    conTriaje ? `Triaje ${c.triaje}. Estado: en gestión.` : 'Triaje omitido por peligro inminente. Estado: en gestión.'
+    conTriaje ? `Triaje ${c.triaje}. Estado: en gestión.` : 'Triaje no realizado. Estado: en gestión.'
   );
   return ok(aVista(nueva));
 };
@@ -383,11 +383,11 @@ const crearRutaExterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const c = p.cuerpo ?? {};
   const fallo = verificarContexto(s, c.tipoContexto, c.idContexto);
   if (fallo) return fallo;
-  const entidades = [...(s.catalogos.get('rutas-externas') ?? []), ...(s.catalogos.get('rutas-externas-aph') ?? [])];
+  const entidades = s.catalogos.get('rutas-externas') ?? [];
   const faltantes: Record<string, string> = {};
   if (!entidades.some((e) => e.codigo === c.entidad)) faltantes['entidad'] = 'Seleccione la entidad.';
   if (!DESTINOS_SIN_DERIVACION.includes(c.entidad) && !minimoNota(c.motivo, 5)) faltantes['motivo'] = 'Escriba el motivo de la activación.';
-  if (!c.fechaActivacion) faltantes['fechaActivacion'] = 'Indique cuándo se activó la ruta.';
+  if (!c.fechaActivacion) faltantes['fechaActivacion'] = 'Indique la fecha de remisión.';
   if (Object.keys(faltantes).length) return validacion(faltantes);
   if (!DESTINOS_SIN_DERIVACION.includes(c.entidad) && c.peligroInminente !== true && !consentimientoValido(c.consentimiento)) {
     return errorMock(422, 'CONSENTIMIENTO_REQUERIDO', 'No se puede activar la ruta sin consentimiento informado.');

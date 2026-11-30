@@ -39,6 +39,13 @@
   } @else {
     <app-resumen-errores [errores]="erroresResumen()" />
 
+    @if (datosPrecargados(); as precargados) {
+      <p class="casilda-alerta" role="status">
+        <mat-icon aria-hidden="true">input</mat-icon>
+        <span><strong>Datos que llegaron con la remisión:</strong> {{ precargados }}. Verifíquelos con la persona y complete lo que falte.</span>
+      </p>
+    }
+
     <form class="alma-tarjeta" [formGroup]="form" novalidate (ngSubmit)="guardarBorrador()">
       <mat-stepper
         class="pagina__stepper"
@@ -50,7 +57,7 @@
         <!-- ───────── 1. Registrar atención ───────── -->
         <mat-step label="Solicitud" [completed]="solicitudCompleta()">
           <section class="paso" aria-labelledby="paso1-titulo">
-            <h2 id="paso1-titulo" class="paso__titulo">Solicitud</h2>
+            <h2 id="paso1-titulo" class="paso__titulo">Solicitud de Atención</h2>
 
             <!-- Tipo de solicitud y canal -->
             <div formGroupName="solicitud">
@@ -129,7 +136,7 @@
                   </div>
                   @if (parentescoOtro() && extensiones) {
                   <div class="spyb-campo">
-                    <app-etiqueta-campo texto="¿Cuál?" para="nueva-sol-solParentescoOtro" [obligatorio]="true" />
+                    <app-etiqueta-campo texto="¿Cuál es la relación?" para="nueva-sol-solParentescoOtro" [obligatorio]="true" />
                     <mat-form-field appearance="outline">
                       <input matInput maxlength="100" id="nueva-sol-solParentescoOtro" formControlName="solParentescoOtro" placeholder="Ej: Vecina de la residencia" autocomplete="off" />
                       @if (errorCampo('solicitud', 'solParentescoOtro', 'la relación'); as e) { <mat-error>{{ e }}</mat-error> }
@@ -346,7 +353,7 @@
               @if (!triajeRegistrado()) {
                 <p class="casilda-alerta casilda-alerta--precaucion" role="status">
                   <mat-icon aria-hidden="true">lock</mat-icon>
-                  <span>Las remisiones se habilitan cuando registre el triaje o la omisión por peligro inminente.</span>
+                  <span>Las remisiones se habilitan cuando registre el triaje o el motivo por el que no se realiza.</span>
                 </p>
               }
             } @else {
@@ -381,12 +388,12 @@
                 [conTitulo]="false"
                 [contexto]="{ tipo: 'ATENCION_APH', id: a.idAtencion }"
                 [consentimiento]="a.consentimiento"
-                [peligroInminente]="!!a.omisionTriaje"
+                [peligroInminente]="a.omisionTriaje?.peligroInminente === true"
                 [soloLectura]="!a.editable && a.estado !== 'PENDIENTE_PSICOLOGIA'"
               />
 
               <p class="paso__ayuda">
-                El cierre y el historial de la atención se gestionan desde
+                Las novedades de cada remisión, el cierre y el historial se gestionan también desde Remisiones recibidas → Mis atenciones, o desde
                 <a [routerLink]="['/linea-alma/aph/atenciones', a.idAtencion]">el detalle de la atención</a>.
               </p>
             }

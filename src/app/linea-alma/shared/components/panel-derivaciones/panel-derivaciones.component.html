@@ -140,7 +140,7 @@
           @for (r of externas(); track r.idRuta) {
             <li class="panel__item">
               <strong>{{ etiquetaEntidad(r.entidad) }}</strong>
-              <span class="panel__meta">Activada el {{ r.fechaActivacion | date: 'd MMM y' }} · {{ estadosRuta[r.estado] }}</span>
+              <span class="panel__meta">Remitida el {{ r.fechaActivacion | date: 'd MMM y' }} · {{ estadosRuta[r.estado] }}</span>
               <span>{{ r.motivo }}</span>
               @if (r.resultado) { <span><em>Resultado:</em> {{ etiquetaResultado(r.resultado) }}</span> }
               @if (r.peligroInminente) {
@@ -220,7 +220,7 @@
           <app-selector-fecha
             formControlName="fechaActivacion"
             idCampo="ext-fecha"
-            etiqueta="Fecha de activación"
+            etiqueta="Fecha de remisión"
             [conHora]="false"
             [obligatorio]="true"
             [error]="error('externa', 'fechaActivacion', 'la fecha')"

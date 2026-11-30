@@ -68,6 +68,11 @@ export class DetalleAtencionPage implements OnInit {
   protected readonly rutasPendientes = signal(false);
 
   protected readonly puedeEditar = computed(() => (this.atencion()?.editable ?? false) && this.permisos.tiene('alma.aph.editar'));
+  /** Las novedades de las remisiones siguen abiertas después de derivar a Psicología; se cierran con la atención. */
+  protected readonly puedeGestionarRemisiones = computed(() => {
+    const estado = this.atencion()?.estado;
+    return !!estado && estado !== 'CERRADO' && estado !== 'PENDIENTE_APH' && this.permisos.tiene('alma.aph.editar');
+  });
   protected readonly puedeCerrar = computed(() => {
     const a = this.atencion();
     return !!a && a.estado === 'EN_GESTION_APH' && a.aceptaPsicologia !== true && this.permisos.tiene('alma.aph.cerrar');

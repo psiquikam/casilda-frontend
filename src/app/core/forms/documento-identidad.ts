@@ -21,7 +21,10 @@ export const LONGITUD_MAXIMA_DOCUMENTO: Readonly<Record<string, number>> = {
   PAS: 16,
   RC: 11,
   NUIP: 10,
-  NIP: 11
+  NIP: 11,
+  PEP: 15,
+  SC: 16,
+  CD: 16
 };
 
 export const LONGITUD_MAXIMA_DOCUMENTO_GENERICA = 20;
@@ -60,7 +63,7 @@ export function documentoEsAlfanumerico(
   valorTipo: number | string | null | undefined,
   tipos: readonly TipoDocumentoIdentidad[] = []
 ): boolean {
-  return ['CE', 'PAS'].includes(codigoTipoDocumento(valorTipo, tipos));
+  return ['CE', 'PAS', 'SC', 'CD'].includes(codigoTipoDocumento(valorTipo, tipos));
 }
 
 export function limpiarDocumento(

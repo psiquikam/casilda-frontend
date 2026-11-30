@@ -147,18 +147,18 @@ const capturas = [
     pasos: [...A_TRIAJE, radio(/Medio/)],
     marcas: [
       { n: 1, sel: 'mat-radio-group.triaje__opciones' },
-      { n: 2, texto: /Peligro inminente para la vida/, tag: 'mat-radio-button' },
+      { n: 2, texto: /No realización de triaje/, tag: 'mat-radio-button' },
       { n: 3, texto: /Guardar triaje/, tag: 'button' },
       { n: 4, id: 'nueva-val-notaAph' }
     ]
   },
   {
     archivo: '08-peligro-inminente.png', ruta: `${R}/aph/nueva`, ancho: 1440, alto: 900, completa: true,
-    pasos: [...A_TRIAJE, radio(/Peligro inminente/), escribir('triaje-justificacion', 'La persona refiere que está en riesgo en este momento y no puede esperar.')],
+    pasos: [...A_TRIAJE, radio(/No realización de triaje/), escribir('triaje-justificacion', 'La persona refiere que está en riesgo en este momento y no puede esperar.')],
     marcas: [
-      { n: 1, texto: /Peligro inminente para la vida/, tag: 'mat-radio-button' },
+      { n: 1, texto: /No realización de triaje/, tag: 'mat-radio-button' },
       { n: 2, id: 'triaje-justificacion' },
-      { n: 3, texto: /Registrar omisión del triaje/, tag: 'button' }
+      { n: 3, texto: /Registrar que no se realiza/, tag: 'button' }
     ]
   },
   {

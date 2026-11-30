@@ -5,6 +5,7 @@
 > «Violeta Te Orienta (ahora Línea Alma)», noviembre de 2026.
 > **Prefijo:** `{apiBaseUrl}/alma` (igual que el resto del módulo). Errores en el formato estándar `{ codigo, mensaje, detalles }`.
 > **No sustituye** a `contrato-aph-*.md`: lo extiende. Donde diga «cambia», este documento prevalece.
+> **Actualizado el 30 de noviembre de 2026** con el documento «Solicitud ajustes módulo Línea Alma» (§6 y §7).
 
 ## 1. Qué cambió en la pantalla (resumen para Backend)
 
@@ -53,9 +54,8 @@
 | Catálogo | Uso | Contenido |
 |---|---|---|
 | `destinos-internos-aph` (nuevo) | Panel de remisiones de APH | `SPYB`, `MASCULINIDADES`, `BIENESTAR_FACULTAD` |
-| `rutas-externas-aph` (nuevo) | Panel de remisiones de APH | `COMISARIA_FAMILIA`, `FISCALIA`, `INSPECCION_POLICIA`, `PROCURADURIA`, `RUTA_SALUD`, `OTRA` |
 | `destinos-internos` (**cambia**) | Panel de Psicología | `EA`, `SPYB`, `UAD`, `PSICOORIENTACION_GENERO`, `MASCULINIDADES`, `SIN_DECISION`, `NO_APLICA` |
-| `rutas-externas` (**cambia**) | Panel de Psicología | 15 opciones del formulario Violeta Te Orienta §6, incl. `LINEA_123_AGENCIA_MUJER`, `LINEA_123_MUJER_ANTIOQUIA`, `OTRA`, `SIN_DECISION` |
+| `rutas-externas` (**cambia**) | Paneles de APH **y** de Psicología | 16 opciones: las del formulario Violeta Te Orienta §6 (incl. `LINEA_123_AGENCIA_MUJER`, `LINEA_123_MUJER_ANTIOQUIA`, `MODULO_DIVERSO_123`, `OTRA`, `SIN_DECISION`) más `PROCURADURIA` |
 | `parentescos-solicitante` (**cambia**) | Relación del solicitante | 16 opciones de la revisión de flujos (`OTRO` habilita «¿Cuál?») |
 | `identidades-genero` (nuevo) | Caracterización | **Placeholder**: lo oficial lo entrega el Equipo de Atención |
 | `vinculos-udea` (nuevo) | Caracterización | 18 opciones del formulario Violeta Te Orienta §3 |
@@ -91,7 +91,87 @@ telefonoPrincipal?, correoPersonal?, ciudad?, estrato? } }`. Responde `200` con 
 - Exige la novedad tomada por quien llama (`422 NOVEDAD_NO_TOMADA`) y la `version` vigente (`409 CONFLICTO_VERSION`).
 - `400 VALIDACION` con `persona.telefonoPrincipal`, `persona.correoPersonal` o `persona.fechaNacimiento`.
 
-## 6. Pendientes con el equipo (no son de Backend)
+## 6. Ajustes del 30 de noviembre: qué cambia en el contrato
+
+### 6.1 No realización del triaje (cambia `PUT /atenciones-aph/{id}/triaje`)
+
+El peligro inminente es **solo uno** de los motivos para no realizar el triaje.
+
+| Caso | Cuerpo | Respuesta (`omisionTriaje`) |
+|---|---|---|
+| Con triaje | `{ version, triaje }` | `null` |
+| No se realiza, con peligro inminente | `{ version, peligroInminente: true, justificacionOmision }` | `{ peligroInminente: true, justificacion }` |
+| No se realiza, por otro motivo (**nuevo**) | `{ version, peligroInminente: false, justificacionOmision }` | `{ peligroInminente: false, justificacion }` |
+
+- `justificacionOmision`: 10 a 1000 caracteres en los dos casos de no realización.
+- `422 TRIAJE_REQUERIDO` cuando no llega ni `triaje` ni la justificación, o cuando llegan juntos.
+- La excepción de consentimiento (SPyB y Línea 123) aplica **solo** con `peligroInminente: true`.
+- Para derivar a Psicología se sigue exigiendo triaje.
+- Mientras Backend no lo admita, con `extensiones: false` el front exige confirmar el peligro inminente para no realizar el triaje.
+
+### 6.2 Tipos de documento (`GET /catalogos/tipos-identificacion`)
+
+Lista que muestra el front con el servidor simulado:
+
+| Código | Etiqueta | Número | Longitud máxima en el front |
+|---|---|---|---|
+| `CC` | Cédula de ciudadanía | dígitos | 10 |
+| `TI` | Tarjeta de identidad | dígitos | 11 |
+| `RC` (**nuevo**) | Registro civil | dígitos | 11 |
+| `CE` | Cédula de extranjería | alfanumérico | 6 |
+| `PAS` / `PA` | Pasaporte | alfanumérico | 16 |
+| `PPT` | Permiso por protección temporal | dígitos | 20 |
+| `PEP` (**nuevo**) | Permiso especial de permanencia | dígitos | 15 |
+| `SC` (**nuevo**) | Salvoconducto de permanencia | alfanumérico | 16 |
+| `CD` (**nuevo**) | Carné diplomático | alfanumérico | 16 |
+| `NUIP` | NUIP | dígitos | 10 |
+| `OT` | Otro | dígitos | 20 |
+
+Los códigos nuevos, sus formatos y longitudes son **propuesta del front**: hay que validarlos con el equipo.
+
+### 6.3 Remisiones
+
+- La etiqueta «Fecha de activación» pasa a **«Fecha de remisión»**. El campo sigue siendo `fechaActivacion`.
+- Las novedades de §4.3 se registran desde el detalle de la atención mientras no esté cerrada, **también en
+  `PENDIENTE_PSICOLOGIA`**, `ABIERTO_ACTIVO` y `EN_SEGUIMIENTO`.
+
+### 6.4 Datos precargados al tomar una remisión
+
+Se precarga lo que el origen envió en `POST /remisiones-aph`, devuelto por `GET /atenciones-aph/{id}`:
+
+| Dato | Obligatorio en la remisión |
+|---|---|
+| Tipo y número de documento | Sí |
+| `persona.telefonoPrincipal` | Sí |
+| `motivo` (llega como `motivoConsulta`) | Sí |
+| Canal `REMISION_{EA, SPYB, UAD}` (no editable) | Lo asigna el servidor |
+| Nombres, correo, ciudad, estrato | No |
+| `solicitante` | No |
+
+**No se precargan** el consentimiento, el peligro inminente ni `referenciaOrigen`: el servidor los guarda en `datosRemision` y la
+respuesta de la atención no los devuelve. Pregunta abierta: ¿APH debe verlos al tomar la remisión?
+
+### 6.5 Consulta previa: qué cuenta como «atención previa»
+
+El front muestra «No encontramos atenciones previas» cuando `existe = false`. Hoy el backend solo responde `true` si la persona está en
+la tabla de personas o tiene un caso de Psicología, así que **una persona con atenciones APH anteriores puede salir como sin historial**.
+Se pide que `existe` sea `true` también cuando haya atenciones APH con el mismo tipo y número de documento.
+
+## 7. Respuesta a cada punto de «Solicitud ajustes módulo Línea Alma»
+
+| # | Solicitud | Qué quedó en el front | ¿Falta Backend? |
+|---|---|---|---|
+| 1 | Título «Solicitud de Atención» | Hecho (el nombre del paso en la barra sigue siendo «Solicitud») | No |
+| 2 | ¿Se puede escribir quién es «Otro»? | Sí: al elegirlo aparece «¿Cuál es la relación?», obligatorio | Sí, en producción (`parentescoOtro`) |
+| 3 | Completar tipos de documento | Hecho (§6.2) | Sí, en producción (catálogo) |
+| 4 | ¿Qué sucede si hay atenciones previas? | Se informa el historial, la llamada queda como **atención nueva** y las anteriores no se modifican. Con seguimiento activo se avisa fecha y profesional; con caso cerrado se ofrece contención | Sí (§6.5) |
+| 5 | «No realización de triaje» | Hecho; el peligro inminente se marca aparte | Sí (§6.1) |
+| 6 | Actualizar el listado de entidades externas | APH ve el listado completo (decisión del 30 de nov.; la solicitud no traía la lista) | Sí (catálogo) |
+| 7 | «Fecha de remisión» | Hecho | No |
+| 8 | ¿Dónde se registran las novedades de las remisiones? | Remisiones recibidas → Mis atenciones → **Ver detalle** → «Agregar novedad». Ahora también después de derivar a Psicología | Sí (endpoints de §4.3) |
+| 9 | ¿Qué datos llegan precargados al tomar una remisión? | §6.4; la pantalla los lista en un aviso | No |
+
+## 8. Pendientes con el equipo (no son de Backend)
 
 1. Catálogo oficial de **identidades de género** (hoy placeholder) y confirmar si `vinculos-udea` de Línea Alma es el mismo de Equipo de Atención.
 2. **Correos y teléfonos múltiples** con «Tipo» y observaciones (como en el formulario del Equipo de Atención): el front aún usa un solo
@@ -100,3 +180,4 @@ telefonoPrincipal?, correoPersonal?, ciudad?, estrato? } }`. Responde `200` con 
 4. De la revisión de flujos queda por definir el **«Anexo documento de seguimiento»** de Psicología y qué variables del formulario Violeta Te
    Orienta (tipología de violencias, componentes de atención, diagnóstico CIE-10) entran en el expediente.
 5. Textos de ayuda y nombres de las opciones: validarlos con el equipo de atención.
+6. Confirmar con quien hizo la solicitud el listado de entidades externas de APH (se aplicó el completo) y los tipos de documento de §6.2.

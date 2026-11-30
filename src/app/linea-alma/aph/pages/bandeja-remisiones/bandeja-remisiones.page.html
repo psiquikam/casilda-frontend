@@ -43,6 +43,10 @@
     </button>
   </div>
 
+  @if (vista() === 'mias') {
+    <p class="bandeja__intro">Para registrar novedades de las remisiones de una atención, abra «Ver detalle».</p>
+  }
+
   <div class="bandeja__filtros alma-tarjeta">
     @if (vista() === 'remisiones') {
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -144,6 +148,11 @@
                     <a class="boton boton--secundario" routerLink="/linea-alma/aph/nueva" [queryParams]="{ atencion: item.idAtencion }">
                       Retomar <span class="visually-hidden"> {{ item.idAtencion }}</span>
                     </a>
+                    @if (item.estado !== 'BORRADOR') {
+                      <a class="boton boton--secundario" [routerLink]="['/linea-alma/aph/atenciones', item.idAtencion]">
+                        Ver detalle <span class="visually-hidden"> de {{ item.idAtencion }}</span>
+                      </a>
+                    }
                   } @else {
                     <a class="boton boton--secundario" [routerLink]="['/linea-alma/aph/atenciones', item.idAtencion]">
                       Ver detalle <span class="visually-hidden"> de {{ item.idAtencion }}</span>

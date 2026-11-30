@@ -27,10 +27,6 @@
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   min-height: var(--touch-target-min);
-
-  &--peligro {
-    border-color: var(--color-danger);
-  }
 }
 
 .triaje__nivel {
@@ -54,4 +50,9 @@
 .triaje__justificacion {
   width: 100%;
   margin-top: var(--space-3);
+}
+
+.triaje__peligro {
+  display: block;
+  min-height: var(--touch-target-min);
 }

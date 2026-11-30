@@ -109,7 +109,8 @@ export interface SeguimientoRemisionCrearDto {
 }
 
 export interface OmisionTriajeDto {
-  peligroInminente: true;
+  /** El peligro inminente es solo uno de los motivos para no realizar el triaje. */
+  peligroInminente: boolean;
   justificacion: string;
 }
 

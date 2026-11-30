@@ -76,7 +76,7 @@
       @if (a.triaje; as t) {
         <p>Triaje <strong>{{ etiquetaTriaje[t] }}</strong>.</p>
       } @else if (a.omisionTriaje; as o) {
-        <p><strong>Triaje omitido por peligro inminente.</strong> {{ o.justificacion }}</p>
+        <p><strong>No se realizó el triaje{{ o.peligroInminente ? ' por peligro inminente' : '' }}.</strong> {{ o.justificacion }}</p>
       } @else {
         <p class="detalle__vacio">Todavía no se ha registrado el triaje.</p>
       }
@@ -108,8 +108,8 @@
         [contexto]="contexto()"
         perfil="APH"
         [consentimiento]="a.consentimiento"
-        [peligroInminente]="!!a.omisionTriaje"
-        [soloLectura]="!puedeEditar()"
+        [peligroInminente]="a.omisionTriaje?.peligroInminente === true"
+        [soloLectura]="!puedeGestionarRemisiones()"
         (cambio)="alCambiarRutas($event)"
       />
     </section>
