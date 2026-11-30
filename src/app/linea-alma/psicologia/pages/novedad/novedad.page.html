@@ -96,6 +96,19 @@
       </p>
     }
 
+    @if (resolucion(); as r) {
+      <section class="nov__bloque alma-tarjeta" aria-labelledby="nov-resolucion">
+        <h2 id="nov-resolucion">Decisión del recontacto</h2>
+        <dl class="nov__datos">
+          <div><dt>Decisión</dt><dd>{{ etiquetaDecision[r.decision] }}</dd></div>
+          @if (r.numeroCaso; as caso) { <div><dt>Caso</dt><dd>{{ caso }}{{ r.reabrioCaso ? ' (se reabrió)' : '' }}</dd></div> }
+          <div><dt>Registrada por</dt><dd>{{ r.autor }}</dd></div>
+          <div><dt>Fecha</dt><dd>{{ r.fecha | date: 'd MMM y, h:mm a' }}</dd></div>
+          <div class="nov__ancho"><dt>Nota de la decisión</dt><dd>{{ r.nota }}</dd></div>
+        </dl>
+      </section>
+    }
+
     <section class="nov__bloque alma-tarjeta" aria-labelledby="nov-datos">
       <h2 id="nov-datos">Lo que registró APH</h2>
       <dl class="nov__datos">

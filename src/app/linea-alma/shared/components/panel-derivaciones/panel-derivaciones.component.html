@@ -217,11 +217,14 @@
             </mat-select>
             @if (error('externa', 'entidad', 'la entidad'); as e) { <mat-error>{{ e }}</mat-error> }
           </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Fecha de activación</mat-label>
-            <input matInput type="date" formControlName="fechaActivacion" id="ext-fecha" />
-            @if (error('externa', 'fechaActivacion', 'la fecha'); as e) { <mat-error>{{ e }}</mat-error> }
-          </mat-form-field>
+          <app-selector-fecha
+            formControlName="fechaActivacion"
+            idCampo="ext-fecha"
+            etiqueta="Fecha de activación"
+            [conHora]="false"
+            [obligatorio]="true"
+            [error]="error('externa', 'fechaActivacion', 'la fecha')"
+          />
           <mat-form-field appearance="outline">
             <mat-label>Motivo de la remisión{{ sinDerivacion(formExterna.controls.entidad.value) ? ' (opcional)' : '' }}</mat-label>
             <textarea matInput formControlName="motivo" id="ext-motivo" rows="3" autocomplete="off"></textarea>
@@ -253,11 +256,15 @@
 <!-- Novedad de una remisión: la comparten las internas y las externas. -->
 <ng-template #formularioNovedad let-tipo="tipo" let-id="id" let-nombre="nombre">
   <form class="panel__form panel__form--ruta" [formGroup]="formSeguimiento" (ngSubmit)="guardarSeguimiento(tipo, id)" novalidate [attr.aria-label]="'Nueva novedad de la remisión a ' + nombre">
-    <mat-form-field appearance="outline">
-      <mat-label>Fecha y hora de la novedad</mat-label>
-      <input matInput type="datetime-local" formControlName="fechaHora" [max]="ahoraMaximo()" />
-      @if (errorSeguimiento('fechaHora', 'la fecha y la hora'); as e) { <mat-error>{{ e }}</mat-error> }
-    </mat-form-field>
+    <app-selector-fecha
+      formControlName="fechaHora"
+      [idCampo]="'novedad-fecha-' + id"
+      etiqueta="Fecha de la novedad"
+      etiquetaHora="Hora de la novedad"
+      [obligatorio]="true"
+      [max]="hoyMaximo()"
+      [error]="errorSeguimiento('fechaHora', 'la fecha y la hora')"
+    />
     <mat-form-field appearance="outline">
       <mat-label>Novedad o actualización</mat-label>
       <textarea matInput formControlName="novedad" rows="3" autocomplete="off"></textarea>

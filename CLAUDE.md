@@ -3,7 +3,8 @@
 > Archivo vivo. Se actualiza al cerrar cada fase de trabajo para que cualquier
 > sesión posterior (humana o asistida) retome sin repetir el análisis.
 >
-> **Última actualización:** 20 de noviembre de 2026 (módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
+> **Última actualización:** 30 de noviembre de 2026 (Línea Alma Psicología: recontactos al contrato real del backend y ajustes
+> que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
 > al día con el backend y calendario en los campos de fecha; antes, Entregas 1 a 3 del módulo UAD, reporte de caso v2 y Línea Alma)
 
 ---
@@ -123,6 +124,8 @@ espaciados ni radios literales**: siempre `var(--token)`.
 | `BloqueoOptimista` | `src/app/linea-alma/shared/concurrencia/` | `version` en cada acción; ante 409 avisa, recarga y relanza; nunca reintenta solo (RNF-ALMA-001, F7). Equivale a `useBloqueoOptimista`. |
 | `AlertaGestionSimultaneaComponent` | `src/app/linea-alma/shared/components/alerta-gestion-simultanea/` | Caso con actuaciones activas en Equipo de Atención y Línea Alma (Q15). La usan APH y Psicología. |
 | `ROLES_HABILITADOS_PSICOLOGIA` · `psicologiaHabilitadaGuard` · `AlmaPermisosService.psicologiaHabilitada()` | `src/app/linea-alma/psicologia/psicologia-habilitacion.ts` | Despliegue controlado del submódulo Psicología: **hoy solo ADMIN** ve y entra; para abrirlo a otro rol basta añadirlo a la lista (menú, catálogo y guard la leen). |
+| `SelectorFechaComponent` · `fecha-hora.ts` | `src/app/linea-alma/shared/components/selector-fecha/` | Fecha, o fecha y hora, **por selección**: calendario y lista de horas cada 5 minutos; nadie digita. Control de formulario cuyo valor es el mismo texto de los campos nativos (`YYYY-MM-DD` o `YYYY-MM-DDTHH:mm`). **Todo campo de fecha u hora nuevo de Línea Alma lo usa.** |
+| `RecontactosPsicologiaService.resolucionDe()` | `src/app/linea-alma/psicologia/services/` | Decisión ya tomada sobre un recontacto (`GET .../recontactos/{id}/resolucion`). La recuerda por sesión, también el «no tiene»: la novedad no avisa si existe, y así se pregunta una sola vez. |
 | `NotificacionesPsicologiaService` | `src/app/linea-alma/psicologia/services/` | Polling cada 30 s de `GET /psicologia/notificaciones` detrás de una abstracción intercambiable por SSE/WebSocket (Q7). |
 | `UadApiPort` · `UadHttpAdapter` · `UadMockAdapter` · `provideUadApi()` | `src/app/uad/` | Puerto del módulo UAD y sus dos adaptadores; `environment.uad.adaptador` elige (`'mock'` en desarrollo, `'http'` en prod). Se provee en las rutas `/uad`, no en la raíz. |
 | `UadFacade` · `interpretarErrorUad()` | `src/app/uad/servicios/`, `infraestructura/uad-error.ts` | Lo único que inyectan las páginas UAD; errores del `ErrorResponse` real del backend traducidos a `ErrorUad`, igual en mock y HTTP. |
@@ -613,7 +616,56 @@ remitente (correo y teléfono, opcionales), y tras enviar se vuelve a la consola
 `environment.demo.ts` ahora simula todo SPyB (antes no). **Backend aún no guarda esos tres campos:** ver
 `docs/contratos/seguridad-personas-bienes/contrato-registro-solicitud-canal-virtual.md`.
 
+### 2026-11-30 — Línea Alma Psicología: estado front/back y ajustes que no dependen de decisiones
+Rama `fix/07/20/casilda/ajustes-LA-psicologia`. Fuentes: `docs/contratos/linea-alma/estado-actual-front-back-2026-11-30.md`
+(**foto técnica vigente**; reemplaza a `revision-backend-vs-front-2026-11-20.md`, que queda como historial) y
+`linea-alma-brecha-pedido-vs-construido-2026-11-30.md` (cruce con la revisión de flujos y el formulario Violeta Te Orienta; su
+sección F define este lote).
+
+- **Corrige lo que decían las entradas del 9 y del 24 de noviembre:** el backend **ya tiene en `main`** (PR #25, #27 y #28) la
+  bandeja, tomar y liberar, la novedad, los intentos, las notificaciones, el primer contacto y **recontactos**. Siguen sin
+  existir agenda, `/alma/casos/*` (expediente, seguimientos, cierre, PDF), `motivos-cierre-psicologia` y
+  `PATCH .../novedades/{id}/persona`. Nada se probó contra QA.
+- **Recontactos al contrato real:** la pantalla lee `casosDisponibles[]` (puede traer casos cerrados) en vez de `casoActivo`,
+  muestra quién tomó la novedad (`tomadaPorMi`, `tomadaPor`) y deshabilita «Confirmar decisión» si no la tiene quien resuelve.
+  Con varios casos, vincular y contención quedan deshabilitadas. Mensajes propios para `NOVEDAD_NO_TOMADA`, `NOVEDAD_CERRADA`,
+  `NOVEDAD_NO_ENCONTRADA` y para los `400` de `estadoAtencion` y `reabrirCaso`.
+- **Decisión ya tomada:** la novedad muestra el bloque «Decisión del recontacto» con decisión, caso, autor, fecha y nota.
+- **Primer contacto:** valoración y acuerdos bajan a 2000 caracteres (tope del servidor); `422 RECONTACTO_PENDIENTE` guarda el
+  borrador y ofrece ir a Recontactos; si el expediente responde `404` al llegar desde el primer contacto, se muestra el número
+  del caso y «expediente no disponible todavía» (`ESTADO_EXPEDIENTE_RECIEN_CREADO`).
+- **Mi agenda:** «Desde» y «Hasta» con `matDatepicker` y etiquetas con `EtiquetaCampoComponent`. De paso se corrige que el
+  rango y la marca «Hoy» se calculaban en UTC (`aFechaDia()` y `diaLocal()` en `dominio/seguimientos.ts`).
+- **Mocks:** `psicologia.handlers.ts` replica las reglas del servidor en recontactos (casos cerrados elegibles, toma
+  obligatoria, lista cerrada de campos, `estadoAtencion`, `reabrirCaso`, `GET .../resolucion`) y `RECONTACTO_PENDIENTE` en el
+  primer contacto; `vinculos-agresor` pasa a los 15 códigos de `hotfix_catalogos_linea_alma.sql`.
+- **Consecuencia conocida:** la **contención puntual** responde `400` (falta `estadoAtencion`) y **vincular a un caso cerrado**
+  también (falta `reabrirCaso`), con el servidor y con el mock. El front no envía esos campos hasta que el equipo decida.
+- **Ya estaba hecho** (se verificó, sin cambios): el menú «Pendientes atención por psicología», la etiqueta «Instancia
+  interna», «Motivo de consulta» y el mínimo de 10 caracteres en la justificación del intento.
+
+### 2026-11-30 — Fechas y horas por selección en Línea Alma y UAD
+Rama `fix/07/20/casilda/ajustes-LA-psicologia`. Pedido del equipo: que nadie tenga que digitar una fecha ni una hora.
+
+- **Línea Alma:** `SelectorFechaComponent` reemplaza los cinco campos nativos (`type="date"` y `type="datetime-local"`):
+  fecha y hora del intento de contacto, próximo control del primer contacto y de los seguimientos, fecha de activación de
+  la ruta externa y fecha y hora de la novedad de una remisión. El día se elige en el calendario y la hora en una lista
+  cada 5 minutos. «Ahora» se propone redondeado hacia abajo (10:37 queda 10:35) para que no caiga en el futuro. Una hora ya
+  guardada que no cae en el paso se conserva y se muestra tal cual.
+- **Sin cambios de contrato:** el valor de cada control es el mismo texto de antes; al backend sigue viajando ISO.
+- **Mi agenda y UAD:** los siete calendarios que ya existían quedan de solo selección (`readonly`, se abren con clic o
+  Enter). Antes también dejaban escribir `dd/mm/aaaa`.
+- **No se usó `mat-timepicker`:** `CustomDateAdapter` no maneja horas y cambiarlo afecta a toda la aplicación.
+- **Sin tocar:** el módulo antiguo `atencion-pr` y los campos de fecha de otros módulos (Equipo de Atención, SPyB).
+
 ### Pendiente
+0. **Línea Alma Psicología, decisiones y backend (2026-11-30):** el equipo debe resolver las tres preguntas de recontactos
+   (`estado-actual-front-back-2026-11-30.md` §5.3): si el recontacto sobre un caso cerrado es lo que quiere producto, quién decide
+   el estado final de la contención puntual y si la toma se hace desde Recontactos. De ellas dependen `reabrirCaso`,
+   `estadoAtencion`, elegir entre varios casos y los textos de «caso activo». Backend debe crear agenda y `/alma/casos/*`, cargar el
+   texto de consentimiento (sin él no llega ninguna novedad real) y confirmar qué hay desplegado en QA. Producto debe responder
+   E-1 a E-11 del documento de brecha. Sugerencia para Backend: que la novedad indique si tiene resolución de recontacto, para
+   no preguntarlo aparte.
 18. **Registro de solicitud SPyB (2026-11-24):** Backend debe dar permisos a `SPB_ANALISTA`/`SPB_CENTRAL`/`SPB_COORDINACION`, guardar canal y
     contacto virtual, y crear `POST /solicitudes/acompanamiento/{id}/evidencias`, **que hoy tampoco existe para el Equipo de
     Atención** (revisado en `origin/main` del backend). Al resolverlo, actualizar el aviso «Estado actual» del manual de SPyB.

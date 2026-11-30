@@ -77,7 +77,7 @@
         </fieldset>
         <mat-form-field appearance="outline">
           <mat-label>Valoración clínica</mat-label>
-          <textarea matInput id="pc-val-descripcion" formControlName="descripcion" rows="5" autocomplete="off"></textarea>
+          <textarea matInput id="pc-val-descripcion" formControlName="descripcion" rows="5" [attr.maxlength]="maximoTextoClinico" autocomplete="off"></textarea>
           <mat-hint>Factores de riesgo y de protección observados, en lenguaje neutro.</mat-hint>
           @if (error('valoracion', 'descripcion', 'La valoración'); as e) { <mat-error>{{ e }}</mat-error> }
         </mat-form-field>
@@ -190,16 +190,21 @@
       <div class="pc__paso" [formGroup]="acuerdos">
         <mat-form-field appearance="outline">
           <mat-label>Acuerdos con la persona</mat-label>
-          <textarea matInput id="pc-acu-acuerdos" formControlName="acuerdos" rows="4" autocomplete="off"></textarea>
+          <textarea matInput id="pc-acu-acuerdos" formControlName="acuerdos" rows="4" [attr.maxlength]="maximoTextoClinico" autocomplete="off"></textarea>
           <mat-hint>Lo que la persona decidió hacer y lo que ofrece Línea Alma.</mat-hint>
           @if (error('acuerdos', 'acuerdos', 'Los acuerdos'); as e) { <mat-error>{{ e }}</mat-error> }
         </mat-form-field>
-        <mat-form-field appearance="outline" class="pc__fecha">
-          <mat-label>Próximo control</mat-label>
-          <input matInput type="datetime-local" id="pc-acu-proximoControl" formControlName="proximoControl" />
-          <mat-hint>Fecha y hora acordadas. El sistema enviará el recordatorio por correo si hay uno registrado.</mat-hint>
-          @if (error('acuerdos', 'proximoControl', 'El próximo control'); as e) { <mat-error>{{ e }}</mat-error> }
-        </mat-form-field>
+        <app-selector-fecha
+          class="pc__fecha"
+          formControlName="proximoControl"
+          idCampo="pc-acu-proximoControl"
+          etiqueta="Fecha del próximo control"
+          etiquetaHora="Hora"
+          ayuda="Fecha y hora acordadas. El sistema enviará el recordatorio por correo si hay uno registrado."
+          [obligatorio]="true"
+          [min]="hoy"
+          [error]="error('acuerdos', 'proximoControl', 'El próximo control')"
+        />
 
         @if (requiereDecision() && casoActivo(); as caso) {
           <fieldset class="pc__fieldset pc__decision">
@@ -215,6 +220,19 @@
               <mat-radio-button value="CASO_NUEVO">Abrir un caso nuevo (hechos distintos)</mat-radio-button>
             </mat-radio-group>
           </fieldset>
+        }
+
+        @if (recontactoPendiente()) {
+          <div class="casilda-alerta casilda-alerta--precaucion" role="alert">
+            <mat-icon aria-hidden="true">event_repeat</mat-icon>
+            <div>
+              <p>
+                <strong>Hay un recontacto por resolver.</strong> La persona tiene casos anteriores y el primer contacto no se guardó. Resuelva el
+                recontacto y vuelva a esta novedad: lo que escribió queda como borrador.
+              </p>
+              <button type="button" class="boton boton--secundario" (click)="irARecontactos()">Ir a Recontactos</button>
+            </div>
+          </div>
         }
 
         <div class="pc__botones">

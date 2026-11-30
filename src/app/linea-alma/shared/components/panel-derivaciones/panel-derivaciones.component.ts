@@ -24,6 +24,8 @@ import {
   PerfilPanelRutas
 } from '../../types/alma.types';
 import { ConsentimientoInformadoComponent } from '../consentimiento-informado/consentimiento-informado.component';
+import { momentoRedondeado } from '../selector-fecha/fecha-hora';
+import { SelectorFechaComponent } from '../selector-fecha/selector-fecha.component';
 
 const ETIQUETA_ESTADO_RUTA: Record<EstadoRutaExterna, string> = {
   ACTIVADA: 'Activada',
@@ -57,7 +59,8 @@ const ETIQUETA_ESTADO_RUTA: Record<EstadoRutaExterna, string> = {
     MatInputModule,
     MatSelectModule,
     MatCheckboxModule,
-    ConsentimientoInformadoComponent
+    ConsentimientoInformadoComponent,
+    SelectorFechaComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-derivaciones.component.html',
@@ -118,7 +121,8 @@ export class PanelDerivacionesComponent implements OnInit {
     fechaHora: [this.ahoraLocal(), Validators.required]
   });
   protected readonly seguimientoAbierto = signal<string | null>(null);
-  protected readonly ahoraMaximo = signal(this.ahoraLocal());
+  /** Tope del calendario de la novedad: no se registra en un día futuro. Se refresca al abrir el formulario. */
+  protected readonly hoyMaximo = signal(new Date());
   /** Cierre de una derivación interna: resultado obligatorio. Cerrarla no cierra la atención. */
   protected readonly cierreInternaAbierto = signal<string | null>(null);
   protected readonly formCierreInterna = this.fb.nonNullable.group({
@@ -280,7 +284,7 @@ export class PanelDerivacionesComponent implements OnInit {
     this.cierreInternaAbierto.set(null);
     this.seguimientoAbierto.set(id);
     this.rutaEnEdicion.set(null);
-    this.ahoraMaximo.set(this.ahoraLocal());
+    this.hoyMaximo.set(new Date());
     this.formSeguimiento.reset({ novedad: '', fechaHora: this.ahoraLocal() });
   }
 
@@ -401,11 +405,9 @@ export class PanelDerivacionesComponent implements OnInit {
     this.notificacion.error(sinCampo[0] ?? error.mensaje, error);
   }
 
-  /** Fecha y hora local en el formato de `<input type="datetime-local">`. */
+  /** Ahora en hora local (`YYYY-MM-DDTHH:mm`), redondeado hacia abajo al paso de la lista de horas. */
   private ahoraLocal(): string {
-    const ahora = new Date();
-    const dos = (n: number) => String(n).padStart(2, '0');
-    return `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}T${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
+    return momentoRedondeado();
   }
 
   private hoy(): string {

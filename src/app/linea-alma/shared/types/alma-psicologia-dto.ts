@@ -278,6 +278,9 @@ export interface AgendaItemDto {
 
 // ───────────────────────── recontactos (J-1.7, F2) ─────────────────────────
 
+/** Caso de la persona que el servidor ofrece para el recontacto. Puede venir `CERRADO`. */
+export type CasoRecontactoDto = CasoActivoResumenDto & { ultimaNota: string | null };
+
 export interface RecontactoDto {
   idAtencion: string;
   version: number;
@@ -287,9 +290,17 @@ export interface RecontactoDto {
   motivoConsulta: string | null;
   notaAph: string | null;
   persona: { tipoIdentificacion: string; numeroIdentificacion: string; nombreCompleto: string };
-  casoActivo: CasoActivoResumenDto & { ultimaNota: string | null };
+  /** Casos elegibles de la persona, activos o cerrados, del más reciente al más antiguo. */
+  casosDisponibles: CasoRecontactoDto[];
+  /** Resolver exige que la novedad esté tomada por quien resuelve (`422 NOVEDAD_NO_TOMADA`). */
+  tomadaPorMi: boolean;
+  tomadaPor: string | null;
 }
 
+/**
+ * El servidor admite además `reabrirCaso` y `estadoAtencion`. El front todavía no los envía:
+ * esperan una decisión del equipo (`estado-actual-front-back-2026-11-30.md` §5.3).
+ */
 export interface ResolucionRecontactoRequestDto {
   version: number;
   decision: DecisionRecontacto;
@@ -304,4 +315,17 @@ export interface ResolucionRecontactoRespuestaDto {
   decision: DecisionRecontacto;
   numeroCaso: string | null;
   estadoAtencion: EstadoAtencion;
+  /** El servidor reabrió un caso cerrado al vincular. */
+  reabrioCaso: boolean;
+}
+
+/** `GET /psicologia/recontactos/{id}/resolucion`: la decisión ya tomada sobre un recontacto. */
+export interface DetalleResolucionRecontactoDto {
+  idAtencion: string;
+  decision: DecisionRecontacto;
+  numeroCaso: string | null;
+  nota: string;
+  reabrioCaso: boolean;
+  fecha: string;
+  autor: string;
 }

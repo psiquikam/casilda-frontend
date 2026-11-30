@@ -42,7 +42,7 @@
               <button type="button" class="rec__item" [class.rec__item--activo]="r.idAtencion === seleccionadoId()" [attr.aria-current]="r.idAtencion === seleccionadoId() ? 'true' : null" (click)="seleccionar(r.idAtencion)">
                 <span class="rec__item-codigo">{{ r.idAtencion }}</span>
                 <span class="rec__item-persona">{{ r.persona.nombreCompleto }}</span>
-                <span class="rec__item-sub">{{ r.fechaCreacion | date: 'd MMM, h:mm a' }} · caso {{ r.casoActivo.numeroCaso }}</span>
+                <span class="rec__item-sub">{{ r.fechaCreacion | date: 'd MMM, h:mm a' }} · {{ resumenCasos(r) }}</span>
               </button>
             </li>
           }
@@ -52,6 +52,20 @@
       @if (seleccionado(); as r) {
         <section class="rec__detalle alma-tarjeta" aria-labelledby="rec-detalle-titulo">
           <h2 id="rec-detalle-titulo" class="rec__subtitulo">{{ r.persona.nombreCompleto }} · {{ r.persona.tipoIdentificacion }} {{ r.persona.numeroIdentificacion }}</h2>
+
+          <p class="rec__toma" role="status">
+            <mat-icon aria-hidden="true">{{ r.tomadaPor ? 'person' : 'group' }}</mat-icon>
+            <span>
+              @if (r.tomadaPorMi) {
+                Novedad tomada por <strong>usted</strong>.
+              } @else if (r.tomadaPor) {
+                Novedad tomada por <strong>{{ r.tomadaPor }}</strong>. Solo quien la tomó puede registrar la decisión.
+              } @else {
+                Novedad en la cola compartida, sin tomar. Para registrar la decisión, tómela primero desde
+                <a [routerLink]="['/linea-alma/psicologia/novedades', r.idAtencion]">la novedad {{ r.idAtencion }}</a>.
+              }
+            </span>
+          </p>
 
           <div class="rec__panel">
           <div class="rec__comparativa">
@@ -65,18 +79,20 @@
                 <div class="rec__dato--ancho"><dt>Nota de APH</dt><dd>{{ r.notaAph ?? 'Sin nota' }}</dd></div>
               </dl>
             </article>
-            <article class="rec__columna rec__columna--caso" aria-labelledby="rec-caso">
-              <h3 id="rec-caso"><mat-icon aria-hidden="true">folder_shared</mat-icon> Caso activo {{ r.casoActivo.numeroCaso }}</h3>
-              <dl>
-                <div><dt>Abierto</dt><dd>{{ r.casoActivo.fechaApertura | date: 'd MMM y' }}</dd></div>
-                <div><dt>Estado</dt><dd>{{ etiquetaEstadoCaso[r.casoActivo.estado] }}</dd></div>
-                <div><dt>Profesional a cargo</dt><dd>{{ r.casoActivo.profesional ?? 'Sin asignar' }}</dd></div>
-                <div><dt>Controles</dt><dd>{{ controles(r.casoActivo.numeroSeguimientos) }}</dd></div>
-                <div><dt>Próximo control</dt><dd>{{ r.casoActivo.proximoControl ? (r.casoActivo.proximoControl | date: 'd MMM y, h:mm a') : 'Sin programar' }}</dd></div>
-                <div class="rec__dato--ancho"><dt>Última nota</dt><dd>{{ r.casoActivo.ultimaNota ?? 'Sin notas' }}</dd></div>
-              </dl>
-              <a class="boton boton--secundario" [routerLink]="['/linea-alma/psicologia/casos', r.casoActivo.numeroCaso]">Abrir el expediente</a>
-            </article>
+            @for (c of r.casosDisponibles; track c.numeroCaso) {
+              <article class="rec__columna rec__columna--caso" [attr.aria-labelledby]="'rec-caso-' + c.numeroCaso">
+                <h3 [id]="'rec-caso-' + c.numeroCaso"><mat-icon aria-hidden="true">folder_shared</mat-icon> Caso activo {{ c.numeroCaso }}</h3>
+                <dl>
+                  <div><dt>Abierto</dt><dd>{{ c.fechaApertura | date: 'd MMM y' }}</dd></div>
+                  <div><dt>Estado</dt><dd>{{ etiquetaEstadoCaso[c.estado] }}</dd></div>
+                  <div><dt>Profesional a cargo</dt><dd>{{ c.profesional ?? 'Sin asignar' }}</dd></div>
+                  <div><dt>Controles</dt><dd>{{ controles(c.numeroSeguimientos) }}</dd></div>
+                  <div><dt>Próximo control</dt><dd>{{ c.proximoControl ? (c.proximoControl | date: 'd MMM y, h:mm a') : 'Sin programar' }}</dd></div>
+                  <div class="rec__dato--ancho"><dt>Última nota</dt><dd>{{ c.ultimaNota ?? 'Sin notas' }}</dd></div>
+                </dl>
+                <a class="boton boton--secundario" [routerLink]="['/linea-alma/psicologia/casos', c.numeroCaso]">Abrir el expediente</a>
+              </article>
+            }
           </div>
           </div>
 
@@ -85,12 +101,21 @@
               <h3 id="rec-decision-titulo">¿Qué hacer con esta atención?</h3>
               <mat-radio-group class="rec__decisiones" formControlName="decision" aria-label="Decisión sobre el recontacto">
                 @for (d of decisiones; track d) {
-                  <mat-radio-button [value]="d">
+                  <mat-radio-button [value]="d" [disabled]="!disponible(d)">
                     <span class="rec__decision-titulo">{{ etiquetaDecision[d] }}</span>
                     <span class="rec__decision-texto">{{ explicacion[d] }}</span>
                   </mat-radio-button>
                 }
               </mat-radio-group>
+              @if (variosCasos()) {
+                <p class="casilda-alerta" role="note">
+                  <mat-icon aria-hidden="true">info</mat-icon>
+                  <span>
+                    La persona tiene {{ casos().length }} casos. Vincular y contención puntual no están disponibles desde esta pantalla mientras
+                    se define cómo elegir entre ellos.
+                  </span>
+                </p>
+              }
               @if (error_('decision', 'La decisión'); as e) { <p class="rec__error" role="alert">{{ e }}</p> }
 
               <mat-form-field appearance="outline">
@@ -101,7 +126,12 @@
               </mat-form-field>
 
               <div>
-                <button type="submit" class="boton boton--primario" [disabled]="enviando()">{{ enviando() ? 'Guardando…' : 'Confirmar decisión' }}</button>
+                <button type="submit" class="boton boton--primario" [disabled]="enviando() || !tomadaPorMi()" [attr.aria-describedby]="tomadaPorMi() ? null : 'rec-sin-tomar'">
+                  {{ enviando() ? 'Guardando…' : 'Confirmar decisión' }}
+                </button>
+                @if (!tomadaPorMi()) {
+                  <p id="rec-sin-tomar" class="rec__ayuda">Disponible cuando usted tenga tomada la novedad.</p>
+                }
               </div>
             </form>
           } @else {

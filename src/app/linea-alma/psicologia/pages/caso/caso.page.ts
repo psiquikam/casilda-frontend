@@ -26,6 +26,7 @@ import { CierreCasoDialogComponent, CierreCasoDialogData, CierreCasoResultado } 
 import { SeguimientosComponent } from '../../components/seguimientos/seguimientos.component';
 import { CasoAlma, CasosAlmaService } from '../../services/casos-alma.service';
 import { NotificacionesPsicologiaService } from '../../services/notificaciones-psicologia.service';
+import { ESTADO_EXPEDIENTE_RECIEN_CREADO } from './expediente-recien-creado';
 
 const TIPOS_NOTA_CLINICOS: readonly TipoNota[] = ['APH', 'PSICO', 'SEGTO', 'POST_CIERRE'];
 
@@ -37,6 +38,9 @@ const TIPOS_NOTA_CLINICOS: readonly TipoNota[] = ['APH', 'PSICO', 'SEGTO', 'POST
  * (1:N), línea de tiempo (`NotasTimeline`), seguimientos, derivaciones (`PanelDerivaciones` con
  * contexto `CASO`), alertas, cierre con motivo predefinido y PDF (solo con `alma.pdf.exportar`),
  * y `AuditTrail`. Tras el cierre queda de solo lectura.
+ *
+ * Si se llega desde el primer contacto y el expediente responde 404, se muestra el número del caso
+ * y «expediente no disponible todavía» en vez del error genérico.
  */
 @Component({
   selector: 'app-caso-page',
@@ -64,7 +68,9 @@ export class CasoPage implements OnInit {
   private readonly documento = inject(DOCUMENT);
   protected readonly permisos = inject(AlmaPermisosService);
 
-  private readonly numeroCaso = this.route.snapshot.paramMap.get('numeroCaso') ?? '';
+  protected readonly numeroCaso = this.route.snapshot.paramMap.get('numeroCaso') ?? '';
+  /** `history.state` conserva la marca de la navegación, también si se recarga la página. */
+  private readonly recienCreado = this.documento.defaultView?.history.state?.[ESTADO_EXPEDIENTE_RECIEN_CREADO] === true;
 
   protected readonly demo = Object.values(environment.lineaAlma.mocks).some(Boolean);
   protected readonly etiquetaEstado = ETIQUETA_ESTADO_CASO;
@@ -81,6 +87,8 @@ export class CasoPage implements OnInit {
   protected readonly caso = this.bloqueo.recurso;
   protected readonly cargando = signal(true);
   protected readonly error = signal<ErrorAlma | null>(null);
+  /** El caso existe (se acaba de crear) pero su expediente todavía no se puede consultar. */
+  protected readonly expedientePendiente = computed(() => this.recienCreado && this.error()?.tipo === 'no-encontrado');
   protected readonly descargandoPdf = signal(false);
   protected readonly versionAuditoria = signal(0);
   protected readonly dimensiones = signal<ItemCatalogo[]>([]);

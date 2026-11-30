@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { environment } from '../../../../../environments/environment';
@@ -13,13 +13,21 @@ import { SlaBadgeComponent } from '../../../shared/components/sla-badge/sla-badg
 import { BloqueoOptimista } from '../../../shared/concurrencia/bloqueo-optimista';
 import { ErrorAlma } from '../../../shared/http/alma-error';
 import { AlmaPermisosService } from '../../../shared/permisos/alma-permisos.service';
-import { PrimerContactoRespuestaDto } from '../../../shared/types/alma-psicologia-dto';
-import { ETIQUETA_CANAL_INGRESO, ETIQUETA_ESTADO_ATENCION, ETIQUETA_ORIGEN_REMISION, ETIQUETA_TRIAJE } from '../../../shared/types/alma.types';
+import { DetalleResolucionRecontactoDto, PrimerContactoRespuestaDto } from '../../../shared/types/alma-psicologia-dto';
+import {
+  ETIQUETA_CANAL_INGRESO,
+  ETIQUETA_DECISION_RECONTACTO,
+  ETIQUETA_ESTADO_ATENCION,
+  ETIQUETA_ORIGEN_REMISION,
+  ETIQUETA_TRIAJE
+} from '../../../shared/types/alma.types';
 import { DatosPersonaComponent } from '../../components/datos-persona/datos-persona.component';
 import { IntentosContactoComponent } from '../../components/intentos-contacto/intentos-contacto.component';
 import { PrimerContactoComponent } from '../../components/primer-contacto/primer-contacto.component';
+import { ESTADO_EXPEDIENTE_RECIEN_CREADO } from '../caso/expediente-recien-creado';
 import { NotificacionesPsicologiaService } from '../../services/notificaciones-psicologia.service';
 import { NovedadPsicologia, NovedadesPsicologiaService } from '../../services/novedades-psicologia.service';
+import { RecontactosPsicologiaService } from '../../services/recontactos-psicologia.service';
 
 /**
  * Gestión de la novedad — `/linea-alma/psicologia/novedades/:idAtencion` (J-1.2, J-1.3, J-1.4).
@@ -28,6 +36,9 @@ import { NovedadPsicologia, NovedadesPsicologiaService } from '../../services/no
  * RN-ALMA-04, consentimiento, derivaciones previas) y marca de recontacto; **Tomar** / **Liberar**
  * con bloqueo optimista (`BloqueoOptimista`, RNF-ALMA-001); protocolo de intentos; primer
  * contacto efectivo que crea el `CAS-…` y redirige al expediente.
+ *
+ * Si el recontacto de la novedad ya se resolvió, muestra la decisión y su nota
+ * (`GET /psicologia/recontactos/{id}/resolucion`): la nota no llega en la novedad.
  */
 @Component({
   selector: 'app-novedad-page',
@@ -54,6 +65,7 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
   private readonly servicio = inject(NovedadesPsicologiaService);
   private readonly notificacion = inject(NotificacionService);
   private readonly notificaciones = inject(NotificacionesPsicologiaService);
+  private readonly recontactos = inject(RecontactosPsicologiaService);
   protected readonly permisos = inject(AlmaPermisosService);
 
   private readonly primerContacto = viewChild(PrimerContactoComponent);
@@ -66,6 +78,7 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
   protected readonly etiquetaCanal = ETIQUETA_CANAL_INGRESO;
   protected readonly etiquetaOrigen = ETIQUETA_ORIGEN_REMISION;
   protected readonly etiquetaTriaje = ETIQUETA_TRIAJE;
+  protected readonly etiquetaDecision = ETIQUETA_DECISION_RECONTACTO;
 
   /** Recurso versionado: tomar, liberar e intentos envían la `version` leída. */
   protected readonly bloqueo = new BloqueoOptimista<NovedadPsicologia>({
@@ -77,6 +90,8 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
   protected readonly error = signal<ErrorAlma | null>(null);
   protected readonly mostrarPrimerContacto = signal(false);
   protected readonly versionAuditoria = signal(0);
+  /** Decisión ya tomada sobre el recontacto de esta novedad, si la hay. */
+  protected readonly resolucion = signal<DetalleResolucionRecontactoDto | null>(null);
 
   protected readonly puedeEditar = computed(() => this.permisos.tiene('alma.psicologia.editar'));
   protected readonly puedeVerClinico = computed(() => this.permisos.tiene('alma.notasClinicas.consultar'));
@@ -93,6 +108,13 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
     return !!n && n.pendiente && n.tomadaPorMi && this.puedeEditar();
   });
   protected readonly contexto = computed(() => ({ tipo: 'ATENCION_APH' as const, id: this.novedad()?.idAtencion ?? '' }));
+
+  constructor() {
+    effect(() => {
+      const novedad = this.novedad();
+      if (novedad) untracked(() => this.consultarResolucion(novedad));
+    });
+  }
 
   ngOnInit(): void {
     this.cargar();
@@ -114,6 +136,25 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
         this.error.set(e);
         this.cargando.set(false);
       }
+    });
+  }
+
+  /**
+   * La novedad no dice si su recontacto ya se resolvió, así que se pregunta aparte, una sola vez
+   * por sesión (el servicio lo recuerda). No se pregunta cuando la respuesta ya se conoce: con el
+   * recontacto pendiente no hay resolución, y una novedad cerrada sin caso no pasó por una.
+   */
+  private consultarResolucion(novedad: NovedadPsicologia): void {
+    if (novedad.recontacto) this.recontactos.olvidarResolucion(novedad.idAtencion);
+    const posible = !novedad.recontacto && (novedad.pendiente || !!novedad.numeroCaso || novedad.cierre?.motivo === 'CONTENCION_PUNTUAL');
+    if (!posible || !this.puedeVerClinico()) {
+      this.resolucion.set(null);
+      return;
+    }
+    this.recontactos.resolucionDe(novedad.idAtencion).subscribe({
+      next: (resolucion) => this.resolucion.set(resolucion),
+      // Es un dato complementario: si falla, la novedad se gestiona igual y el bloque no aparece.
+      error: () => this.resolucion.set(null)
     });
   }
 
@@ -157,6 +198,7 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
   protected casoCreado(respuesta: PrimerContactoRespuestaDto): void {
     this.mostrarPrimerContacto.set(false);
     this.notificaciones.refrescar();
-    void this.router.navigate(['/linea-alma/psicologia/casos', respuesta.numeroCaso]);
+    // El expediente aún no existe en el backend: la marca le permite a la página del caso explicar el 404.
+    void this.router.navigate(['/linea-alma/psicologia/casos', respuesta.numeroCaso], { state: { [ESTADO_EXPEDIENTE_RECIEN_CREADO]: true } });
   }
 }

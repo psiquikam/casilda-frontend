@@ -1,5 +1,5 @@
 import { AtencionAphDto } from '../shared/types/alma-dto';
-import { CasoDto, IntentoContactoDto, SeguimientoDto } from '../shared/types/alma-psicologia-dto';
+import { CasoDto, DetalleResolucionRecontactoDto, IntentoContactoDto, SeguimientoDto } from '../shared/types/alma-psicologia-dto';
 import { DecisionRecontacto, ItemCatalogo, protocoloDeIntento } from '../shared/types/alma.types';
 import { atencion } from './alma-mock-seed';
 
@@ -22,6 +22,8 @@ export interface NovedadMock {
   intentos: IntentoContactoDto[];
   /** Decisión tomada sobre el recontacto (`null` mientras esté pendiente). */
   recontactoResuelto: DecisionRecontacto | null;
+  /** Detalle de la resolución (≈ `resolucionrecontactopsicologia`). Solo existe si se resolvió desde Recontactos. */
+  resolucion?: DetalleResolucionRecontactoDto | null;
 }
 
 function items(...pares: [string, string][]): ItemCatalogo[] {
@@ -49,15 +51,23 @@ export const CATALOGOS_PSICOLOGIA: Record<string, ItemCatalogo[]> = {
     ['NO_CONTACTO', 'No fue posible el contacto (9 intentos)'],
     ['OTRO', 'Otro motivo (describir en la observación)']
   ),
+  // Los 15 códigos y etiquetas de `database/hotfix_catalogos_linea_alma.sql` del backend (PR #28), en su orden.
   'vinculos-agresor': items(
+    ['AMIGO_AMIGA', 'Amigo/amiga'],
     ['PAREJA', 'Pareja'],
     ['EXPAREJA', 'Expareja'],
+    ['CONOCIDO', 'Conocido'],
     ['FAMILIAR', 'Familiar'],
+    ['DESCONOCIDO', 'Persona desconocida'],
     ['DOCENTE', 'Docente'],
+    ['EMPLEADO_UNIVERSIDAD', 'Empleado de la universidad'],
     ['COMPANERO_ESTUDIO', 'Compañero o compañera de estudio'],
     ['COMPANERO_TRABAJO', 'Compañero o compañera de trabajo'],
-    ['DESCONOCIDO', 'Persona desconocida'],
-    ['OTRO', 'Otro']
+    ['COMPARTEN_LUGAR_ESTUDIO', 'Comparten lugar de estudio'],
+    ['COMPARTEN_LUGAR_TRABAJO', 'Comparten lugar de trabajo'],
+    ['JEFE', 'Jefe'],
+    ['OTRO', 'Otro'],
+    ['NO_TIENE_VINCULO', 'No tiene vínculo']
   )
 };
 

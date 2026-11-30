@@ -3,6 +3,7 @@ import {
   AgendaItemDto,
   BandejaPsicologiaItemDto,
   CasoDto,
+  DetalleResolucionRecontactoDto,
   NotificacionesPsicologiaDto,
   NovedadPsicologiaDto,
   PrimerContactoRespuestaDto,
@@ -401,60 +402,167 @@ describe('manejadores mock de Psicología', () => {
     });
   });
 
-  describe('recontactos (J-1.7, RN-ALMA-06, F2)', () => {
-    it('lista la atención nueva frente al caso activo con su última nota', () => {
-      const lista = llamar('GET', '/psicologia/recontactos').cuerpo as RecontactoDto[];
-      expect(lista.length).toBe(1);
-      expect(lista[0].idAtencion).toBe(id(14));
-      expect(lista[0].casoActivo.numeroCaso).toBe(`CAS-${anio}-000002`);
-      expect(lista[0].casoActivo.ultimaNota).toBeTruthy();
+  describe('recontactos (J-1.7, RN-ALMA-06, F2): reglas del servidor', () => {
+    const CERRADO = `CAS-${anio}-000003`;
+    const ruta = (idAtencion: string) => `/psicologia/recontactos/${idAtencion}/resolucion`;
+    const lista = (usuario = PROFESIONAL) => llamar('GET', '/psicologia/recontactos', undefined, '', usuario).cuerpo as RecontactoDto[];
+
+    /** Recontacto de la semilla (persona con caso activo), ya tomado por quien resuelve. */
+    function recontactoTomado(): RecontactoDto {
+      tomar(id(14));
+      return lista()[0];
+    }
+
+    /** Persona con un único caso, **cerrado**, que vuelve a llamar y es derivada. */
+    function recontactoSobreCasoCerrado(): RecontactoDto {
+      const idAtencion = derivarDesdeAph('1000000003');
+      tomar(idAtencion);
+      return lista().find((r) => r.idAtencion === idAtencion)!;
+    }
+
+    it('lista la atención nueva con los casos de la persona y quién tomó la novedad', () => {
+      const [r] = lista();
+      expect(lista().length).toBe(1);
+      expect(r.idAtencion).toBe(id(14));
+      expect(r.casosDisponibles.map((c) => c.numeroCaso)).toEqual([`CAS-${anio}-000002`]);
+      expect(r.casosDisponibles[0].ultimaNota).toBeTruthy();
+      expect(r.tomadaPorMi).toBeFalse();
+      expect(r.tomadaPor).toBeNull();
+      tomar(id(14));
+      expect(lista()[0].tomadaPorMi).toBeTrue();
+      expect(lista(OTRA)[0].tomadaPorMi).toBeFalse();
+      expect(lista(OTRA)[0].tomadaPor).toBe(PROFESIONAL);
+    });
+
+    it('un caso cerrado también cuenta: la novedad es recontacto y el caso llega como CERRADO', () => {
+      const r = recontactoSobreCasoCerrado();
+      expect(r.casosDisponibles.map((c) => [c.numeroCaso, c.estado])).toEqual([[CERRADO, 'CERRADO']]);
+      const n = novedad(r.idAtencion);
+      expect(n.recontacto).toBeTrue();
+      expect(n.casoActivo?.estado).toBe('CERRADO');
+    });
+
+    it('resolver exige la novedad tomada por quien resuelve (422 NOVEDAD_NO_TOMADA)', () => {
+      const [r] = lista();
+      const cuerpo = { version: r.version, decision: 'CASO_NUEVO', nota: 'Hechos distintos.' };
+      expect(codigo(llamar('POST', ruta(r.idAtencion), cuerpo))).toBe('NOVEDAD_NO_TOMADA');
+      const tomada = tomar(r.idAtencion, OTRA);
+      expect(codigo(llamar('POST', ruta(r.idAtencion), { ...cuerpo, version: tomada.version }))).toBe('NOVEDAD_NO_TOMADA');
+      expect(llamar('POST', ruta('ALMA-2000-999999'), cuerpo).estado).toBe(404);
     });
 
     it('vincular al caso: la atención entra al caso y sale de la lista', () => {
-      const [r] = llamar('GET', '/psicologia/recontactos').cuerpo as RecontactoDto[];
-      const res = llamar('POST', `/psicologia/recontactos/${r.idAtencion}/resolucion`, { version: r.version, decision: 'VINCULAR_A_CASO', numeroCaso: r.casoActivo.numeroCaso, nota: 'Mismos hechos.' });
-      expect(res.estado).toBe(200);
+      const r = recontactoTomado();
+      const caso0 = r.casosDisponibles[0].numeroCaso;
+      const res = llamar('POST', ruta(r.idAtencion), { version: r.version, decision: 'VINCULAR_A_CASO', numeroCaso: caso0, nota: 'Mismos hechos.' });
+      expect(res.estado).withContext(JSON.stringify(res.cuerpo)).toBe(200);
       const cuerpo = res.cuerpo as ResolucionRecontactoRespuestaDto;
-      expect(cuerpo.numeroCaso).toBe(r.casoActivo.numeroCaso);
+      expect(cuerpo.numeroCaso).toBe(caso0);
       expect(cuerpo.estadoAtencion).toBe('EN_SEGUIMIENTO');
-      expect((llamar('GET', '/psicologia/recontactos').cuerpo as RecontactoDto[]).length).toBe(0);
-      const caso = llamar('GET', `/casos/${r.casoActivo.numeroCaso}`).cuerpo as CasoDto;
+      expect(cuerpo.reabrioCaso).toBeFalse();
+      expect(lista().length).toBe(0);
+      const caso = llamar('GET', `/casos/${caso0}`).cuerpo as CasoDto;
       expect(caso.atenciones.map((a) => a.idAtencion)).toContain(r.idAtencion);
       expect(caso.numeroSeguimientos).toBe(1);
     });
 
-    it('contención puntual: nota en el caso sin sumar seguimientos y la atención se cierra', () => {
-      const [r] = llamar('GET', '/psicologia/recontactos').cuerpo as RecontactoDto[];
-      const antes = (llamar('GET', `/casos/${r.casoActivo.numeroCaso}`).cuerpo as CasoDto).numeroSeguimientos;
-      const res = llamar('POST', `/psicologia/recontactos/${r.idAtencion}/resolucion`, { version: r.version, decision: 'CONTENCION_PUNTUAL', numeroCaso: r.casoActivo.numeroCaso, nota: 'Contención breve por teléfono.' });
-      expect(res.estado).toBe(200);
+    it('vincular a un caso cerrado exige `reabrirCaso` y, con él, lo reabre', () => {
+      const r = recontactoSobreCasoCerrado();
+      const cuerpo = { version: r.version, decision: 'VINCULAR_A_CASO', numeroCaso: CERRADO, nota: 'Mismos hechos.' };
+      const sinReabrir = llamar('POST', ruta(r.idAtencion), cuerpo);
+      expect(sinReabrir.estado).toBe(400);
+      expect(detalles(sinReabrir)['reabrirCaso']).toBeDefined();
+      const res = llamar('POST', ruta(r.idAtencion), { ...cuerpo, reabrirCaso: true });
+      expect(res.estado).withContext(JSON.stringify(res.cuerpo)).toBe(200);
+      expect((res.cuerpo as ResolucionRecontactoRespuestaDto).reabrioCaso).toBeTrue();
+      expect((llamar('GET', `/casos/${CERRADO}`).cuerpo as CasoDto).estado).toBe('ACTIVO');
+    });
+
+    it('`reabrirCaso` sobre un caso que no está cerrado responde 400', () => {
+      const r = recontactoTomado();
+      const res = llamar('POST', ruta(r.idAtencion), { version: r.version, decision: 'VINCULAR_A_CASO', numeroCaso: r.casosDisponibles[0].numeroCaso, nota: 'Mismos hechos.', reabrirCaso: true });
+      expect(detalles(res)['reabrirCaso']).toBeDefined();
+    });
+
+    it('contención puntual: exige `estadoAtencion`; con CERRADO deja nota en el caso sin sumar seguimientos', () => {
+      const r = recontactoTomado();
+      const caso0 = r.casosDisponibles[0].numeroCaso;
+      const antes = (llamar('GET', `/casos/${caso0}`).cuerpo as CasoDto).numeroSeguimientos;
+      const cuerpo = { version: r.version, decision: 'CONTENCION_PUNTUAL', numeroCaso: caso0, nota: 'Contención breve por teléfono.' };
+      const sinEstado = llamar('POST', ruta(r.idAtencion), cuerpo);
+      expect(sinEstado.estado).toBe(400);
+      expect(Object.keys(detalles(sinEstado))).toEqual(['estadoAtencion']);
+      const res = llamar('POST', ruta(r.idAtencion), { ...cuerpo, estadoAtencion: 'CERRADO' });
+      expect(res.estado).withContext(JSON.stringify(res.cuerpo)).toBe(200);
       expect((res.cuerpo as ResolucionRecontactoRespuestaDto).estadoAtencion).toBe('CERRADO');
-      const caso = llamar('GET', `/casos/${r.casoActivo.numeroCaso}`).cuerpo as CasoDto;
+      const caso = llamar('GET', `/casos/${caso0}`).cuerpo as CasoDto;
       expect(caso.numeroSeguimientos).toBe(antes);
       expect(caso.notas.some((n) => n.contenido.includes('Contención puntual'))).toBeTrue();
+      // Como el servidor: el cierre de la novedad no trae la nota; está en la resolución.
+      const n = novedad(r.idAtencion);
+      expect(n.cierre).toEqual(jasmine.objectContaining({ motivo: 'CONTENCION_PUNTUAL', observacion: null }));
+      expect((llamar('GET', ruta(r.idAtencion)).cuerpo as DetalleResolucionRecontactoDto).nota).toBe('Contención breve por teléfono.');
+    });
+
+    it('contención puntual con EN_SEGUIMIENTO no cierra la atención y admite un caso cerrado sin reabrirlo', () => {
+      const r = recontactoSobreCasoCerrado();
+      const res = llamar('POST', ruta(r.idAtencion), { version: r.version, decision: 'CONTENCION_PUNTUAL', numeroCaso: CERRADO, nota: 'Contención breve.', estadoAtencion: 'EN_SEGUIMIENTO' });
+      expect(res.estado).withContext(JSON.stringify(res.cuerpo)).toBe(200);
+      const cuerpo = res.cuerpo as ResolucionRecontactoRespuestaDto;
+      expect(cuerpo.estadoAtencion).toBe('EN_SEGUIMIENTO');
+      expect(cuerpo.reabrioCaso).toBeFalse();
+      expect((llamar('GET', `/casos/${CERRADO}`).cuerpo as CasoDto).estado).toBe('CERRADO');
     });
 
     it('caso nuevo: la novedad sigue en la bandeja y el primer contacto ya no pide decisión', () => {
-      const [r] = llamar('GET', '/psicologia/recontactos').cuerpo as RecontactoDto[];
-      const res = llamar('POST', `/psicologia/recontactos/${r.idAtencion}/resolucion`, { version: r.version, decision: 'CASO_NUEVO', nota: 'Hechos distintos a los del caso.' });
-      expect(res.estado).toBe(200);
-      expect(novedad(r.idAtencion).recontacto).toBeFalse();
-      const t = tomar(r.idAtencion);
-      const pc = llamar('POST', `/psicologia/novedades/${r.idAtencion}/primer-contacto`, primerContactoValido(t.version));
-      expect(pc.estado).toBe(201);
+      const r = recontactoTomado();
+      const res = llamar('POST', ruta(r.idAtencion), { version: r.version, decision: 'CASO_NUEVO', nota: 'Hechos distintos a los del caso.' });
+      expect(res.estado).withContext(JSON.stringify(res.cuerpo)).toBe(200);
+      const cuerpo = res.cuerpo as ResolucionRecontactoRespuestaDto;
+      expect(cuerpo.estadoAtencion).toBe('PENDIENTE_PSICOLOGIA');
+      expect(cuerpo.numeroCaso).toBeNull();
+      const n = novedad(r.idAtencion);
+      expect(n.recontacto).toBeFalse();
+      expect(n.casoActivo).toBeNull();
+      const pc = llamar('POST', `/psicologia/novedades/${r.idAtencion}/primer-contacto`, primerContactoValido(n.version));
+      expect(pc.estado).withContext(JSON.stringify(pc.cuerpo)).toBe(201);
       expect((pc.cuerpo as PrimerContactoRespuestaDto).vinculado).toBeFalse();
     });
 
-    it('valida decisión, nota y caso; 409 con versión vieja; 422 si ya está resuelto', () => {
-      const [r] = llamar('GET', '/psicologia/recontactos').cuerpo as RecontactoDto[];
-      const invalida = llamar('POST', `/psicologia/recontactos/${r.idAtencion}/resolucion`, { version: r.version, decision: 'OTRA', numeroCaso: 'CAS-2000-000001', nota: '' });
+    it('`GET .../resolucion` devuelve la decisión con su nota y autor; 404 si no hay', () => {
+      const r = recontactoTomado();
+      expect(codigo(llamar('GET', ruta(r.idAtencion)))).toBe('RESOLUCION_NO_ENCONTRADA');
+      expect(llamar('GET', ruta(r.idAtencion)).estado).toBe(404);
+      llamar('POST', ruta(r.idAtencion), { version: r.version, decision: 'CASO_NUEVO', nota: 'Hechos distintos.' });
+      const detalle = llamar('GET', ruta(r.idAtencion)).cuerpo as DetalleResolucionRecontactoDto;
+      expect(detalle).toEqual(jasmine.objectContaining({ idAtencion: r.idAtencion, decision: 'CASO_NUEVO', numeroCaso: null, nota: 'Hechos distintos.', reabrioCaso: false, autor: PROFESIONAL }));
+      expect(Date.parse(detalle.fecha)).not.toBeNaN();
+      expect(codigo(llamar('GET', ruta('ALMA-2000-999999')))).toBe('NOVEDAD_NO_ENCONTRADA');
+    });
+
+    it('valida campos con lista cerrada; 409 con versión vieja; 422 si ya está resuelto', () => {
+      const r = recontactoTomado();
+      const invalida = llamar('POST', ruta(r.idAtencion), { version: r.version, decision: 'OTRA', numeroCaso: 'CAS-2000-000001', nota: '' });
       expect(invalida.estado).toBe(400);
       expect(Object.keys(detalles(invalida)).sort()).toEqual(['decision', 'nota']);
-      const casoErrado = llamar('POST', `/psicologia/recontactos/${r.idAtencion}/resolucion`, { version: r.version, decision: 'VINCULAR_A_CASO', numeroCaso: 'CAS-2000-000001', nota: 'Nota válida' });
+      const desconocido = llamar('POST', ruta(r.idAtencion), { version: r.version, decision: 'CASO_NUEVO', nota: 'Nota válida', otroCampo: 1 });
+      expect(Object.keys(detalles(desconocido))).toEqual(['otroCampo']);
+      const casoErrado = llamar('POST', ruta(r.idAtencion), { version: r.version, decision: 'VINCULAR_A_CASO', numeroCaso: 'CAS-2000-000001', nota: 'Nota válida' });
       expect(detalles(casoErrado)['numeroCaso']).toBeDefined();
-      expect(codigo(llamar('POST', `/psicologia/recontactos/${r.idAtencion}/resolucion`, { version: 99, decision: 'CASO_NUEVO', nota: 'Nota válida' }))).toBe('CONFLICTO_VERSION');
-      llamar('POST', `/psicologia/recontactos/${r.idAtencion}/resolucion`, { version: r.version, decision: 'CASO_NUEVO', nota: 'Nota válida' });
-      expect(codigo(llamar('POST', `/psicologia/recontactos/${r.idAtencion}/resolucion`, { version: r.version + 1, decision: 'CASO_NUEVO', nota: 'Nota válida' }))).toBe('RECONTACTO_YA_RESUELTO');
+      const casoNuevoConCaso = llamar('POST', ruta(r.idAtencion), { version: r.version, decision: 'CASO_NUEVO', numeroCaso: r.casosDisponibles[0].numeroCaso, nota: 'Nota válida', estadoAtencion: 'CERRADO' });
+      expect(Object.keys(detalles(casoNuevoConCaso)).sort()).toEqual(['estadoAtencion', 'numeroCaso']);
+      expect(codigo(llamar('POST', ruta(r.idAtencion), { version: 99, decision: 'CASO_NUEVO', nota: 'Nota válida' }))).toBe('CONFLICTO_VERSION');
+      llamar('POST', ruta(r.idAtencion), { version: r.version, decision: 'CASO_NUEVO', nota: 'Nota válida' });
+      expect(codigo(llamar('POST', ruta(r.idAtencion), { version: r.version + 1, decision: 'CASO_NUEVO', nota: 'Nota válida' }))).toBe('RECONTACTO_YA_RESUELTO');
+    });
+
+    it('primer contacto con solo casos cerrados y sin decisión: 422 RECONTACTO_PENDIENTE', () => {
+      const r = recontactoSobreCasoCerrado();
+      const sinDecision = llamar('POST', `/psicologia/novedades/${r.idAtencion}/primer-contacto`, primerContactoValido(r.version));
+      expect(sinDecision.estado).toBe(422);
+      expect(codigo(sinDecision)).toBe('RECONTACTO_PENDIENTE');
+      const casoNuevo = llamar('POST', `/psicologia/novedades/${r.idAtencion}/primer-contacto`, primerContactoValido(r.version, { vincularA: 'CASO_NUEVO' }));
+      expect(casoNuevo.estado).withContext(JSON.stringify(casoNuevo.cuerpo)).toBe(201);
     });
   });
 

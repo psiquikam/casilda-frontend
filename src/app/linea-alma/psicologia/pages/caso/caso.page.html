@@ -13,6 +13,18 @@
 
   @if (cargando()) {
     <p role="status" aria-busy="true">Cargando el expediente…</p>
+  } @else if (expedientePendiente()) {
+    <div class="casilda-alerta" role="status">
+      <mat-icon aria-hidden="true">hourglass_empty</mat-icon>
+      <div>
+        <h1 class="caso__titulo caso__titulo--error">Caso {{ numeroCaso }}: expediente no disponible todavía</h1>
+        <p>
+          El primer contacto quedó guardado y el caso se creó con el número <strong>{{ numeroCaso }}</strong>. El expediente aún no se puede
+          consultar desde aquí; anote el número para ubicarlo después.
+        </p>
+        <a class="boton boton--secundario" routerLink="/linea-alma/psicologia/bandeja">Volver a la bandeja</a>
+      </div>
+    </div>
   } @else if (error(); as e) {
     <div class="casilda-alerta casilda-alerta--peligro" role="alert">
       <mat-icon aria-hidden="true">error_outline</mat-icon>

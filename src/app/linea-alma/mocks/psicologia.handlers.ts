@@ -5,6 +5,8 @@ import {
   BandejaPsicologiaItemDto,
   CasoActivoResumenDto,
   CasoDto,
+  CasoRecontactoDto,
+  DetalleResolucionRecontactoDto,
   IntentoContactoDto,
   NotificacionesPsicologiaDto,
   NovedadPsicologiaDto,
@@ -106,11 +108,26 @@ function resumenCaso(caso: CasoDto): CasoActivoResumenDto {
   };
 }
 
-/** Recontacto pendiente: novedad sin caso cuya persona ya tiene un caso activo y nadie ha decidido (RN-ALMA-06). */
-function recontactoPendiente(s: AlmaMockStore, atencion: AtencionAphDto): CasoDto | null {
-  if (!esNovedad(atencion) || atencion.numeroCaso || atencion.estado !== 'PENDIENTE_PSICOLOGIA') return null;
-  if (s.novedadDe(atencion.idAtencion).recontactoResuelto) return null;
-  return s.casoActivoDe(atencion.persona.tipoIdentificacion, atencion.persona.numeroIdentificacion) ?? null;
+/**
+ * Casos de la persona elegibles para un recontacto. Como en el servidor
+ * (`CasosActivosPsicologiaService.buscarParaRecontacto`), incluye los **cerrados** y ordena del más
+ * reciente al más antiguo.
+ */
+function casosParaRecontacto(s: AlmaMockStore, atencion: AtencionAphDto): CasoDto[] {
+  const { tipoIdentificacion, numeroIdentificacion } = atencion.persona;
+  return [...s.casos.values()]
+    .filter((c) => c.persona.tipoIdentificacion === tipoIdentificacion && c.persona.numeroIdentificacion === numeroIdentificacion)
+    .sort((a, b) => b.fechaApertura.localeCompare(a.fechaApertura) || a.numeroCaso.localeCompare(b.numeroCaso));
+}
+
+/**
+ * Recontacto pendiente: novedad pendiente, sin resolución ni primer contacto, de una persona con
+ * algún caso activo **o cerrado** (RN-ALMA-06). Devuelve los casos elegibles; vacío si no aplica.
+ */
+function recontactoPendiente(s: AlmaMockStore, atencion: AtencionAphDto): CasoDto[] {
+  if (!esNovedad(atencion) || atencion.numeroCaso || atencion.estado !== 'PENDIENTE_PSICOLOGIA') return [];
+  if (s.novedadDe(atencion.idAtencion).recontactoResuelto) return [];
+  return casosParaRecontacto(s, atencion);
 }
 
 function aItemBandeja(s: AlmaMockStore, atencion: AtencionAphDto, usuario: string): BandejaPsicologiaItemDto {
@@ -129,7 +146,7 @@ function aItemBandeja(s: AlmaMockStore, atencion: AtencionAphDto, usuario: strin
     fechaDerivacion: atencion.fechaDerivacion!,
     tomadaPor: novedad.tomadaPor,
     tomadaPorMi: novedad.tomadaPor === usuario,
-    recontacto: recontactoPendiente(s, atencion) !== null,
+    recontacto: recontactoPendiente(s, atencion).length > 0,
     intentosRealizados: novedad.intentos.length,
     sla: slaActualizado(s, atencion)!
   };
@@ -138,6 +155,7 @@ function aItemBandeja(s: AlmaMockStore, atencion: AtencionAphDto, usuario: strin
 function aNovedadDto(s: AlmaMockStore, atencion: AtencionAphDto, usuario: string): NovedadPsicologiaDto {
   const novedad = s.novedadDe(atencion.idAtencion);
   const casoActivo = s.casoActivoDe(atencion.persona.tipoIdentificacion, atencion.persona.numeroIdentificacion);
+  const elegibles = recontactoPendiente(s, atencion);
   return {
     idAtencion: atencion.idAtencion,
     version: atencion.version,
@@ -153,8 +171,9 @@ function aNovedadDto(s: AlmaMockStore, atencion: AtencionAphDto, usuario: string
     sla: slaActualizado(s, atencion)!,
     tomadaPor: novedad.tomadaPor,
     tomadaPorMi: novedad.tomadaPor === usuario,
-    recontacto: recontactoPendiente(s, atencion) !== null,
-    casoActivo: casoActivo ? resumenCaso(casoActivo) : null,
+    recontacto: elegibles.length > 0,
+    // Como el servidor: solo viene con el recontacto pendiente, es el primer caso elegible y puede estar CERRADO.
+    casoActivo: elegibles.length ? resumenCaso(elegibles[0]) : null,
     numeroCaso: atencion.numeroCaso,
     // RNF-ALMA-002: solo notas APH y de post-cierre; las clínicas viven en el caso.
     notasAph: atencion.notas.filter((n) => n.tipoOrigen === 'APH' || n.tipoOrigen === 'POST_CIERRE'),
@@ -261,7 +280,7 @@ const notificaciones = (_p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const ahora = s.ahora();
   const respuesta: NotificacionesPsicologiaDto = {
     novedadesPendientes: pendientes.length,
-    recontactosPendientes: pendientes.filter((a) => recontactoPendiente(s, a) !== null).length,
+    recontactosPendientes: pendientes.filter((a) => recontactoPendiente(s, a).length > 0).length,
     slaVencidos: pendientes.filter((a) => Date.parse(a.sla!.venceEn) <= ahora.getTime()).length,
     ahoraServidor: ahora.toISOString()
   };
@@ -416,9 +435,16 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   if (vincularA && vincularA !== 'CASO_NUEVO' && (!esNumeroCasoValido(vincularA) || vincularA !== casoActivo?.numeroCaso)) {
     return validacion({ vincularA: 'El caso indicado no es el caso activo de la persona.' });
   }
+  if (novedad.resolucion?.decision === 'CASO_NUEVO' && vincularA && vincularA !== 'CASO_NUEVO') {
+    return validacion({ vincularA: 'La decisión previa del recontacto requiere crear un caso nuevo.' });
+  }
   if (casoActivo && novedad.recontactoResuelto !== 'CASO_NUEVO' && !vincularA) {
     // RN-ALMA-06: nunca se vincula automáticamente; la UI pide confirmación explícita y reenvía `vincularA`.
     return errorMock(422, 'CASO_ACTIVO_EXISTENTE', 'La persona ya tiene un caso activo. Confirme si desea vincular esta atención o abrir un caso nuevo.', resumenCaso(casoActivo) as unknown as Record<string, unknown>);
+  }
+  if (!vincularA && !novedad.resolucion && !casoActivo && casosParaRecontacto(s, atencion).length > 0) {
+    // Solo hay casos cerrados y nadie decidió: el servidor no abre un caso nuevo por su cuenta.
+    return errorMock(422, 'RECONTACTO_PENDIENTE', 'La persona tiene casos previos. Resuelva el recontacto o confirme un caso nuevo.');
   }
 
   const ahora = s.ahora().toISOString();
@@ -616,8 +642,18 @@ const agenda = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
 
 // ───────────────────────── recontactos (J-1.7, F2) ─────────────────────────
 
-function aRecontacto(s: AlmaMockStore, atencion: AtencionAphDto, caso: CasoDto): RecontactoDto {
+/** Lista cerrada de campos del cuerpo: el servidor responde `400` ante cualquier otro (`comprobarObjeto`). */
+const CAMPOS_RESOLUCION = ['version', 'decision', 'numeroCaso', 'nota', 'reabrirCaso', 'estadoAtencion'];
+const ESTADOS_TRAS_CONTENCION = ['CERRADO', 'EN_SEGUIMIENTO'];
+const MAX_NOTA_RESOLUCION = 1000;
+
+function aCasoRecontacto(caso: CasoDto): CasoRecontactoDto {
   const ultima = [...caso.notas].filter((n) => n.tipoOrigen !== 'APH').sort((a, b) => b.fechaRegistro.localeCompare(a.fechaRegistro))[0];
+  return { ...resumenCaso(caso), ultimaNota: ultima?.contenido ?? null };
+}
+
+function aRecontacto(s: AlmaMockStore, atencion: AtencionAphDto, casos: CasoDto[], usuario: string): RecontactoDto {
+  const novedad = s.novedadDe(atencion.idAtencion);
   return {
     idAtencion: atencion.idAtencion,
     version: atencion.version,
@@ -631,67 +667,127 @@ function aRecontacto(s: AlmaMockStore, atencion: AtencionAphDto, caso: CasoDto):
       numeroIdentificacion: atencion.persona.numeroIdentificacion,
       nombreCompleto: nombreCompleto(atencion.persona)
     },
-    casoActivo: { ...resumenCaso(caso), ultimaNota: ultima?.contenido ?? null }
+    casosDisponibles: casos.map(aCasoRecontacto),
+    tomadaPorMi: novedad.tomadaPor === usuario,
+    tomadaPor: novedad.tomadaPor
   };
 }
 
-const listarRecontactos = (_p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
+const listarRecontactos = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const items = [...s.atenciones.values()]
-    .map((a) => ({ a, caso: recontactoPendiente(s, a) }))
-    .filter((x): x is { a: AtencionAphDto; caso: CasoDto } => x.caso !== null)
-    .map(({ a, caso }) => aRecontacto(s, a, caso))
+    .map((a) => ({ a, casos: recontactoPendiente(s, a) }))
+    .filter(({ casos }) => casos.length > 0)
+    .map(({ a, casos }) => aRecontacto(s, a, casos, p.usuario))
     .sort((a, b) => a.fechaCreacion.localeCompare(b.fechaCreacion));
   return ok(items);
 };
 
+/** `GET /psicologia/recontactos/{id}/resolucion`: la decisión ya tomada, con su nota. */
+const obtenerResolucionRecontacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
+  const atencion = buscarNovedad(s, p.parametros[0]);
+  if (esRespuesta(atencion)) return atencion;
+  const resolucion = s.novedadDe(atencion.idAtencion).resolucion;
+  return resolucion ? ok(resolucion) : errorMock(404, 'RESOLUCION_NO_ENCONTRADA', 'La novedad no tiene una resolución de recontacto.');
+};
+
+/**
+ * Replica `RecontactoPsicologiaService.resolver` del backend, en su mismo orden: ya resuelto →
+ * novedad pendiente, tomada por quien resuelve y con la versión vigente → campos → caso elegible.
+ * Vincular a un caso cerrado exige `reabrirCaso: true`; la contención exige `estadoAtencion`.
+ */
 const resolverRecontacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const atencion = buscarNovedad(s, p.parametros[0]);
   if (esRespuesta(atencion)) return atencion;
   const c = p.cuerpo ?? {};
-  const caso = recontactoPendiente(s, atencion);
-  if (!caso) return errorMock(422, 'RECONTACTO_YA_RESUELTO', 'Este recontacto ya fue resuelto o no requiere decisión.');
-  if (c.version !== atencion.version) {
-    return errorMock(409, 'CONFLICTO_VERSION', 'La atención cambió desde que la abrió.', { versionActual: atencion.version });
-  }
+  const desconocido = Object.keys(c).find((campo) => !CAMPOS_RESOLUCION.includes(campo));
+  if (desconocido) return validacion({ [desconocido]: 'Campo no permitido.' });
+  const novedad: NovedadMock = s.novedadDe(atencion.idAtencion);
+  if (novedad.resolucion) return errorMock(422, 'RECONTACTO_YA_RESUELTO', 'Este recontacto ya fue resuelto.');
+  const bloqueo = verificarGestion(s, atencion, p.usuario, c.version);
+  if (bloqueo) return bloqueo;
+
+  const decision: unknown = c.decision;
+  const esCasoNuevo = decision === 'CASO_NUEVO';
+  const esContencion = decision === 'CONTENCION_PUNTUAL';
+  const decisionValida = DECISIONES_RECONTACTO.includes(decision as never);
+  const numeroCaso = typeof c.numeroCaso === 'string' && c.numeroCaso.trim() ? c.numeroCaso.trim() : null;
+  const estadoPedido: unknown = c.estadoAtencion ?? null;
+  const reabrir = c.reabrirCaso === true;
   const faltantes: Record<string, string> = {};
-  if (!DECISIONES_RECONTACTO.includes(c.decision)) faltantes['decision'] = 'Elija qué hacer con el recontacto.';
-  if (!texto(c.nota, MIN_NOTA)) faltantes['nota'] = `Explique brevemente la decisión (mínimo ${MIN_NOTA} caracteres).`;
-  if ((c.decision === 'VINCULAR_A_CASO' || c.decision === 'CONTENCION_PUNTUAL') && c.numeroCaso !== caso.numeroCaso) {
-    faltantes['numeroCaso'] = 'El caso indicado no es el caso activo de la persona.';
+  if (!decisionValida) faltantes['decision'] = 'Seleccione una decisión válida.';
+  if (!texto(c.nota, MIN_NOTA) || c.nota.length > MAX_NOTA_RESOLUCION) faltantes['nota'] = `Ingrese una nota de ${MIN_NOTA} a ${MAX_NOTA_RESOLUCION} caracteres.`;
+  if (c.reabrirCaso !== undefined && c.reabrirCaso !== null && typeof c.reabrirCaso !== 'boolean') faltantes['reabrirCaso'] = 'Indique si desea reabrir el caso.';
+  if (esCasoNuevo) {
+    if (numeroCaso) faltantes['numeroCaso'] = 'No indique un caso para caso nuevo.';
+    if (reabrir) faltantes['reabrirCaso'] = 'No se reabre un caso al crear uno nuevo.';
+  } else if (decisionValida && !numeroCaso) {
+    faltantes['numeroCaso'] = 'Seleccione un caso de la persona.';
+  }
+  if (esContencion) {
+    if (!ESTADOS_TRAS_CONTENCION.includes(estadoPedido as string)) faltantes['estadoAtencion'] = 'Seleccione CERRADO o EN_SEGUIMIENTO.';
+  } else if (estadoPedido !== null) {
+    faltantes['estadoAtencion'] = 'El estado solo se indica para una contención.';
   }
   if (Object.keys(faltantes).length) return validacion(faltantes);
 
-  const novedad: NovedadMock = s.novedadDe(atencion.idAtencion);
-  novedad.recontactoResuelto = c.decision;
+  const disponibles = casosParaRecontacto(s, atencion);
+  if (!disponibles.length) return errorMock(422, 'RECONTACTO_YA_RESUELTO', 'La persona no tiene casos elegibles para este recontacto.');
+  let caso: CasoDto | null = null;
+  if (!esCasoNuevo) {
+    caso = disponibles.find((d) => d.numeroCaso === numeroCaso) ?? null;
+    if (!caso) return validacion({ numeroCaso: 'Seleccione un caso elegible y único de la persona.' });
+    const cerrado = caso.estado === 'CERRADO';
+    if (reabrir && !cerrado) return validacion({ reabrirCaso: 'Solo se puede reabrir un caso cerrado.' });
+    if (cerrado && !reabrir && !esContencion) return validacion({ reabrirCaso: 'Para vincular el caso cerrado debe reabrirlo.' });
+  }
+
   const ahora = s.ahora().toISOString();
   const nota = String(c.nota).trim();
   let nueva: AtencionAphDto;
-  if (c.decision === 'VINCULAR_A_CASO') {
+  if (decision === 'VINCULAR_A_CASO' && caso) {
     guardarCaso(s, caso, {
+      ...(reabrir ? { estado: 'ACTIVO' as const, cierre: null } : {}),
       atenciones: [...caso.atenciones, { idAtencion: atencion.idAtencion, fechaCreacion: atencion.fechaCreacion, canalIngreso: atencion.canalIngreso, triaje: atencion.triaje, estado: 'EN_SEGUIMIENTO', motivoConsulta: atencion.motivoConsulta }],
       notas: [...caso.notas, { idNota: s.siguienteId('NOTA-PSICO'), tipoOrigen: 'PSICO', contenido: `Recontacto ${atencion.idAtencion} vinculado al caso. ${nota}`, fechaRegistro: ahora, autor: p.usuario }]
     });
     nueva = guardarAtencion(s, atencion, { numeroCaso: caso.numeroCaso, estado: 'EN_SEGUIMIENTO' });
-    s.registrarAuditoria('CASO', caso.numeroCaso, p.usuario, 'VINCULACION', `Recontacto ${atencion.idAtencion} vinculado por decisión de Psicología.`);
+    s.registrarAuditoria('CASO', caso.numeroCaso, p.usuario, 'VINCULACION', reabrir ? 'Se reabrió el caso por decisión de Psicología.' : `Recontacto ${atencion.idAtencion} vinculado por decisión de Psicología.`);
     s.registrarAuditoria('ATENCION_APH', atencion.idAtencion, p.usuario, 'VINCULACION', `Vinculada al caso ${caso.numeroCaso}. ${nota}`);
-  } else if (c.decision === 'CONTENCION_PUNTUAL') {
-    // Q8: contención puntual sobre un caso activo; no incrementa el contador de seguimientos.
+  } else if (esContencion && caso) {
+    // Q8: contención puntual; no incrementa el contador de seguimientos ni reabre un caso cerrado.
     guardarCaso(s, caso, {
       notas: [...caso.notas, { idNota: s.siguienteId('NOTA-PSICO'), tipoOrigen: 'PSICO', contenido: `Contención puntual (no suma seguimientos), atención ${atencion.idAtencion}: ${nota}`, fechaRegistro: ahora, autor: p.usuario }]
     });
-    nueva = guardarAtencion(s, atencion, { numeroCaso: caso.numeroCaso, estado: 'CERRADO', cierre: { motivo: 'CONTENCION_PUNTUAL', observacion: nota, fecha: ahora } });
+    const cerrada = estadoPedido === 'CERRADO';
+    nueva = guardarAtencion(s, atencion, {
+      numeroCaso: caso.numeroCaso,
+      estado: cerrada ? 'CERRADO' : 'EN_SEGUIMIENTO',
+      // Como el servidor: el cierre no trae la nota; se consulta en `GET .../resolucion`.
+      cierre: cerrada ? { motivo: 'CONTENCION_PUNTUAL', observacion: null, fecha: ahora } : null
+    });
     s.registrarAuditoria('CASO', caso.numeroCaso, p.usuario, 'NOTA', `Contención puntual registrada desde ${atencion.idAtencion}; el contador de seguimientos no cambia.`);
-    s.registrarAuditoria('ATENCION_APH', atencion.idAtencion, p.usuario, 'CAMBIO_ESTADO', 'Resuelta como contención puntual. Estado: cerrada.');
+    s.registrarAuditoria('ATENCION_APH', atencion.idAtencion, p.usuario, 'CAMBIO_ESTADO', `Resuelta como contención puntual. Estado: ${cerrada ? 'cerrada' : 'en seguimiento'}.`);
   } else {
     nueva = guardarAtencion(s, atencion, {});
     s.registrarAuditoria('ATENCION_APH', atencion.idAtencion, p.usuario, 'ACTUALIZACION', `Psicología decidió abrir un caso nuevo por hechos distintos. ${nota}`);
   }
+  novedad.recontactoResuelto = decision as NovedadMock['recontactoResuelto'];
+  novedad.resolucion = {
+    idAtencion: nueva.idAtencion,
+    decision: decision as DetalleResolucionRecontactoDto['decision'],
+    numeroCaso: caso?.numeroCaso ?? null,
+    nota,
+    reabrioCaso: reabrir,
+    fecha: ahora,
+    autor: p.usuario
+  };
   const respuesta: ResolucionRecontactoRespuestaDto = {
     idAtencion: nueva.idAtencion,
     version: nueva.version,
-    decision: c.decision,
-    numeroCaso: nueva.numeroCaso,
-    estadoAtencion: nueva.estado
+    decision: novedad.resolucion.decision,
+    numeroCaso: caso?.numeroCaso ?? null,
+    estadoAtencion: nueva.estado,
+    reabrioCaso: reabrir
   };
   return ok(respuesta);
 };
@@ -714,5 +810,6 @@ export const RUTAS_MOCK_PSICOLOGIA: readonly RutaMock[] = [
   { metodo: 'GET', patron: /^\/casos\/([\w-]+)\/pdf$/, grupo: 'casos', manejador: descargarPdf },
   { metodo: 'GET', patron: /^\/psicologia\/agenda$/, grupo: 'agenda', manejador: agenda },
   { metodo: 'GET', patron: /^\/psicologia\/recontactos$/, grupo: 'recontactos', manejador: listarRecontactos },
+  { metodo: 'GET', patron: /^\/psicologia\/recontactos\/([\w-]+)\/resolucion$/, grupo: 'recontactos', manejador: obtenerResolucionRecontacto },
   { metodo: 'POST', patron: /^\/psicologia\/recontactos\/([\w-]+)\/resolucion$/, grupo: 'recontactos', manejador: resolverRecontacto }
 ];

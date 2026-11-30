@@ -55,12 +55,16 @@
       }
 
       <div class="int__fila">
-        <mat-form-field appearance="outline">
-          <mat-label>Fecha y hora del intento</mat-label>
-          <input matInput type="datetime-local" id="int-fechaHora" formControlName="fechaHora" />
-          <mat-hint>No puede ser una fecha futura.</mat-hint>
-          @if (error('fechaHora', 'La fecha y hora'); as e) { <mat-error>{{ e }}</mat-error> }
-        </mat-form-field>
+        <app-selector-fecha
+          formControlName="fechaHora"
+          idCampo="int-fechaHora"
+          etiqueta="Fecha del intento"
+          etiquetaHora="Hora del intento"
+          ayuda="Elija el día y la hora. No puede ser una fecha futura."
+          [obligatorio]="true"
+          [max]="hoy()"
+          [error]="error('fechaHora', 'La fecha y hora')"
+        />
 
         <mat-form-field appearance="outline">
           <mat-label>Resultado</mat-label>
