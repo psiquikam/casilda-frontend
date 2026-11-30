@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -41,12 +42,16 @@ interface BorradorPrimerContacto {
   acuerdos: { acuerdos: string; proximoControl: string };
 }
 
+/** Tope del servidor para la valoración y los acuerdos (`ValidacionPrimerContactoPsicologia`: 10 a 2000). */
+const MAX_TEXTO_CLINICO = 2000;
+const MUY_LARGO = `Es demasiado largo: el máximo es de ${MAX_TEXTO_CLINICO} caracteres.`;
+
 const CAMPOS_VALORACION: DescripcionCampos = {
   nivel: { etiqueta: 'Nivel de riesgo', mensajes: { required: 'Indique el nivel de riesgo valorado.' } },
-  descripcion: { etiqueta: 'Valoración clínica', mensajes: { required: 'Describa la valoración.', minlength: 'Describa la valoración con al menos 10 caracteres.' } }
+  descripcion: { etiqueta: 'Valoración clínica', mensajes: { required: 'Describa la valoración.', minlength: 'Describa la valoración con al menos 10 caracteres.', maxlength: MUY_LARGO } }
 };
 const CAMPOS_ACUERDOS: DescripcionCampos = {
-  acuerdos: { etiqueta: 'Acuerdos', mensajes: { required: 'Registre los acuerdos con la persona.', minlength: 'Describa los acuerdos con al menos 10 caracteres.' } },
+  acuerdos: { etiqueta: 'Acuerdos', mensajes: { required: 'Registre los acuerdos con la persona.', minlength: 'Describa los acuerdos con al menos 10 caracteres.', maxlength: MUY_LARGO } },
   proximoControl: { etiqueta: 'Próximo control', mensajes: { required: 'Programe la fecha y hora del próximo control.', fechaPasada: 'La fecha del próximo control no puede ser pasada.' } }
 };
 const CAMPOS_CARACTERIZACION: DescripcionCampos = {
@@ -66,6 +71,9 @@ const CAMPOS_CARACTERIZACION: DescripcionCampos = {
  * Si la persona ya tiene un caso activo, **nunca se vincula solo**: la UI pide una decisión
  * explícita y la confirma antes de enviar `vincularA` (si no lo hace, el servidor responde 422
  * `CASO_ACTIVO_EXISTENTE` y la UI vuelve a pedirla). Al guardar, el servidor devuelve `CAS-…`.
+ *
+ * Si la persona solo tiene casos **cerrados** y nadie resolvió el recontacto, el servidor responde
+ * 422 `RECONTACTO_PENDIENTE`: se guarda el borrador y se ofrece ir a Recontactos.
  */
 @Component({
   selector: 'app-primer-contacto',
@@ -95,6 +103,7 @@ export class PrimerContactoComponent implements OnInit {
   private readonly notificacion = inject(NotificacionService);
   private readonly dialogo = inject(DialogoService);
   private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
 
   readonly novedad = input.required<NovedadPsicologia>();
   readonly soloLectura = input(false);
@@ -116,13 +125,18 @@ export class PrimerContactoComponent implements OnInit {
   /** El servidor (o la novedad) indica que ya hay un caso activo: hay que decidir. */
   protected readonly casoDetectado = signal<CasoActivoResumenDto | null>(null);
   protected readonly decisionCaso = signal<DecisionCaso | null>(null);
+  /** El servidor rechazó el guardado con `RECONTACTO_PENDIENTE`: primero hay que resolver el recontacto. */
+  protected readonly recontactoPendiente = signal(false);
+  protected readonly maximoTextoClinico = MAX_TEXTO_CLINICO;
   private enviado = false;
+  /** Se sale hacia Recontactos con el borrador ya guardado: no hay nada que confirmar. */
+  private saliendoARecontactos = false;
   private borrador!: BorradorLocal<BorradorPrimerContacto>;
 
   protected readonly caracterizacion: GrupoCaracterizacion = crearGrupoCaracterizacion();
   protected readonly valoracion = this.fb.nonNullable.group({
     nivel: ['' as RiesgoClinico | '', Validators.required],
-    descripcion: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(3000)]]
+    descripcion: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(MAX_TEXTO_CLINICO)]]
   });
   protected readonly dimensiones = new FormControl<string[]>([], { nonNullable: true });
   protected readonly agresor = this.fb.nonNullable.group({
@@ -135,7 +149,7 @@ export class PrimerContactoComponent implements OnInit {
     observaciones: ['', Validators.maxLength(1000)]
   });
   protected readonly acuerdos = this.fb.nonNullable.group({
-    acuerdos: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(3000)]],
+    acuerdos: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(MAX_TEXTO_CLINICO)]],
     proximoControl: ['', [Validators.required, fechaFuturaValidator()]]
   });
 
@@ -153,7 +167,7 @@ export class PrimerContactoComponent implements OnInit {
 
   /** Para `cambiosSinGuardarGuard` (lo expone la página). */
   tieneCambiosPendientes(): boolean {
-    if (this.enviado || this.soloLectura()) return false;
+    if (this.enviado || this.saliendoARecontactos || this.soloLectura()) return false;
     return this.caracterizacion.dirty || this.valoracion.dirty || this.dimensiones.dirty || this.agresor.dirty || this.acuerdos.dirty || !!this.consentimiento();
   }
 
@@ -207,6 +221,13 @@ export class PrimerContactoComponent implements OnInit {
     this.notificacion.info('Borrador descartado.');
   }
 
+  /** Lleva a Recontactos sin perder lo escrito: queda como borrador de esta novedad. */
+  protected irARecontactos(): void {
+    this.guardarBorrador(false);
+    this.saliendoARecontactos = true;
+    void this.router.navigate(['/linea-alma/psicologia/recontactos']);
+  }
+
   protected guardar(): void {
     if (this.soloLectura()) return;
     const errores = this.validar();
@@ -246,6 +267,7 @@ export class PrimerContactoComponent implements OnInit {
   private enviar(vincularA: string | 'CASO_NUEVO' | null): void {
     const novedad = this.novedad();
     this.enviando.set(true);
+    this.recontactoPendiente.set(false);
     this.servicio.registrarPrimerContacto(novedad.idAtencion, this.construirDto(vincularA)).subscribe({
       next: (respuesta) => {
         this.enviando.set(false);
@@ -274,6 +296,14 @@ export class PrimerContactoComponent implements OnInit {
               : this.novedad().casoActivo
           );
           this.decisionCaso.set(null);
+          this.paso.set(5);
+          this.notificacion.info(e.mensaje);
+          return;
+        }
+        if (e.codigo === 'RECONTACTO_PENDIENTE') {
+          // Solo hay casos cerrados y nadie decidió: no se guardó nada. Se conserva lo escrito y se ofrece ir a Recontactos.
+          this.guardarBorrador(false);
+          this.recontactoPendiente.set(true);
           this.paso.set(5);
           this.notificacion.info(e.mensaje);
           return;

@@ -24,6 +24,7 @@ import {
 import { DatosPersonaComponent } from '../../components/datos-persona/datos-persona.component';
 import { IntentosContactoComponent } from '../../components/intentos-contacto/intentos-contacto.component';
 import { PrimerContactoComponent } from '../../components/primer-contacto/primer-contacto.component';
+import { ESTADO_EXPEDIENTE_RECIEN_CREADO } from '../caso/expediente-recien-creado';
 import { NotificacionesPsicologiaService } from '../../services/notificaciones-psicologia.service';
 import { NovedadPsicologia, NovedadesPsicologiaService } from '../../services/novedades-psicologia.service';
 import { RecontactosPsicologiaService } from '../../services/recontactos-psicologia.service';
@@ -197,6 +198,7 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
   protected casoCreado(respuesta: PrimerContactoRespuestaDto): void {
     this.mostrarPrimerContacto.set(false);
     this.notificaciones.refrescar();
-    void this.router.navigate(['/linea-alma/psicologia/casos', respuesta.numeroCaso]);
+    // El expediente aún no existe en el backend: la marca le permite a la página del caso explicar el 404.
+    void this.router.navigate(['/linea-alma/psicologia/casos', respuesta.numeroCaso], { state: { [ESTADO_EXPEDIENTE_RECIEN_CREADO]: true } });
   }
 }
