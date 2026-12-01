@@ -24,7 +24,7 @@ import { futureDateTime } from '../modal-reprogramar-cita/modal-reprogramar-cita
 /** Resultado que permite concertar cita en primera llamada */
 const RESULTADO_EXITOSO = 'Contesta y se concerta cita';
 /** Resultado fijo cuando la persona desiste del acompañamiento */
-const RESULTADO_DESISTIMIENTO = 'Desistimiento';
+const RESULTADO_DESISTIMIENTO = 'Contesta y desiste';
 
 @Component({
     selector: 'app-modal-gestion',
