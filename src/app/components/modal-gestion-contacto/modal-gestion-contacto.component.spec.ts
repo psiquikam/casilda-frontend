@@ -44,6 +44,12 @@ describe('ModalGestionComponent', () => {
     expect(observacion.invalid).toBeTrue();
   });
 
+  it('envía el resultado del catálogo al registrar un desistimiento', () => {
+    component.data = { modo: 'desistimiento' };
+    component.ngOnInit();
+    expect(component.contactoForm.get('resultado')?.value).toBe('Contesta y desiste');
+  });
+
   it('permite concertar una cita hoy desde el minuto actual, pero no antes', () => {
     jasmine.clock().install();
     try {
