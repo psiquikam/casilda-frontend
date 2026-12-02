@@ -1,6 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
 
-import { HttpClient } from '@angular/common/http';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -11,9 +10,8 @@ import { FormsModule } from '@angular/forms';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { environment } from '../../../environments/environment';
-import { MaestroDto } from '../../services/listas.service';
 import { GrupoProfesionalDto, SolicitudService } from '../../services/solicitud.service';
+import { NotificacionService } from '../../core/a11y/notificacion.service';
 
 @Component({
     selector: 'app-modal-compromisos-profesionales',
@@ -33,17 +31,13 @@ import { GrupoProfesionalDto, SolicitudService } from '../../services/solicitud.
     styleUrls: ['./modal-compromisos-profesionales.component.scss']
 })
 export class ModalCompromisosProfesionalesComponent implements OnInit {
-  private readonly http = inject(HttpClient);
   private readonly solicitudService = inject(SolicitudService);
-  private readonly maestrosUrl = `${environment.apiBaseUrl}/maestros`;
+  private readonly notificacion = inject(NotificacionService);
 
-  tiposCompromiso: MaestroDto[] = [];
   gruposProfesionales: GrupoProfesionalDto[] = [];
-  cargandoCompromisos = false;
   cargandoProfesionales = false;
 
   data = {
-    idtipocompromiso: null as number | null,
     idgrupoprofesional: null as number | null,
     compromisos: '',
     profesional: '',
@@ -53,14 +47,7 @@ export class ModalCompromisosProfesionalesComponent implements OnInit {
   constructor(public dialogRef: MatDialogRef<ModalCompromisosProfesionalesComponent>) { }
 
   ngOnInit(): void {
-    this.cargarTiposCompromiso();
     this.cargarGruposProfesionales();
-  }
-
-  seleccionarCompromiso(idTipoCompromiso: number | null): void {
-    const compromisoSeleccionado = this.tiposCompromiso.find((tipo) => tipo.id === idTipoCompromiso);
-    this.data.idtipocompromiso = idTipoCompromiso;
-    this.data.compromisos = compromisoSeleccionado?.nombre ?? '';
   }
 
   seleccionarProfesional(idGrupoProfesional: number | null): void {
@@ -70,29 +57,15 @@ export class ModalCompromisosProfesionalesComponent implements OnInit {
   }
 
   guardar(): void {
-    if (this.data.idtipocompromiso == null || this.data.idgrupoprofesional == null || !this.data.fecha) {
+    if (!this.data.compromisos.trim() || this.data.idgrupoprofesional == null || !this.data.fecha) {
       return;
     }
 
-    this.dialogRef.close({ ...this.data });
+    this.dialogRef.close({ ...this.data, compromisos: this.data.compromisos.trim(), id: crypto.randomUUID() });
   }
 
   onNoClick(): void {
     this.dialogRef.close();
-  }
-
-  private cargarTiposCompromiso(): void {
-    this.cargandoCompromisos = true;
-    this.http.get<MaestroDto[]>(`${this.maestrosUrl}/tipos-compromiso`).subscribe({
-      next: (tiposCompromiso) => {
-        this.tiposCompromiso = tiposCompromiso;
-        this.cargandoCompromisos = false;
-      },
-      error: () => {
-        this.tiposCompromiso = [];
-        this.cargandoCompromisos = false;
-      }
-    });
   }
 
   private cargarGruposProfesionales(): void {
@@ -102,9 +75,10 @@ export class ModalCompromisosProfesionalesComponent implements OnInit {
         this.gruposProfesionales = gruposProfesionales;
         this.cargandoProfesionales = false;
       },
-      error: () => {
+      error: (error) => {
         this.gruposProfesionales = [];
         this.cargandoProfesionales = false;
+        this.notificacion.error('No fue posible cargar los grupos profesionales.', error);
       }
     });
   }

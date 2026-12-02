@@ -53,6 +53,17 @@ describe('SeccionApreciacionesComponent', () => {
     expect(component.apreciacionesPsicologicasChange.emit).toHaveBeenCalled();
   });
 
+  it('permite agregar varias apreciaciones del mismo tipo', () => {
+    component.apreciacionesJuridicas = [{ idTipoApreciacion: 1, descripcion: 'Existente' }];
+    const dialog = (component as unknown as { dialog: MatDialog }).dialog;
+    spyOn(dialog, 'open').and.returnValue({
+      afterClosed: () => of({ idTipoApreciacion: 1, descripcion: 'Adicional' })
+    } as any);
+    component.abrirModalApreciacionJuridica();
+    expect(component.apreciacionesJuridicas[0].descripcion).toBe('Existente');
+    expect(component.apreciacionesJuridicas[1].descripcion).toBe('Adicional');
+  });
+
   it('ofrece un campo amplio en ambos formularios de apreciación', async () => {
     const dialog = TestBed.inject(MatDialog);
     for (const abrir of [

@@ -46,15 +46,18 @@ import { SeguimientoVbg } from '../seccion-seguimientos/seccion-seguimientos.com
 import { DialogoExitoComponent } from '../dialog-exito/dialog-exito.component';
 import { AgendamientoSeguimientoService } from '../../services/agendamiento-seguimiento.service';
 import { AuthService } from '../../services/auth.service';
-import { AtencionRegistroRequestDto, CasoDto, CitaDto, CompromisoPersonaRequestDto, CompromisoProfesionalRequestDto, EstadoCitaEnum, HechoRequestDto, SeguimientoAtencionRequestDto, SolicitudService, VinculoUdeAEnum } from '../../services/solicitud.service';
+import { AtencionRegistroRequestDto, CasoDto, CitaDto, EstadoCitaEnum, HechoRequestDto, SeguimientoAtencionRequestDto, SolicitudService, VinculoUdeAEnum } from '../../services/solicitud.service';
 import { MaestroDto } from '../../services/listas.service';
 import { MaestrosVbgService } from '../../services/maestros-vbg.service';
 import { RegistroVbgDatosService } from '../../services/registro-vbg-datos.service';
 import { AMBITO_OCURRENCIA, FORMA_OCURRENCIA } from '../../core/catalogos/catalogo-vbg';
+import { ordenarOpciones } from '../../core/catalogos/ordenar-opciones';
 import { environment } from '../../../environments/environment';
 import { TablaCasosComponent } from '../tabla-casos/tabla-casos.component';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 import { DialogoService } from '../../core/a11y/dialogo.service';
+import { ConsentimientoAcuerdosComponent } from '../consentimiento-acuerdos/consentimiento-acuerdos.component';
+import { CompromisoRegistrado, combinarCompromisos, prepararCompromisos } from '../../core/vbg/compromiso-narrativo';
 
 @Component({
     selector: 'app-registro-atencion',
@@ -84,6 +87,7 @@ import { DialogoService } from '../../core/a11y/dialogo.service';
         TablaCasosComponent,
         SeccionPresuntoAgresorComponent,
         SeccionApreciacionesComponent,
+        ConsentimientoAcuerdosComponent,
     ],
     templateUrl: './registro-atencion.component.html',
     styleUrls: ['./registro-atencion.component.scss', './registro-atencion.consulta.scss'],
@@ -188,9 +192,13 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
   catalogoRutasExternas: MaestroDto[] = [];
   medidasRegistradas: any[] = [];
   agresoresRegistrados: AgresorRegistrado[] = [];
+  agresoresCargados = false;
 
-  compromisosPersona: any[] = [];
-  compromisosProfesional: any[] = [];
+  compromisosPersona: CompromisoRegistrado[] = [];
+  consentimientoAcuerdos: File | null = null;
+  compromisosProfesional: CompromisoRegistrado[] = [];
+  private compromisosCargadosPara: number | null = null;
+  detalleAtencionCargado = false;
   seguimientosRegistrados: SeguimientoVbg[] = [];
   guardandoCompromisos = false;
   tabErrors = new Set<string>();
@@ -574,7 +582,10 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         this.campusM = this.mapNombres(data.campus);
         this.unidadesAcademicasM = this.mapNombres(data.unidadesAcademicas);
         this.queForma = this.mapNombres(this.catalogoFormasOcurrencia);
-        this.ambitoOcurrencia = AMBITO_OCURRENCIA.map(opcion => opcion.etiqueta);
+        this.ambitoOcurrencia = ordenarOpciones(
+          AMBITO_OCURRENCIA.filter(opcion => opcion.codigo !== 'pareja-expareja').map(opcion => opcion.etiqueta),
+          nombre => nombre
+        );
         this.lugarHechos = this.mapNombres(data.lugaresOcurrencia);
         this.actividadesMisionales = this.mapNombres(data.actividadesMisionales);
         this.catalogoEstadosCaso = data.estadosCaso;
@@ -589,10 +600,10 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         this.listaInformatica = data.modalidadesInformaticas;
         this.listaPrejuicio = data.modalidadesPrejuicio;
         this.catalogoTiemposOcurridoUnidad = data.tiemposOcurridoUnidad;
-        this.listaTiemposOcurridoUnidad = this.mapNombres(data.tiemposOcurridoUnidad);
-        this.lugaresEntrevista = data.lugaresEntrevista.filter(
+        this.listaTiemposOcurridoUnidad = data.tiemposOcurridoUnidad.map(item => item.nombre);
+        this.lugaresEntrevista = ordenarOpciones(data.lugaresEntrevista.filter(
           lugar => !lugar.nombre.toLowerCase().includes('sede posgrados')
-        );
+        ), x => x.nombre);
       },
       error: (error) => {
         this.notificacion.error('No fue posible cargar las listas del formulario. Recargue la página o intente más tarde.', error);
@@ -739,7 +750,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
   }
 
   private mapNombres(lista: MaestroDto[]): string[] {
-    return lista.map(item => item.nombre);
+    return ordenarOpciones(lista.map(item => item.nombre), nombre => nombre);
   }
 
   private resolverIdMaestro(valor: unknown, catalogo: MaestroDto[]): number {
@@ -951,15 +962,39 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       return;
     }
     this.casoSeleccionado = caso;
+    this.consentimientoAcuerdos = null;
+    this.compromisosPersona = [];
+    this.compromisosProfesional = [];
+    this.compromisosCargadosPara = null;
+    this.detalleAtencionCargado = false;
+    this.apreciacionesJuridicas = [];
+    this.apreciacionesPsicologicas = [];
+    this.hechosRegistrados = [];
+    this.medidasRegistradas = [];
+    this.seguimientosRegistrados = [];
+    this.remisionesRegistrados = [];
+    this.rutasInternasSel = [];
+    this.rutasExternasSel = [];
     this.modoAtencion = true;
     this.activeTabIndex = 0;
     this.discapacidadesRegistradas = [];
     this.correoRegistrados = [];
     this.telefonosRegistrados = [];
     this.agresoresRegistrados = [];
+    this.agresoresCargados = false;
     this.atencionId = null;
     this.casoId = caso.casoId || null;
     this.citaAtencionId = caso.citaAtencionId ?? caso.citaId ?? null;
+    const nombreUsuario = this.authService.currentUser?.nombre || '';
+    this.atencionForm.reset({
+      logroAcuerdo: 'NO', tiempoOcurridoUnidad: 'meses', fechaHora: new Date(),
+      personaRegistra: nombreUsuario, personaAtiende: nombreUsuario,
+      quienRemite: 'Unidad de Bienestar Universitario',
+      violenciaPsicologica: 'NO', violenciaFisica: 'NO', violenciaSexual: 'NO',
+      violenciaInstitucional: 'NO', violenciaEconomica: 'NO', violenciaInformatica: 'NO',
+      violenciaPrejuicio: 'NO'
+    }, { emitEvent: false });
+    if (this.casoId) this.cargarAgresores();
 
     let fechaNacimientoFormateada = '';
     if (caso.fechaNacimiento) {
@@ -1023,6 +1058,25 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         error: (error) => {
           this.notificacion.error('No fue posible cargar el detalle de la solicitud. Intente abrir la cita de nuevo.', error);
         }
+      });
+    }
+  }
+
+  cargarAgresores(): void {
+    const caso = this.casoSeleccionado;
+    if (this.casoId) {
+      this.agresoresCargados = false;
+      this.registroVbgDatos.obtenerCasoPorId(this.casoId).subscribe({
+        next: (detalle) => {
+          if (this.casoSeleccionado !== caso || !this.modoAtencion) return;
+          if (!Array.isArray(detalle.agresores) && !this.registroVbgDatos.usandoDatosDemostracion()) {
+            this.notificacion.error('No fue posible recuperar los presuntos agresores del caso.');
+            return;
+          }
+          this.agresoresRegistrados = detalle.agresores ?? [];
+          this.agresoresCargados = true;
+        },
+        error: (error) => this.notificacion.error('No fue posible recuperar los presuntos agresores del caso.', error)
       });
     }
   }
@@ -1436,6 +1490,14 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       this.notificacion.error('No se pudo identificar el caso para registrar la atención.');
       return;
     }
+    if (targetTabIndex === 2 && !this.agresoresCargados) {
+      this.notificacion.error('No se puede guardar hasta recuperar los presuntos agresores del caso.');
+      return;
+    }
+    if ((targetTabIndex === 3 || targetTabIndex === 4) && !this.detalleAtencionCargado) {
+      this.notificacion.error('No se puede guardar hasta recuperar los datos de la atención.');
+      return;
+    }
     if (targetTabIndex === 1 && !this.resolverIdMaestro(this.atencionForm.get('tipoServicio')?.value, this.catalogoTiposServicio)) {
       this.notificacion.error('Seleccione el servicio de la atención.');
       return;
@@ -1455,6 +1517,8 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         ).subscribe({
           next: (atencion) => {
             this.guardandoCompromisos = false;
+            if (targetTabIndex === 4) this.consentimientoAcuerdos = null;
+            if (targetTabIndex === 2 && !this.registroVbgDatos.usandoDatosDemostracion()) this.cargarAgresores();
             this.tabErrors = new Set<string>();
             const res = atencion as any;
 
@@ -1466,6 +1530,10 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
               } else {
                 if (res.id) {
                   this.atencionId = res.id;
+                  if (targetTabIndex === 1) {
+                    this.cargarCompromisos(res.id);
+                    if (!this.detalleAtencionCargado) this.cargarDetalleAtencion(res.id);
+                  }
                 }
               }
             }
@@ -1500,6 +1568,51 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       });
   }
 
+  private cargarDetalleAtencion(idAtencion: number): void {
+    this.registroVbgDatos.obtenerDetallePestanas(idAtencion).subscribe({
+      next: (detalle) => {
+        if (this.atencionId !== idAtencion) return;
+        if (detalle.apreciaciones.some(a => a.idTipoApreciacion !== 1 && a.idTipoApreciacion !== 2)
+            || detalle.rutas.some(r => r.idTipoRutaActivacion !== 1 && r.idTipoRutaActivacion !== 2)) {
+          this.notificacion.error('La atención contiene tipos de apreciación o rutas que no se pueden editar en este formulario.');
+          return;
+        }
+        this.apreciacionesJuridicas = detalle.apreciaciones.filter(a => a.idTipoApreciacion === 1);
+        this.apreciacionesPsicologicas = detalle.apreciaciones.filter(a => a.idTipoApreciacion === 2);
+        this.rutasInternasSel = detalle.rutas.filter(r => r.idTipoRutaActivacion === 1).map(r => r.idRutaActivacion);
+        this.rutasExternasSel = detalle.rutas.filter(r => r.idTipoRutaActivacion === 2).map(r => r.idRutaActivacion);
+        this.remisionesRegistrados = detalle.remisiones;
+        this.atencionForm.patchValue({
+          logroAcuerdo: detalle.logroAcuerdo ? 'SI' : 'NO',
+          rutaInternaOtraCual: detalle.rutas.find(r => r.idTipoRutaActivacion === 1 && r.cual)?.cual ?? '',
+          rutaExternaOtraCual: detalle.rutas.find(r => r.idTipoRutaActivacion === 2 && r.cual)?.cual ?? ''
+        }, { emitEvent: false });
+        this.detalleAtencionCargado = true;
+      },
+      error: (error) => {
+        if (this.atencionId !== idAtencion) return;
+        this.notificacion.error('No fue posible recuperar los datos de la atención. Guarde nuevamente Registro de atención para reintentar.', error);
+      }
+    });
+  }
+
+  private cargarCompromisos(idAtencion: number): void {
+    if (this.compromisosCargadosPara === idAtencion) return;
+    this.compromisosCargadosPara = idAtencion;
+    this.registroVbgDatos.listarCompromisos(idAtencion).subscribe({
+      next: (datos) => {
+        if (this.atencionId !== idAtencion) return;
+        this.compromisosPersona = combinarCompromisos(datos, this.compromisosPersona, 'PERSONA');
+        this.compromisosProfesional = combinarCompromisos(datos, this.compromisosProfesional, 'PROFESIONAL');
+      },
+      error: (error) => {
+        if (this.atencionId !== idAtencion) return;
+        this.compromisosCargadosPara = null;
+        this.notificacion.error('No fue posible cargar los compromisos guardados.', error);
+      }
+    });
+  }
+
   private async construirRegistroAtencionRequest(tabIndex: number): Promise<any> {
     const formRawValue = this.atencionForm.getRawValue();
     const {
@@ -1525,14 +1638,6 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
 
     const seguimientos = await this.mapearSeguimientosRequest(this.atencionId ?? 0);
     const hechos = this.mapearHechosRequest();
-
-    const compromisosPersona = this.compromisosPersona
-      .map((compromiso) => this.mapearCompromisoPersonaRequest(compromiso, this.atencionId ?? 0))
-      .filter((compromiso): compromiso is CompromisoPersonaRequestDto => compromiso !== null);
-
-    const compromisosProfesional = this.compromisosProfesional
-      .map((compromiso) => this.mapearCompromisoProfesionalRequest(compromiso, this.atencionId ?? 0))
-      .filter((compromiso): compromiso is CompromisoProfesionalRequestDto => compromiso !== null);
 
     const correos = this.correoRegistrados
       .filter((c) => c?.correo && c?.tipoId)
@@ -1587,14 +1692,15 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         };
       case 2:
         const agresoresMapped = this.agresoresRegistrados.map(a => ({
+          id: a.id ?? null,
           primerNombre: a.primerNombre || null,
           segundoNombre: a.segundoNombre || null,
           primerApellido: a.primerApellido || null,
           segundoApellido: a.segundoApellido || null,
           idVinculoUniversidad: a.idVinculoUniversidad || null,
-          cualVinculoUniversidad: a.vinculoUniversidad === 'Otro' ? a.cualVinculoUniversidad || null : null,
+          cualVinculoUniversidad: a.cualVinculoUniversidad || null,
           idVinculoVictima: a.idVinculoVictima || null,
-          cualVinculoVictima: a.vinculoVictima === 'Otro' ? a.cualVinculoVictima || null : null
+          cualVinculoVictima: a.cualVinculoVictima || null
         }));
         return {
           idCaso: this.casoId,
@@ -1638,6 +1744,10 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
 
         return {
           idAtencion: this.atencionId || 0,
+          archivoConsentimientoNombre: this.consentimientoAcuerdos?.name,
+          archivoConsentimientoTipo: this.consentimientoAcuerdos?.type,
+          archivoConsentimientoContenido: this.consentimientoAcuerdos
+            ? await this.solicitudService.convertirArchivoABase64(this.consentimientoAcuerdos) : undefined,
           logroAcuerdo: logroAcuerdo === true || logroAcuerdo === 'SI',
           rutas: rutasMapped,
           remisiones: remisionesMapped
@@ -1648,8 +1758,8 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       case 5:
         return {
           idAtencion: this.atencionId || 0,
-          persona: compromisosPersona,
-          profesional: compromisosProfesional
+          narrativos: prepararCompromisos(this.compromisosPersona, this.compromisosProfesional,
+            fecha => this.formatearFechaLocalDateTime(fecha))
         };
       case 6:
         return {
@@ -1673,7 +1783,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         const descripcion = String(hecho?.descripcion ?? '').trim();
         const fecha = this.formatearFechaLocalDateTime(hecho?.fecha) ?? String(hecho?.fecha ?? '').trim();
 
-        if (!lugar || !descripcion) {
+        if (!descripcion) {
           return null;
         }
 
@@ -1724,38 +1834,6 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       archivoNombre: archivo?.name,
       archivoTipo: archivo?.type,
       archivoContenido
-    };
-  }
-
-  private mapearCompromisoPersonaRequest(compromiso: any, idAtencion: number): CompromisoPersonaRequestDto | null {
-    const idTipoCompromiso = Number(compromiso?.idtipocompromiso);
-    const fechaCompromiso = this.formatearFechaLocalDateTime(compromiso?.fecha);
-
-    if (!Number.isFinite(idTipoCompromiso) || !fechaCompromiso) {
-      return null;
-    }
-
-    return {
-      idatencion: idAtencion,
-      idtipocompromiso: idTipoCompromiso,
-      fechacompromiso: fechaCompromiso
-    };
-  }
-
-  private mapearCompromisoProfesionalRequest(compromiso: any, idAtencion: number): CompromisoProfesionalRequestDto | null {
-    const idTipoCompromiso = Number(compromiso?.idtipocompromiso);
-    const idGrupoProfesional = Number(compromiso?.idgrupoprofesional);
-    const fechaCompromiso = this.formatearFechaLocalDateTime(compromiso?.fecha);
-
-    if (!Number.isFinite(idTipoCompromiso) || !Number.isFinite(idGrupoProfesional) || !fechaCompromiso) {
-      return null;
-    }
-
-    return {
-      idatencion: idAtencion,
-      idtipocompromiso: idTipoCompromiso,
-      idgrupoprofesional: idGrupoProfesional,
-      fechacompromiso: fechaCompromiso
     };
   }
 

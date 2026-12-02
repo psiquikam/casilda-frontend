@@ -2,7 +2,7 @@
   <header class="page-header">
     <div>
       <h1>Solicitud de acompañamiento</h1>
-      <p>Complete la información para procesar su requerimiento</p>
+      <p>Complete la información para procesar la solicitud de acompañamiento.</p>
     </div>
   </header>
 
@@ -15,18 +15,18 @@
 
         <div class="top-selectors-grid">
           <div class="profile-selector">
-            <h2 class="section-title">¿Desea registrar una solicitud? <span class="required-marker" aria-hidden="true">*</span></h2>
+            <h2 class="section-title">¿Qué tipo de solicitud se registrará? <span class="required-marker" aria-hidden="true">*</span></h2>
             <mat-radio-group formControlName="tipoReporte" class="profile-grid" id="acomp-tipoReporte" tabindex="-1">
               <div class="profile-card" [class.selected]="acompanamientoForm.get('tipoReporte')?.value === 'directa'">
                 <mat-radio-button value="directa">
                   <strong>Solicitud directa</strong>
-                  <p>Usted es la persona que requiere el acompañamiento.</p>
+                  <p>La persona que solicita es quien requiere el acompañamiento.</p>
                 </mat-radio-button>
               </div>
               <div class="profile-card" [class.selected]="acompanamientoForm.get('tipoReporte')?.value === 'indirecta'">
                 <mat-radio-button value="indirecta">
                   <strong>Solicitud indirecta</strong>
-                  <p>Usted reporta el caso de un tercero que requiere apoyo.</p>
+                  <p>La persona remitente reporta el caso de un tercero que requiere apoyo.</p>
                 </mat-radio-button>
               </div>
             </mat-radio-group>
@@ -659,7 +659,7 @@
                   Dado que la persona señalada hace parte de la comunidad universitaria, este caso es susceptible de ser conocido y tramitado disciplinariamente por la <strong>Unidad de Asuntos Disciplinarios (UAD)</strong>.
                 </p>
                 <p class="uad-question">
-                  ¿Desea que la UAD conozca este caso para iniciar las actuaciones institucionales correspondientes?
+                  ¿La persona solicita que la UAD conozca este caso para iniciar las actuaciones institucionales correspondientes?
                 </p>
                 <mat-radio-group formControlName="agresorRemitirUad" class="location-radios">
                   <div class="profile-card mini" [class.selected]="acompanamientoForm.get('agresorRemitirUad')?.value === 'si'">

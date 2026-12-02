@@ -60,6 +60,7 @@ export const LUGAR_OCURRENCIA: readonly OpcionCatalogoVbg[] = [
   { codigo: 'dentro', etiqueta: 'Dentro de la Universidad' },
   { codigo: 'fuera', etiqueta: 'Fuera de la Universidad' },
   { codigo: 'mixto-lugar', etiqueta: 'Mixto' },
+  { codigo: 'fuera-actividades-misionales', etiqueta: 'No ocurrió dentro de las actividades misionales o institucionales' },
   { codigo: 'no-aplica', etiqueta: 'N/A' }
 ];
 

@@ -15,10 +15,13 @@
       </mat-select>
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="field-desc">
-      <mat-label>Observaciones (opcional)</mat-label>
-      <input matInput [(ngModel)]="data.descripcion" placeholder="Detalle adicional">
-    </mat-form-field>
+    <div class="field-desc">
+      <mat-form-field appearance="outline">
+        <mat-label>Observaciones (opcional)</mat-label>
+        <input matInput [(ngModel)]="data.descripcion" maxlength="255" aria-describedby="limite-observaciones-discapacidad" placeholder="Detalle adicional">
+      </mat-form-field>
+      <small id="limite-observaciones-discapacidad">Máximo 255 caracteres: {{ data.descripcion.length }}/255{{ data.descripcion.length === 255 ? ' · Límite alcanzado' : '' }}</small>
+    </div>
 
   </div>
 </mat-dialog-content>

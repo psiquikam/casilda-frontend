@@ -426,6 +426,7 @@ export interface CasoDto {
   ambitoOcurrencia?: string | null;
   ambitoOcurrenciaOtro?: string | null;
   idActividadMisional?: number | null;
+  agresores?: import('../core/vbg/agresor-registrado').AgresorRegistrado[];
 }
 
 export interface CasoResponseDto {

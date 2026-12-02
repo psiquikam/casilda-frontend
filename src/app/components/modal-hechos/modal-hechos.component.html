@@ -21,18 +21,20 @@
     <div class="form-row-full">
       <mat-form-field appearance="outline">
         <mat-label>Lugar específico (opcional)</mat-label>
-        <input matInput [(ngModel)]="data.lugar" placeholder="Ej: Aula 204, Oficina, Virtual...">
+        <input matInput [(ngModel)]="data.lugar" maxlength="255" aria-describedby="limite-lugar-hecho" placeholder="Ej: Aula 204, Oficina, Virtual...">
         <mat-hint>Detalle del sitio dentro de este hecho. No es el campo "Lugar de ocurrencia" (dentro/fuera/mixto) de la pestaña Documentación.</mat-hint>
       </mat-form-field>
+      <small id="limite-lugar-hecho">Máximo 255 caracteres: {{ data.lugar.length }}/255{{ data.lugar.length === 255 ? ' · Límite alcanzado' : '' }}</small>
     </div>
 
     <div class="form-row-full">
       <mat-form-field appearance="outline" class="field-descripcion">
         <mat-label>Descripción de los Hechos *</mat-label>
-        <textarea matInput [(ngModel)]="data.descripcion" rows="4"
+        <textarea matInput [(ngModel)]="data.descripcion" rows="4" maxlength="255" aria-describedby="limite-descripcion-hecho"
           placeholder="Describa en detalle lo ocurrido..."></textarea>
         <mat-hint>Describa los hechos en circunstancias de tiempo, modo y lugar.</mat-hint>
       </mat-form-field>
+      <small id="limite-descripcion-hecho">Máximo 255 caracteres: {{ data.descripcion.length }}/255{{ data.descripcion.length === 255 ? ' · Límite alcanzado' : '' }}</small>
     </div>
 
   </div>
