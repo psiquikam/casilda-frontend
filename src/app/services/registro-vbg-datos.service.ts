@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { map, Observable, of, switchMap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
+  AtencionResponseDto,
   CasoDto,
   CancelarCitaRequestDto,
   CitaDto,
@@ -14,6 +16,14 @@ import {
 } from './solicitud.service';
 import { CasosSimuladosService } from './casos-simulados.service';
 import type { MaestroDto } from './listas.service';
+import type { CompromisoNarrativoDto } from '../core/vbg/compromiso-narrativo';
+
+export interface DetallePestanasAtencion {
+  logroAcuerdo: boolean;
+  apreciaciones: { idTipoApreciacion: number; descripcion: string }[];
+  rutas: { idTipoRutaActivacion: number; idRutaActivacion: number; cual: string | null }[];
+  remisiones: { idTipoRemision: number; tipo: string; cual: string | null; fecha: string }[];
+}
 
 /**
  * Datos de citas, casos y guardado del módulo Equipo de Atención
@@ -32,6 +42,23 @@ import type { MaestroDto } from './listas.service';
 export class RegistroVbgDatosService {
   private readonly solicitudService = inject(SolicitudService);
   private readonly casosSimulados = inject(CasosSimuladosService);
+  private readonly http = inject(HttpClient);
+
+  obtenerAtencionPorCita(citaId: number): Observable<AtencionResponseDto> {
+    return this.solicitudService.obtenerAtencionPorCita(citaId);
+  }
+
+  listarCompromisos(idAtencion: number): Observable<CompromisoNarrativoDto[]> {
+    if (environment.datosDemostracion) return of([]);
+    return this.http.get<CompromisoNarrativoDto[]>(`${environment.apiBaseUrl}/atenciones/${idAtencion}/compromisos`);
+  }
+
+  obtenerDetallePestanas(idAtencion: number): Observable<DetallePestanasAtencion> {
+    if (environment.datosDemostracion) {
+      return of({ logroAcuerdo: false, apreciaciones: [], rutas: [], remisiones: [] });
+    }
+    return this.http.get<DetallePestanasAtencion>(`${environment.apiBaseUrl}/atenciones/${idAtencion}/detalle-pestanas`);
+  }
 
   usandoDatosDemostracion(): boolean {
     return environment.datosDemostracion;

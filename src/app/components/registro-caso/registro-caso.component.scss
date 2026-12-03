@@ -3,6 +3,18 @@ $border-soft: var(--color-border);
 $text-dark: var(--color-text-primary);
 $text-muted: var(--color-text-muted);
 
+.tiempo-ocurrido {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(140px, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .tiempo-ocurrido {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .tab-label-error {
   color: var(--color-danger-text) !important;
   font-weight: 700;

@@ -27,15 +27,8 @@
   </mat-form-field>
 
   <mat-form-field appearance="outline" class="flex-field">
-    <mat-label>Seleccione el compromiso</mat-label>
-    <mat-select [(ngModel)]="data.idtipocompromiso" (ngModelChange)="seleccionarCompromiso($event)"
-      [disabled]="cargandoCompromisos">
-      @for (opcion of tiposCompromiso; track opcion) {
-        <mat-option [value]="opcion.id">
-          {{opcion.nombre}}
-        </mat-option>
-      }
-    </mat-select>
+    <mat-label>Compromiso adquirido</mat-label>
+    <textarea matInput [(ngModel)]="data.compromisos" rows="4"></textarea>
   </mat-form-field>
 
 </div>
@@ -45,7 +38,7 @@
   <button mat-button (click)="onNoClick()">Cancelar</button>
 
   <button mat-flat-button class="btn-confirm" (click)="guardar()"
-                [disabled]="data.idtipocompromiso === null || data.idgrupoprofesional === null || !data.fecha">
+                [disabled]="!data.compromisos.trim() || data.idgrupoprofesional === null || !data.fecha">
     <mat-icon aria-hidden="true">check</mat-icon>
     Agregar compromiso
   </button>

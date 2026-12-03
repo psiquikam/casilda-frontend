@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { RegistroAtencionComponent } from './registro-atencion.component';
 import { TablaCasosComponent } from '../tabla-casos/tabla-casos.component';
@@ -66,6 +66,52 @@ describe('RegistroAtencionComponent', () => {
     }), 1, 2);
     expect(component.atencionId).toBe(5);
   }));
+
+  it('recupera la atención existente por cita sin guardar de nuevo', () => {
+    spyOn(component['registroVbgDatos'], 'usandoDatosDemostracion').and.returnValue(false);
+    spyOn(component['registroVbgDatos'], 'obtenerAtencionPorCita').and.returnValue(of({
+      id: 5, casoId: 1, tipoServicio: 'Dupla Psicojurídica', lugarEntrevistaId: 3
+    }));
+    spyOn(component['registroVbgDatos'], 'obtenerDetallePestanas').and.returnValue(of({
+      logroAcuerdo: true,
+      apreciaciones: [{ idTipoApreciacion: 1, descripcion: 'Jurídica guardada' }],
+      rutas: [], remisiones: []
+    }));
+    spyOn(component['registroVbgDatos'], 'listarCompromisos').and.returnValue(of([]));
+    component.iniciarAtencion({ casoId: 1, citaAtencionId: 2 });
+    expect(component.atencionId).toBe(5);
+    expect(component.atencionForm.get('tipoServicio')?.value).toBe('Dupla Psicojurídica');
+    expect(component.atencionForm.get('lugarEntrevista')?.value).toBe(3);
+    expect(component.apreciacionesJuridicas[0].descripcion).toBe('Jurídica guardada');
+    expect(component.estadoCargaAtencion).toBe('listo');
+  });
+
+  it('permite crear una atención si no existe y bloquea el guardado ante otros errores', () => {
+    spyOn(component['registroVbgDatos'], 'usandoDatosDemostracion').and.returnValue(false);
+    const consulta = spyOn(component['registroVbgDatos'], 'obtenerAtencionPorCita');
+    consulta.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    component.iniciarAtencion({ casoId: 1, citaAtencionId: 2 });
+    expect(component.estadoCargaAtencion).toBe('listo');
+    expect(component.atencionId).toBeNull();
+
+    consulta.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    component.cargarAtencionExistente();
+    expect(component.estadoCargaAtencion).toBe('error');
+    const guardar = spyOn(component['registroVbgDatos'], 'registrarPestanaAtencion');
+    component.guardarAtencion(1);
+    expect(guardar).not.toHaveBeenCalled();
+  });
+
+  it('habilita apreciaciones según servicio sin depender del usuario', () => {
+    component.atencionForm.patchValue({ tipoServicio: 'Jurídico' });
+    expect(component.tiposApreciacion).toEqual({ juridica: true, psicologica: false });
+    component.atencionForm.patchValue({ tipoServicio: 'Psicología' });
+    expect(component.tiposApreciacion).toEqual({ juridica: false, psicologica: true });
+    component.atencionForm.patchValue({ tipoServicio: 'Dupla Psicojurídica' });
+    expect(component.tiposApreciacion).toEqual({ juridica: true, psicologica: true });
+    component.atencionForm.patchValue({ tipoServicio: '' });
+    expect(component.tiposApreciacion).toEqual({ juridica: false, psicologica: false });
+  });
 
   it('distingue la primera atención del seguimiento por el código, no por el ID interno', () => {
     expect(component.esCasoConCodigo({ codigo: ' CAS-12 ' })).toBeTrue();

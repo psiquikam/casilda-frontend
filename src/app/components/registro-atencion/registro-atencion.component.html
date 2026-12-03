@@ -56,6 +56,19 @@
       <h1>{{ casoSeleccionado?.tieneCodigoCaso ? 'Registro de seguimiento' : 'Registro de primera atención' }}</h1>
     </header>
     <div class="form-container">
+      @if (estadoCargaAtencion === 'cargando') {
+        <p role="status">Consultando la atención de la cita...</p>
+      }
+      @if (estadoCargaAtencion === 'error') {
+        <p role="alert">No se pudo recuperar la atención. El guardado está bloqueado.</p>
+        <button mat-button type="button" (click)="cargarAtencionExistente()">Reintentar carga de la atención</button>
+      }
+      @if (atencionId && estadoDetalle === 'error') {
+        <button mat-button type="button" (click)="cargarDetalleAtencion(atencionId)">Reintentar carga de apreciaciones y acuerdos</button>
+      }
+      @if (atencionId && estadoCompromisos === 'error') {
+        <button mat-button type="button" (click)="cargarCompromisos(atencionId)">Reintentar carga de compromisos</button>
+      }
       <mat-card class="form-card">
         <mat-card-content>
           <!-- Los campos describen a terceras personas (no a quien usa el sistema): sin autocompletado,
@@ -194,6 +207,9 @@
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <mat-label>Servicio</mat-label>
                       <mat-select formControlName="tipoServicio">
+                        @if (atencionForm.get('tipoServicio')?.value && !tiposServicio.includes(atencionForm.get('tipoServicio')?.value)) {
+                          <mat-option [value]="atencionForm.get('tipoServicio')?.value" disabled>{{atencionForm.get('tipoServicio')?.value}} (histórico)</mat-option>
+                        }
                         @for (s of tiposServicio; track s) { <mat-option [value]="s">{{s}}</mat-option>
                       }
                     </mat-select>
@@ -209,14 +225,14 @@
                   <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>Forma de ocurrencia</mat-label>
                     <mat-select formControlName="queForma">
-                      @for (c of queForma; track c) { <mat-option [value]="c">{{c}}</mat-option>
+                      @for (c of queForma; track c) { <mat-option [value]="c">{{c === 'N/A' ? 'No Aplica' : c}}</mat-option>
                       }
                     </mat-select>
                   </mat-form-field>
                   <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>Ámbito de ocurrencia</mat-label>
                     <mat-select formControlName="ambitoOcurrencia">
-                      @for (c of ambitoOcurrencia; track c) { <mat-option [value]="c">{{c}}</mat-option>
+                      @for (c of ambitoOcurrencia; track c) { <mat-option [value]="c">{{c === 'N/A' ? 'No Aplica' : c}}</mat-option>
                       }
                     </mat-select>
                   </mat-form-field>
@@ -233,23 +249,29 @@
                   <span>Presunto agresor</span>
                 </ng-template>
                 <app-seccion-presunto-agresor
+                  [deshabilitado]="!agresoresCargados || guardandoCompromisos"
                   [catalogoVinculosUdea]="catalogoVinculosUdea"
                   [catalogoVinculosAgresorVictima]="catalogoVinculosAgresorVictima"
                   [(agresoresRegistrados)]="agresoresRegistrados">
                 </app-seccion-presunto-agresor>
+                @if (!agresoresCargados) {
+                  <button mat-button type="button" (click)="cargarAgresores()">Reintentar carga de presuntos agresores</button>
+                }
               </mat-tab>
-              <mat-tab>
+              <mat-tab [disabled]="!detalleAtencionCargado || (!tiposApreciacion.juridica && !tiposApreciacion.psicologica && !apreciacionesJuridicas.length && !apreciacionesPsicologicas.length)">
                 <ng-template matTabLabel>
                   <span>Apreciaciones psicojurídicas</span>
                 </ng-template>
                 <app-seccion-apreciaciones
+                  [permiteJuridica]="tiposApreciacion.juridica"
+                  [permitePsicologica]="tiposApreciacion.psicologica"
                   [(apreciacionesJuridicas)]="apreciacionesJuridicas"
                   [(apreciacionesPsicologicas)]="apreciacionesPsicologicas">
                 </app-seccion-apreciaciones>
               </mat-tab>
-              <mat-tab>
+              <mat-tab [disabled]="!detalleAtencionCargado">
                 <ng-template matTabLabel>
-                  <span>Acuerdos y compromisos</span>
+                  <span>Acuerdos</span>
                 </ng-template>
                 <div class="tab-padding">
                   <div class="pregunta-acuerdo-header">
@@ -360,22 +382,24 @@
                       <p>Indique que hubo un acuerdo para registrar activaciones de ruta o remisiones.</p>
                     </div>
                   }
+                  <app-consentimiento-acuerdos [atencionId]="atencionId"
+                    [(archivo)]="consentimientoAcuerdos"></app-consentimiento-acuerdos>
                 </div>
               </mat-tab>
               <!-- VBG-07-12: «Otros casos y medidas de protección» se retira de la UI.
                    No se borran `medidasRegistradas`, `abrirModalMedida`, `eliminarMedida`
                    ni el payload de guardado — solo la pestaña. -->
 
-              <mat-tab>
+              <mat-tab [disabled]="!atencionId || estadoCompromisos !== 'listo'">
                 <ng-template matTabLabel>
-                  <span>Otros compromisos</span>
+                  <span>Compromisos</span>
                 </ng-template>
                 <div class="tab-padding">
                   <div class="discapacidad-container">
                     <div class="section-header-inline">
                       <div class="section-title">
                         <mat-icon aria-hidden="true" color="primary">assignment</mat-icon>
-                        <span>Compromisos de la persona atendida</span>
+                        <span>Compromisos adquiridos por la persona atendida</span>
                       </div>
                       <button mat-icon-button aria-label="Agregar compromiso de la persona" class="btn-add-inline"
                         (click)="abrirModalCompromisosPersona()" matTooltip="Agregar Compromiso">
@@ -392,19 +416,9 @@
                         <th mat-header-cell scope="col" *matHeaderCellDef> Compromiso </th>
                         <td mat-cell *matCellDef="let element"> {{element.compromisos}} </td>
                       </ng-container>
-                      <ng-container matColumnDef="acciones">
-                        <th mat-header-cell scope="col" *matHeaderCellDef style="text-align: center;">
-                        Acciones </th>
-                        <td mat-cell *matCellDef="let i = index" style="text-align: center;">
-                          <button mat-icon-button [attr.aria-label]="'Eliminar el compromiso de la persona de la fila ' + (i + 1)" color="warn"
-                            (click)="eliminarCompromisosPersona(i)" matTooltip="Eliminar">
-                            <mat-icon aria-hidden="true">delete</mat-icon>
-                          </button>
-                        </td>
-                      </ng-container>
-                      <tr mat-header-row *matHeaderRowDef="['fecha', 'compromisos', 'acciones']"></tr>
+                      <tr mat-header-row *matHeaderRowDef="['fecha', 'compromisos']"></tr>
                       <tr mat-row
-                        *matRowDef="let row; columns: ['fecha', 'compromisos', 'acciones'];">
+                        *matRowDef="let row; columns: ['fecha', 'compromisos'];">
                       </tr>
                     </table>
                     @if (compromisosPersona.length === 0) {
@@ -418,7 +432,7 @@
                     <div class="section-header-inline">
                       <div class="section-title">
                         <mat-icon aria-hidden="true" color="primary">assignment</mat-icon>
-                        <span>Compromisos del profesional o dupla</span>
+                        <span>Compromisos adquiridos por el profesional o dupla</span>
                       </div>
                       <button mat-icon-button aria-label="Agregar compromiso del profesional" class="btn-add-inline"
                         (click)="abrirModalCompromisosProfesional()"
@@ -440,20 +454,10 @@
                         <th mat-header-cell scope="col" *matHeaderCellDef> Compromiso </th>
                         <td mat-cell *matCellDef="let element"> {{element.compromisos}} </td>
                       </ng-container>
-                      <ng-container matColumnDef="acciones">
-                        <th mat-header-cell scope="col" *matHeaderCellDef style="text-align: center;">
-                        Acciones </th>
-                        <td mat-cell *matCellDef="let i = index" style="text-align: center;">
-                          <button mat-icon-button [attr.aria-label]="'Eliminar el compromiso del profesional de la fila ' + (i + 1)" color="warn"
-                            (click)="eliminarCompromisosProfesional(i)" matTooltip="Eliminar">
-                            <mat-icon aria-hidden="true">delete</mat-icon>
-                          </button>
-                        </td>
-                      </ng-container>
                       <tr mat-header-row
-                      *matHeaderRowDef="['fecha', 'profesional', 'compromisos', 'acciones']"></tr>
+                      *matHeaderRowDef="['fecha', 'profesional', 'compromisos']"></tr>
                       <tr mat-row
-                        *matRowDef="let row; columns: ['fecha', 'profesional', 'compromisos', 'acciones'];">
+                        *matRowDef="let row; columns: ['fecha', 'profesional', 'compromisos'];">
                       </tr>
                     </table>
                     @if (compromisosProfesional.length === 0) {

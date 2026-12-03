@@ -9,19 +9,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { MaestroDto } from '../../services/listas.service';
 import { ModalPresuntoAgresorComponent } from '../modal-presunto-agresor/modal-presunto-agresor.component';
-
-export interface AgresorRegistrado {
-  primerNombre?: string;
-  segundoNombre?: string;
-  primerApellido?: string;
-  segundoApellido?: string;
-  idVinculoUniversidad?: number | null;
-  vinculoUniversidad?: string;
-  cualVinculoUniversidad?: string;
-  idVinculoVictima?: number | null;
-  vinculoVictima?: string;
-  cualVinculoVictima?: string;
-}
+import { AgresorRegistrado } from '../../core/vbg/agresor-registrado';
+export type { AgresorRegistrado } from '../../core/vbg/agresor-registrado';
 
 /**
  * VBG-05: «Datos del presunto agresor» (secciones repetidas en
@@ -51,6 +40,7 @@ export class SeccionPresuntoAgresorComponent {
   @Input() catalogoVinculosUdea: MaestroDto[] = [];
   @Input() catalogoVinculosAgresorVictima: MaestroDto[] = [];
   @Input() agresoresRegistrados: AgresorRegistrado[] = [];
+  @Input() deshabilitado = false;
   @Output() agresoresRegistradosChange = new EventEmitter<AgresorRegistrado[]>();
 
   readonly columnas = ['nombre', 'vinculoUniversidad', 'vinculoVictima', 'opcion'];

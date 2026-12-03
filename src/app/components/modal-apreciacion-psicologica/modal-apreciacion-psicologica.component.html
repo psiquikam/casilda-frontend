@@ -4,11 +4,12 @@
 </h2>
 
 <mat-dialog-content class="modal-content">
-  <mat-form-field appearance="outline" class="field-desc">
+  <mat-form-field appearance="outline" class="field-desc" floatLabel="always">
     <mat-label>Apreciación psicológica</mat-label>
-    <textarea matInput [(ngModel)]="data.descripcion" rows="4"
+    <textarea matInput [(ngModel)]="data.descripcion" rows="6" maxlength="255" aria-describedby="limite-apreciacion-psicologica"
       placeholder="Detalle la apreciación psicopedagógica o clínica"></textarea>
   </mat-form-field>
+  <small id="limite-apreciacion-psicologica">Máximo 255 caracteres: {{ data.descripcion.length }}/255{{ data.descripcion.length === 255 ? ' · Límite alcanzado' : '' }}</small>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end" class="modal-actions">

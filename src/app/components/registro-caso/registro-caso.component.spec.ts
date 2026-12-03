@@ -44,6 +44,34 @@ describe('RegistroCasoComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('incluye hechos con lugar específico vacío en la documentación', async () => {
+    component.hechosRegistrados = [{ fecha: new Date(2026, 10, 1), lugar: '', descripcion: 'Descripción de prueba' }];
+    const request = await component['construirRegistroAtencionRequest'](2);
+    expect(request.hechos).toEqual([jasmine.objectContaining({ lugar: '', descripcion: 'Descripción de prueba' })]);
+  });
+
+  it('envía narrativas distintas y conserva los compromisos históricos sin reenviarlos', async () => {
+    component.atencionId = 12;
+    component.compromisosPersona = [
+      { id: null, compromisos: 'Histórico', fecha: new Date(2026, 11, 3) },
+      { id: 'a', compromisos: 'Primer compromiso', fecha: new Date(2026, 11, 3) },
+      { id: 'b', compromisos: 'Segundo compromiso', fecha: new Date(2026, 11, 4) }
+    ];
+    const request = await component['construirRegistroAtencionRequest'](8);
+    expect(request.narrativos.length).toBe(2);
+    expect(request.narrativos.map((c: { descripcion: string }) => c.descripcion))
+      .toEqual(['Primer compromiso', 'Segundo compromiso']);
+  });
+
+  it('envía el consentimiento de acuerdos solo en la pestaña Acuerdos', async () => {
+    component.consentimientoAcuerdos = new File(['pdf'], 'acuerdos.pdf', { type: 'application/pdf' });
+    spyOn(component['solicitudService'], 'convertirArchivoABase64').and.resolveTo('cGRm');
+    const acuerdos = await component['construirRegistroAtencionRequest'](7);
+    const compromisos = await component['construirRegistroAtencionRequest'](8);
+    expect(acuerdos.archivoConsentimientoContenido).toBe('cGRm');
+    expect(compromisos.archivoConsentimientoContenido).toBeUndefined();
+  });
+
   it('no envía una lista vacía de discapacidades ni conserva la de otra persona', async () => {
     component.discapacidadesRegistradas = [{ idSubTipoDiscapacidad: 1 }];
     component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.PROGRAMADA });
@@ -91,15 +119,16 @@ describe('RegistroCasoComponent', () => {
       fixture.detectChanges();
       const etiquetas = Array.from(fixture.nativeElement.querySelectorAll('.mat-mdc-tab .mdc-tab__text-label'))
         .map((element) => (element as HTMLElement).textContent?.trim().replace(/\s+/g, ' '));
-      expect(etiquetas.slice(0, 6)).toEqual([
+      expect(etiquetas.slice(0, conVbg ? 7 : 6)).toEqual([
         'Datos de la persona', 'Datos complementarios', 'Registro de atención',
-        'Documentación del caso', 'Presunto agresor (opcional)', 'Apreciaciones psicojurídicas'
+        'Documentación del caso', ...(conVbg ? ['VBG'] : []),
+        'Presunto agresor (opcional)', 'Apreciaciones psicojurídicas'
       ]);
       expect(indices.map((_, i) => component.getLogicalTabIndex(i))).toEqual(indices);
       expect(etiquetas.includes('VBG')).toBe(conVbg);
     };
     comprobar(false, [0, 1, 5, 2, 4, 6, 7, 8, 9, 10]);
-    comprobar(true, [0, 1, 5, 2, 4, 6, 3, 7, 8, 9, 10]);
+    comprobar(true, [0, 1, 5, 2, 3, 4, 6, 7, 8, 9, 10]);
   });
 
   it('guarda las pestañas reordenadas en sus destinos originales', fakeAsync(() => {
@@ -112,8 +141,8 @@ describe('RegistroCasoComponent', () => {
     const guardar = spyOn(component['registroVbgDatos'], 'registrarPestana').and.returnValue(of({}));
     spyOn(component['dialog'], 'open');
 
-    [5, 2, 4, 6, 3, 7, 8, 10].forEach((indiceLogico) => {
-      component.guardarAtencion([0, 1, 5, 2, 4, 6, 3, 7, 8, 9, 10].indexOf(indiceLogico));
+    [0, 1, 5, 2, 4, 6, 3, 7, 8, 10].forEach((indiceLogico) => {
+      component.guardarAtencion([0, 1, 5, 2, 3, 4, 6, 7, 8, 9, 10].indexOf(indiceLogico));
       flushMicrotasks();
       expect(guardar.calls.mostRecent().args[0]).toBe(indiceLogico);
     });

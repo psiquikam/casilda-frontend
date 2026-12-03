@@ -29,6 +29,7 @@ import { ModalTelefonoComponent } from '../modal-telefono/modal-telefono.compone
 import { ResumenErroresComponent } from '../../core/a11y/resumen-errores.component';
 import { DescripcionCampos, ErrorFormulario, recolectarErrores } from '../../core/a11y/errores-formulario';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
+import { ordenarOpciones } from '../../core/catalogos/ordenar-opciones';
 import {
   documentoEsAlfanumerico,
   fechaNacimientoPasadaValidator,
@@ -104,12 +105,12 @@ export class FormularioAcompanamientoComponent implements OnInit {
       .pipe(takeUntilDestroyed())
       .subscribe(data => {
         this.tiposSolicitud = data.tiposSolicitud;
-        this.campusLista = data.campus;
-        this.unidadesAdministrativas = data.unidadesAdministrativas;
-        this.unidadesAcademicas = data.unidadesAcademicas;
-        this.tiposDocumento = data.tiposDocumento;
-        this.identidadesGenero = data.identidadesGenero;
-        this.cargos = data.cargos;
+        this.campusLista = ordenarOpciones(data.campus, x => x.nombre);
+        this.unidadesAdministrativas = ordenarOpciones(data.unidadesAdministrativas, x => x.nombre);
+        this.unidadesAcademicas = ordenarOpciones(data.unidadesAcademicas, x => x.nombre);
+        this.tiposDocumento = ordenarOpciones(data.tiposDocumento, x => x.nombre);
+        this.identidadesGenero = ordenarOpciones(data.identidadesGenero, x => x.nombre);
+        this.cargos = ordenarOpciones(data.cargos, x => x.nombre);
         if (this.acompanamientoForm) {
           this.actualizarValidadoresDocumento('tipoDocumento', 'numeroDocumento', true);
           this.actualizarValidadoresDocumento('remitenteTipoDocumento', 'remitenteNumeroDocumento', false);
@@ -119,14 +120,14 @@ export class FormularioAcompanamientoComponent implements OnInit {
     this.listasService.obtenerMaestro('vinculos-udea')
       .pipe(takeUntilDestroyed())
       .subscribe({
-        next: (vinculos) => { this.vinculosUniversidad = vinculos; },
+        next: (vinculos) => { this.vinculosUniversidad = ordenarOpciones(vinculos, x => x.nombre); },
         error: () => { this.vinculosUniversidad = []; }
       });
 
     this.listasService.obtenerMaestro('vinculos-agresor-victima')
       .pipe(takeUntilDestroyed())
       .subscribe({
-        next: (vinculos) => { this.vinculosAgresorVictima = vinculos; },
+        next: (vinculos) => { this.vinculosAgresorVictima = ordenarOpciones(vinculos, x => x.nombre); },
         error: () => { this.vinculosAgresorVictima = []; }
       });
   }
