@@ -53,6 +53,7 @@ import { DialogoService } from '../../core/a11y/dialogo.service';
 import { formatFechaHoraCita } from '../../custom-date-adapter';
 import { ConsentimientoAcuerdosComponent } from '../consentimiento-acuerdos/consentimiento-acuerdos.component';
 import { CompromisoRegistrado, combinarCompromisos, prepararCompromisos } from '../../core/vbg/compromiso-narrativo';
+import { servicioDisponibleEnEquipoAtencion, tiposApreciacionPorServicio } from '../../core/vbg/servicios-atencion';
 
 @Component({
     selector: 'app-registro-caso',
@@ -92,6 +93,9 @@ import { CompromisoRegistrado, combinarCompromisos, prepararCompromisos } from '
     ]
 })
 export class RegistroCasoComponent implements OnInit {
+  get tiposApreciacion() {
+    return tiposApreciacionPorServicio(this.casoForm?.get('tipoServicio')?.value);
+  }
   readonly formatFechaHoraCita = formatFechaHoraCita;
   private readonly notificacion = inject(NotificacionService);
   private readonly dialogoServicio = inject(DialogoService);
@@ -514,7 +518,7 @@ export class RegistroCasoComponent implements OnInit {
         this.listaDepartamentosFiltrados = this.listaDepartamentos;
         this.listaRegimenSalud = this.mapNombres(data.regimenes);
         this.listaEPSRegimen = this.mapNombres(data.eps);
-        this.tiposServicio = this.mapNombres(data.tiposServicio);
+        this.tiposServicio = this.mapNombres(data.tiposServicio.filter(s => servicioDisponibleEnEquipoAtencion(s.nombre)));
         this.tiposDoc = this.mapNombres(data.tiposIdentificacion);
         this.campusM = this.mapNombres(data.campus);
         this.unidadesAcademicasM = this.mapNombres(data.unidadesAcademicas);
@@ -884,7 +888,8 @@ export class RegistroCasoComponent implements OnInit {
             ciudadResidencia: solicitud.idCiudadResidencia ?? '',
             direccionResidencia: solicitud.direccionResidencia || ''
           });
-          if (!this.casoForm.get('tipoServicio')?.dirty && solicitud.tipoServicio) {
+          if (!this.casoForm.get('tipoServicio')?.dirty && solicitud.tipoServicio
+              && servicioDisponibleEnEquipoAtencion(solicitud.tipoServicio)) {
             this.casoForm.patchValue({ tipoServicio: solicitud.tipoServicio });
           }
 

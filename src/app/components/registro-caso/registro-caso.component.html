@@ -427,6 +427,9 @@
                           <mat-form-field appearance="outline" subscriptSizing="dynamic">
                             <mat-label>Servicio</mat-label>
                             <mat-select formControlName="tipoServicio">
+                              @if (casoForm.get('tipoServicio')?.value && !tiposServicio.includes(casoForm.get('tipoServicio')?.value)) {
+                                <mat-option [value]="casoForm.get('tipoServicio')?.value" disabled>{{casoForm.get('tipoServicio')?.value}} (histórico)</mat-option>
+                              }
                               @for (s of tiposServicio; track s) { <mat-option [value]="s">{{s}}</mat-option>
                             }
                           </mat-select>
@@ -757,11 +760,13 @@
                             <button mat-button type="button" (click)="cargarAgresores()">Reintentar carga de presuntos agresores</button>
                           }
                         </mat-tab>
-                    <mat-tab>
+                    <mat-tab [disabled]="!tiposApreciacion.juridica && !tiposApreciacion.psicologica && !apreciacionesJuridicas.length && !apreciacionesPsicologicas.length">
                       <ng-template matTabLabel>
                         <span>Apreciaciones psicojurídicas</span>
                       </ng-template>
                       <app-seccion-apreciaciones
+                        [permiteJuridica]="tiposApreciacion.juridica"
+                        [permitePsicologica]="tiposApreciacion.psicologica"
                         [(apreciacionesJuridicas)]="apreciacionesJuridicas"
                         [(apreciacionesPsicologicas)]="apreciacionesPsicologicas">
                       </app-seccion-apreciaciones>

@@ -2,7 +2,7 @@ import { Component, OnInit, ViewChild, AfterViewInit, inject } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { animate, state, style, transition, trigger } from '@angular/animations';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -58,6 +58,7 @@ import { NotificacionService } from '../../core/a11y/notificacion.service';
 import { DialogoService } from '../../core/a11y/dialogo.service';
 import { ConsentimientoAcuerdosComponent } from '../consentimiento-acuerdos/consentimiento-acuerdos.component';
 import { CompromisoRegistrado, combinarCompromisos, prepararCompromisos } from '../../core/vbg/compromiso-narrativo';
+import { servicioDisponibleEnEquipoAtencion, tiposApreciacionPorServicio } from '../../core/vbg/servicios-atencion';
 
 @Component({
     selector: 'app-registro-atencion',
@@ -111,6 +112,9 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
   atencionId: number | null = null;
   casoId: number | null = null;
   citaAtencionId: number | null = null;
+  estadoCargaAtencion: 'pendiente' | 'cargando' | 'listo' | 'error' = 'listo';
+  estadoCompromisos: 'pendiente' | 'cargando' | 'listo' | 'error' = 'pendiente';
+  estadoDetalle: 'pendiente' | 'cargando' | 'listo' | 'error' = 'pendiente';
   private citaSeguimientoPendiente: { citaId: number; casoId: number } | null = null;
   activeTabIndex = 0;
   private readonly maestrosUrl = `${environment.apiBaseUrl}/maestros`;
@@ -577,7 +581,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         this.listaDepartamentosFiltrados = data.departamentos;
         this.listaRegimenSalud = this.mapNombres(data.regimenes);
         this.listaEPSRegimen = this.mapNombres(data.eps);
-        this.tiposServicio = this.mapNombres(data.tiposServicio);
+        this.tiposServicio = this.mapNombres(data.tiposServicio.filter(s => servicioDisponibleEnEquipoAtencion(s.nombre)));
         this.tiposDoc = this.mapNombres(data.tiposIdentificacion);
         this.campusM = this.mapNombres(data.campus);
         this.unidadesAcademicasM = this.mapNombres(data.unidadesAcademicas);
@@ -966,7 +970,9 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     this.compromisosPersona = [];
     this.compromisosProfesional = [];
     this.compromisosCargadosPara = null;
+    this.estadoCompromisos = 'pendiente';
     this.detalleAtencionCargado = false;
+    this.estadoDetalle = 'pendiente';
     this.apreciacionesJuridicas = [];
     this.apreciacionesPsicologicas = [];
     this.hechosRegistrados = [];
@@ -983,6 +989,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     this.agresoresRegistrados = [];
     this.agresoresCargados = false;
     this.atencionId = null;
+    this.estadoCargaAtencion = 'listo';
     this.casoId = caso.casoId || null;
     this.citaAtencionId = caso.citaAtencionId ?? caso.citaId ?? null;
     const nombreUsuario = this.authService.currentUser?.nombre || '';
@@ -1041,7 +1048,8 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       this.registroVbgDatos.obtenerPorId(caso.solicitudId).subscribe({
         next: (solicitud) => {
           if (this.casoSeleccionado !== caso || !this.modoAtencion) return;
-          if (!this.atencionForm.get('tipoServicio')?.dirty && solicitud.tipoServicio) {
+          if (!this.atencionId && !this.atencionForm.get('tipoServicio')?.dirty && solicitud.tipoServicio
+              && servicioDisponibleEnEquipoAtencion(solicitud.tipoServicio)) {
             this.atencionForm.patchValue({ tipoServicio: solicitud.tipoServicio });
           }
           this.correoRegistrados = (solicitud.correos ?? []).map(c => ({
@@ -1060,6 +1068,50 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         }
       });
     }
+    if (caso.citaAtencionId && !this.registroVbgDatos.usandoDatosDemostracion()) {
+      this.cargarAtencionExistente();
+    }
+  }
+
+  get tiposApreciacion() {
+    return tiposApreciacionPorServicio(this.atencionForm?.get('tipoServicio')?.value);
+  }
+
+  cargarAtencionExistente(): void {
+    const caso = this.casoSeleccionado;
+    const citaId = this.citaAtencionId;
+    if (!citaId || !this.casoId) return;
+    this.estadoCargaAtencion = 'cargando';
+    this.registroVbgDatos.obtenerAtencionPorCita(citaId).subscribe({
+      next: (atencion) => {
+        if (this.casoSeleccionado !== caso || !this.modoAtencion) return;
+        if (atencion.casoId !== this.casoId || !atencion.id
+            || atencion.tipoServicio === undefined || atencion.lugarEntrevistaId === undefined) {
+          this.estadoCargaAtencion = 'error';
+          this.notificacion.error('La atención recuperada no corresponde al caso seleccionado.');
+          return;
+        }
+        this.atencionId = atencion.id;
+        if (!this.atencionForm.get('tipoServicio')?.dirty) {
+          this.atencionForm.patchValue({ tipoServicio: atencion.tipoServicio ?? '' }, { emitEvent: false });
+        }
+        if (!this.atencionForm.get('lugarEntrevista')?.dirty) {
+          this.atencionForm.patchValue({ lugarEntrevista: atencion.lugarEntrevistaId }, { emitEvent: false });
+        }
+        this.estadoCargaAtencion = 'listo';
+        this.cargarDetalleAtencion(atencion.id);
+        this.cargarCompromisos(atencion.id);
+      },
+      error: (error: unknown) => {
+        if (this.casoSeleccionado !== caso || !this.modoAtencion) return;
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          this.estadoCargaAtencion = 'listo';
+        } else {
+          this.estadoCargaAtencion = 'error';
+          this.notificacion.error('No fue posible consultar la atención de la cita. Reintente antes de guardar.', error);
+        }
+      }
+    });
   }
 
   cargarAgresores(): void {
@@ -1490,12 +1542,20 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       this.notificacion.error('No se pudo identificar el caso para registrar la atención.');
       return;
     }
+    if (this.estadoCargaAtencion !== 'listo') {
+      this.notificacion.error('Espere o reintente la recuperación de la atención antes de guardar.');
+      return;
+    }
     if (targetTabIndex === 2 && !this.agresoresCargados) {
       this.notificacion.error('No se puede guardar hasta recuperar los presuntos agresores del caso.');
       return;
     }
     if ((targetTabIndex === 3 || targetTabIndex === 4) && !this.detalleAtencionCargado) {
       this.notificacion.error('No se puede guardar hasta recuperar los datos de la atención.');
+      return;
+    }
+    if (targetTabIndex === 5 && this.estadoCompromisos !== 'listo') {
+      this.notificacion.error('Recupere los compromisos de la atención antes de guardar.');
       return;
     }
     if (targetTabIndex === 1 && !this.resolverIdMaestro(this.atencionForm.get('tipoServicio')?.value, this.catalogoTiposServicio)) {
@@ -1568,12 +1628,15 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       });
   }
 
-  private cargarDetalleAtencion(idAtencion: number): void {
+  cargarDetalleAtencion(idAtencion: number): void {
+    if (this.estadoDetalle === 'cargando') return;
+    this.estadoDetalle = 'cargando';
     this.registroVbgDatos.obtenerDetallePestanas(idAtencion).subscribe({
       next: (detalle) => {
         if (this.atencionId !== idAtencion) return;
         if (detalle.apreciaciones.some(a => a.idTipoApreciacion !== 1 && a.idTipoApreciacion !== 2)
             || detalle.rutas.some(r => r.idTipoRutaActivacion !== 1 && r.idTipoRutaActivacion !== 2)) {
+          this.estadoDetalle = 'error';
           this.notificacion.error('La atención contiene tipos de apreciación o rutas que no se pueden editar en este formulario.');
           return;
         }
@@ -1588,26 +1651,31 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
           rutaExternaOtraCual: detalle.rutas.find(r => r.idTipoRutaActivacion === 2 && r.cual)?.cual ?? ''
         }, { emitEvent: false });
         this.detalleAtencionCargado = true;
+        this.estadoDetalle = 'listo';
       },
       error: (error) => {
         if (this.atencionId !== idAtencion) return;
-        this.notificacion.error('No fue posible recuperar los datos de la atención. Guarde nuevamente Registro de atención para reintentar.', error);
+        this.estadoDetalle = 'error';
+        this.notificacion.error('No fue posible recuperar los datos de la atención. Reintente la carga antes de editarlos.', error);
       }
     });
   }
 
-  private cargarCompromisos(idAtencion: number): void {
+  cargarCompromisos(idAtencion: number): void {
     if (this.compromisosCargadosPara === idAtencion) return;
     this.compromisosCargadosPara = idAtencion;
+    this.estadoCompromisos = 'cargando';
     this.registroVbgDatos.listarCompromisos(idAtencion).subscribe({
       next: (datos) => {
         if (this.atencionId !== idAtencion) return;
         this.compromisosPersona = combinarCompromisos(datos, this.compromisosPersona, 'PERSONA');
         this.compromisosProfesional = combinarCompromisos(datos, this.compromisosProfesional, 'PROFESIONAL');
+        this.estadoCompromisos = 'listo';
       },
       error: (error) => {
         if (this.atencionId !== idAtencion) return;
         this.compromisosCargadosPara = null;
+        this.estadoCompromisos = 'error';
         this.notificacion.error('No fue posible cargar los compromisos guardados.', error);
       }
     });

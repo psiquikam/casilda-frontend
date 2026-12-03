@@ -436,19 +436,10 @@ export interface CasoResponseDto {
 
 export interface AtencionResponseDto {
   id: number;
-  casoId?: number;
-  codigo?: string;
-  fecha: string;
-  citaId: number;
-  tipoServicioId: number;
-  tipoServicio: string;
-  lugarEntrevistaId: number;
-  lugarEntrevista: string;
-  regimenId: number;
-  regimen: string;
-  epsId: number;
-  eps: string;
-  logroAcuerdo: boolean;
+  casoId: number;
+  codigoCaso?: string | null;
+  tipoServicio: string | null;
+  lugarEntrevistaId: number | null;
 }
 
 

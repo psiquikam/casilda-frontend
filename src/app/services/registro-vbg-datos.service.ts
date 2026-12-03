@@ -4,6 +4,7 @@ import { map, Observable, of, switchMap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
+  AtencionResponseDto,
   CasoDto,
   CancelarCitaRequestDto,
   CitaDto,
@@ -42,6 +43,10 @@ export class RegistroVbgDatosService {
   private readonly solicitudService = inject(SolicitudService);
   private readonly casosSimulados = inject(CasosSimuladosService);
   private readonly http = inject(HttpClient);
+
+  obtenerAtencionPorCita(citaId: number): Observable<AtencionResponseDto> {
+    return this.solicitudService.obtenerAtencionPorCita(citaId);
+  }
 
   listarCompromisos(idAtencion: number): Observable<CompromisoNarrativoDto[]> {
     if (environment.datosDemostracion) return of([]);

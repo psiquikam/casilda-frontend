@@ -43,9 +43,11 @@ export class SeccionApreciacionesComponent {
   private readonly snackBar = inject(MatSnackBar);
 
   @Input() apreciacionesJuridicas: ApreciacionRegistrada[] = [];
+  @Input() permiteJuridica = false;
   @Output() apreciacionesJuridicasChange = new EventEmitter<ApreciacionRegistrada[]>();
 
   @Input() apreciacionesPsicologicas: ApreciacionRegistrada[] = [];
+  @Input() permitePsicologica = false;
   @Output() apreciacionesPsicologicasChange = new EventEmitter<ApreciacionRegistrada[]>();
 
   readonly columnas = ['descripcion', 'acciones'];

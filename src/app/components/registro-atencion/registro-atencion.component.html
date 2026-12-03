@@ -56,6 +56,19 @@
       <h1>{{ casoSeleccionado?.tieneCodigoCaso ? 'Registro de seguimiento' : 'Registro de primera atención' }}</h1>
     </header>
     <div class="form-container">
+      @if (estadoCargaAtencion === 'cargando') {
+        <p role="status">Consultando la atención de la cita...</p>
+      }
+      @if (estadoCargaAtencion === 'error') {
+        <p role="alert">No se pudo recuperar la atención. El guardado está bloqueado.</p>
+        <button mat-button type="button" (click)="cargarAtencionExistente()">Reintentar carga de la atención</button>
+      }
+      @if (atencionId && estadoDetalle === 'error') {
+        <button mat-button type="button" (click)="cargarDetalleAtencion(atencionId)">Reintentar carga de apreciaciones y acuerdos</button>
+      }
+      @if (atencionId && estadoCompromisos === 'error') {
+        <button mat-button type="button" (click)="cargarCompromisos(atencionId)">Reintentar carga de compromisos</button>
+      }
       <mat-card class="form-card">
         <mat-card-content>
           <!-- Los campos describen a terceras personas (no a quien usa el sistema): sin autocompletado,
@@ -194,6 +207,9 @@
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <mat-label>Servicio</mat-label>
                       <mat-select formControlName="tipoServicio">
+                        @if (atencionForm.get('tipoServicio')?.value && !tiposServicio.includes(atencionForm.get('tipoServicio')?.value)) {
+                          <mat-option [value]="atencionForm.get('tipoServicio')?.value" disabled>{{atencionForm.get('tipoServicio')?.value}} (histórico)</mat-option>
+                        }
                         @for (s of tiposServicio; track s) { <mat-option [value]="s">{{s}}</mat-option>
                       }
                     </mat-select>
@@ -242,11 +258,13 @@
                   <button mat-button type="button" (click)="cargarAgresores()">Reintentar carga de presuntos agresores</button>
                 }
               </mat-tab>
-              <mat-tab [disabled]="!detalleAtencionCargado">
+              <mat-tab [disabled]="!detalleAtencionCargado || (!tiposApreciacion.juridica && !tiposApreciacion.psicologica && !apreciacionesJuridicas.length && !apreciacionesPsicologicas.length)">
                 <ng-template matTabLabel>
                   <span>Apreciaciones psicojurídicas</span>
                 </ng-template>
                 <app-seccion-apreciaciones
+                  [permiteJuridica]="tiposApreciacion.juridica"
+                  [permitePsicologica]="tiposApreciacion.psicologica"
                   [(apreciacionesJuridicas)]="apreciacionesJuridicas"
                   [(apreciacionesPsicologicas)]="apreciacionesPsicologicas">
                 </app-seccion-apreciaciones>
@@ -372,7 +390,7 @@
                    No se borran `medidasRegistradas`, `abrirModalMedida`, `eliminarMedida`
                    ni el payload de guardado — solo la pestaña. -->
 
-              <mat-tab>
+              <mat-tab [disabled]="!atencionId || estadoCompromisos !== 'listo'">
                 <ng-template matTabLabel>
                   <span>Compromisos</span>
                 </ng-template>
