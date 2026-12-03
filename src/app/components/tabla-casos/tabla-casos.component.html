@@ -26,7 +26,7 @@
           <th mat-header-cell scope="col" *matHeaderCellDef>
             <div class="header-inline-container">
               <span class="column-title">ID Caso</span>
-              <div class="search-box-slim"><input appFiltroColumna="ID del caso" (keyup)="applyFilter('id', $event)"
+              <div class="search-box-slim"><input appFiltroColumna="ID del caso" (input)="applyFilter('id', $event)"
               placeholder="Filtrar"></div>
             </div>
           </th>
@@ -68,7 +68,7 @@
           <th mat-header-cell scope="col" *matHeaderCellDef>
             <div class="header-inline-container">
               <span class="column-title">Usuario</span>
-              <div class="search-box-slim"><input appFiltroColumna="nombre de la persona usuaria" (keyup)="applyFilter('nombre', $event)"
+              <div class="search-box-slim"><input appFiltroColumna="nombre de la persona usuaria" (input)="applyFilter('nombre', $event)"
               placeholder="Buscar..."></div>
             </div>
           </th>
@@ -81,7 +81,7 @@
           <th mat-header-cell scope="col" *matHeaderCellDef>
             <div class="header-inline-container">
               <span class="column-title">Doc.</span>
-              <div class="search-box-slim"><input appFiltroColumna="número de documento" (keyup)="applyFilter('documento', $event)"
+              <div class="search-box-slim"><input appFiltroColumna="número de documento" (input)="applyFilter('documento', $event)"
               placeholder="N°"></div>
             </div>
           </th>
@@ -94,7 +94,7 @@
           <th mat-header-cell scope="col" *matHeaderCellDef>
             <div class="header-inline-container">
               <span class="column-title">Fecha</span>
-              <div class="search-box-slim"><input appFiltroColumna="fecha" (keyup)="applyFilter('fecha', $event)"
+              <div class="search-box-slim"><input appFiltroColumna="fecha" (input)="applyFilter('fecha', $event)"
               placeholder="dd/MM/yyyy"></div>
             </div>
           </th>
@@ -105,7 +105,7 @@
           <th mat-header-cell scope="col" *matHeaderCellDef>
             <div class="header-inline-container">
               <span class="column-title">Tipo de asignación</span>
-              <div class="search-box-slim"><input appFiltroColumna="tipo de asignación" (keyup)="applyFilter('tipoAsignacion', $event)"
+              <div class="search-box-slim"><input appFiltroColumna="tipo de asignación" (input)="applyFilter('tipoAsignacion', $event)"
               placeholder="..."></div>
             </div>
           </th>
@@ -118,7 +118,7 @@
           <th mat-header-cell scope="col" *matHeaderCellDef>
             <div class="header-inline-container">
               <span class="column-title">Asignado</span>
-              <div class="search-box-slim"><input appFiltroColumna="profesional asignado" (keyup)="applyFilter('profesional', $event)"
+              <div class="search-box-slim"><input appFiltroColumna="profesional asignado" (input)="applyFilter('profesional', $event)"
               placeholder="..."></div>
             </div>
           </th>

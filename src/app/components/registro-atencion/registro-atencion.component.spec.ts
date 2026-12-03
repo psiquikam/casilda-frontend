@@ -62,10 +62,20 @@ describe('RegistroAtencionComponent', () => {
     component.guardarAtencion(1);
     flushMicrotasks();
     expect(guardar).toHaveBeenCalledWith(1, jasmine.objectContaining({
-      casoId: 1, citaId: 2, idTipoServicio: 3, archivoConsentimientoContenido: undefined
+      casoId: 1, citaId: 2, idTipoServicio: 3
     }), 1, 2);
     expect(component.atencionId).toBe(5);
   }));
+
+  it('envía el consentimiento de acuerdos únicamente al guardar Acuerdos', async () => {
+    component.iniciarAtencion({ casoId: 1, citaId: 2 });
+    component.consentimientoAcuerdos = new File(['pdf'], 'acuerdos.pdf', { type: 'application/pdf' });
+    spyOn(component['solicitudService'], 'convertirArchivoABase64').and.resolveTo('cGRm');
+    const seguimiento = await component['construirRegistroAtencionRequest'](1);
+    const acuerdos = await component['construirRegistroAtencionRequest'](4);
+    expect(seguimiento.archivoConsentimientoContenido).toBeUndefined();
+    expect(acuerdos.archivoConsentimientoContenido).toBe('cGRm');
+  });
 
   it('recupera la atención existente por cita sin guardar de nuevo', () => {
     spyOn(component['registroVbgDatos'], 'usandoDatosDemostracion').and.returnValue(false);

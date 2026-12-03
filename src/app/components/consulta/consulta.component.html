@@ -47,7 +47,7 @@
           <div class="header-inline-container">
             <span class="column-title">ID</span>
             <mat-form-field appearance="outline" class="filter-field-mat" subscriptSizing="dynamic">
-              <input matInput appFiltroColumna="ID de la solicitud" (keyup)="applyFilter('id', $event)" placeholder="Filtrar">
+              <input matInput appFiltroColumna="ID de la solicitud" (input)="applyFilter('id', $event)" placeholder="Filtrar">
             </mat-form-field>
           </div>
         </th>
@@ -59,7 +59,7 @@
           <div class="header-inline-container">
             <span class="column-title">Usuario</span>
             <mat-form-field appearance="outline" class="filter-field-mat" subscriptSizing="dynamic">
-              <input matInput appFiltroColumna="nombre de la persona usuaria" (keyup)="applyFilter('nombre', $event)" placeholder="Buscar...">
+              <input matInput appFiltroColumna="nombre de la persona usuaria" (input)="applyFilter('nombre', $event)" placeholder="Buscar...">
             </mat-form-field>
           </div>
         </th>
@@ -74,7 +74,7 @@
           <div class="header-inline-container">
             <span class="column-title">Doc.</span>
             <mat-form-field appearance="outline" class="filter-field-mat" subscriptSizing="dynamic">
-              <input matInput appFiltroColumna="número de documento" (keyup)="applyFilter('documento', $event)" placeholder="N°">
+              <input matInput appFiltroColumna="número de documento" (input)="applyFilter('documento', $event)" placeholder="N°">
             </mat-form-field>
           </div>
         </th>
@@ -88,7 +88,7 @@
           <div class="header-inline-container">
             <span class="column-title">Fecha de solicitud</span>
             <mat-form-field appearance="outline" class="filter-field-mat" subscriptSizing="dynamic">
-              <input matInput appFiltroColumna="fecha de solicitud" (keyup)="applyFilter('fecha', $event)" placeholder="dd/MM/yyyy">
+              <input matInput appFiltroColumna="fecha de solicitud" (input)="applyFilter('fecha', $event)" placeholder="dd/MM/yyyy">
             </mat-form-field>
           </div>
         </th>

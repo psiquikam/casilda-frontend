@@ -10,7 +10,10 @@ import { NotificacionService } from '../../core/a11y/notificacion.service';
   template: `
     <section>
       <h3>Consentimiento de acuerdos</h3>
-      <input #archivoInput type="file" accept="application/pdf" (change)="seleccionar($event)" />
+      <label>
+        Cargar consentimiento de acuerdos (PDF)
+        <input type="file" accept="application/pdf" (change)="seleccionar($event)" />
+      </label>
       @if (archivo) {
         <p>{{ archivo.name }} — pendiente de guardar en esta pestaña.</p>
       }

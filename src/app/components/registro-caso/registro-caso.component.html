@@ -444,12 +444,12 @@
                         </mat-form-field>
                         <div class="button-container">
                           <span class="btn-label-top">
-                            Consentimiento de Atención
+                            Consentimiento de atención inicial
                             <button type="button" class="help-tooltip-trigger" matTooltip="Cargue el consentimiento para crear el caso. Solo PDF, máximo 10 MB." matTooltipClass="casilda-help-tooltip" (click)="$event.stopPropagation()" aria-label="Ayuda">?</button>
                           </span>
                           <button mat-raised-button color="accent" type="button" class="action-btn"
                             (click)="subirArchivo()">
-                            <mat-icon aria-hidden="true">cloud_upload</mat-icon> Consentimiento de Atención
+                            <mat-icon aria-hidden="true">cloud_upload</mat-icon> Consentimiento de atención inicial
                           </button>
                           <span class="pregunta-label">{{ estadoConsentimiento() }}</span>
                         </div>
@@ -965,7 +965,7 @@
                           @if (compromisosProfesional.length === 0) {
                             <div class="no-results-msg">
                               <mat-icon aria-hidden="true">assignment</mat-icon>
-                              <p>No hay compromisos de la persona registrados.</p>
+                              <p>No hay compromisos del profesional o dupla registrados.</p>
                             </div>
                           }
                         </div>

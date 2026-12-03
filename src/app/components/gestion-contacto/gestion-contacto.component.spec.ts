@@ -95,4 +95,23 @@ describe('DetalleAcompanamientoComponent', () => {
     component.applySelectFilter('estadoCita', component.SIN_AGENDAR);
     expect(component.dataSourceAsignados.filteredData.map(fila => fila.id)).toEqual([2]);
   });
+
+  it('bloquea nuevos intentos si falla el historial y los habilita al recuperarlo', () => {
+    const servicio = TestBed.inject(AsignacionesService);
+    const historial = spyOn(servicio, 'listarContactos').and.returnValue(throwError(() => new Error('No disponible')));
+    const solicitud = { id: 1, fechaCreacion: '', esDemostracion: false, profesional: 'Equipo' } as SolicitudAsignada;
+    const respuesta = { solicitudes: [solicitud], totalElementos: 1, pagina: 0, tamano: 10, usaDemostracion: false };
+
+    component['procesarSolicitudes'](respuesta);
+    fixture.detectChanges();
+    const boton = fixture.nativeElement.querySelector('[aria-label="Registrar intento de contacto del caso 1"]') as HTMLButtonElement;
+    expect(boton.disabled).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Reintentar');
+
+    historial.and.returnValue(of([]));
+    component['procesarSolicitudes'](respuesta);
+    fixture.detectChanges();
+    const botonRecuperado = fixture.nativeElement.querySelector('[aria-label="Registrar intento de contacto del caso 1"]') as HTMLButtonElement;
+    expect(botonRecuperado.disabled).toBeFalse();
+  });
 });

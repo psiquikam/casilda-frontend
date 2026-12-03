@@ -54,6 +54,19 @@ describe('CitaComponent', () => {
     expect(component.dataSource.filteredData).toEqual([]);
   });
 
+  it('actualiza el filtro al pegar texto sin pulsar una tecla', () => {
+    component.dataSource.data = [
+      { id: 1, nombreSolicitante: 'Ana Pérez' } as CitaDto,
+      { id: 2, nombreSolicitante: 'Otra persona' } as CitaDto
+    ];
+    fixture.detectChanges();
+    const campo = fixture.nativeElement.querySelector('[aria-label="Filtrar por nombre de la persona usuaria"]') as HTMLInputElement;
+    campo.value = 'Ana';
+    campo.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.dataSource.filteredData.map(cita => cita.id)).toEqual([1]);
+  });
+
   it('solo permite registrar resultado en citas pendientes cuya fecha ya pasó', () => {
     const fechaPasada = new Date(Date.now() - 60_000).toISOString();
     const citaPendiente = { idEstadoCita: EstadoCitaEnum.PROGRAMADA, fechaCita: fechaPasada } as CitaDto;
