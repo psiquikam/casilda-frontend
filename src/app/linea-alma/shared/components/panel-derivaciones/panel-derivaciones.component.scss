@@ -123,3 +123,28 @@
     gap: var(--space-1);
   }
 }
+
+// Formulario Violeta: tipo de la remisión (especialista por convenio) y grupo de casillas.
+.panel__tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.panel__fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+
+  legend {
+    padding: 0 var(--space-2);
+    font-weight: 700;
+  }
+}

@@ -6,9 +6,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { NotificacionService } from '../../../../core/a11y/notificacion.service';
 import { DerivacionesAlmaService } from '../../../aph/services/derivaciones-alma.service';
+import { bloqueActivo } from '../../bloques/bloques-alma';
 import { CatalogosAlmaService, etiquetaDe } from '../../catalogos/catalogos-alma.service';
 import { ErrorAlma } from '../../http/alma-error';
 import { aplicarErroresServidor, mensajeDeError } from '../../http/errores-servidor';
@@ -19,6 +20,8 @@ import {
   ContextoAlma,
   DESTINOS_PELIGRO_INMINENTE,
   DESTINOS_SIN_DERIVACION,
+  ENTIDAD_EXTERNA_OTRA,
+  GRUPO_CONVENIO_BIENESTAR,
   ItemCatalogo,
   NombreCatalogo,
   PerfilPanelRutas
@@ -47,6 +50,12 @@ const ETIQUETA_ESTADO_RUTA: Record<EstadoRutaExterna, string> = {
  * Consentimiento (RN-ALMA-02): toda derivación lo exige, **salvo peligro inminente hacia SPyB o
  * Línea 123**. Si el padre ya tiene un consentimiento vigente lo pasa en `consentimiento` y no se
  * pide de nuevo; si no, se captura aquí con `ConsentimientoInformado`.
+ *
+ * **Formulario Violeta (plan 2026-12-04, F5; bandera `remisionEspecialistas`).** Psicología ve además
+ * «Especialistas por convenio con Bienestar»: se eligen varios y se registra **una remisión interna
+ * por cada uno** (destinos del catálogo con `grupo = CONVENIO_BIENESTAR`; sin recurso ni endpoint
+ * nuevos). Esos destinos nunca salen en el selector de instancias, así que APH no los ve. En la
+ * ruta externa, «Otra» pide cuál. Los campos de gestión por remisión no hacen parte de esta fase.
  */
 @Component({
   selector: 'app-panel-derivaciones',
@@ -101,7 +110,16 @@ export class PanelDerivacionesComponent implements OnInit {
 
   /** Consentimiento capturado en este panel (cuando el padre no aporta uno). */
   protected readonly consentimientoLocal = signal<ConsentimientoDto | null>(null);
-  protected readonly formularioAbierto = signal<'interna' | 'externa' | null>(null);
+  protected readonly formularioAbierto = signal<'interna' | 'externa' | 'especialistas' | null>(null);
+  private readonly bloqueEspecialistas = bloqueActivo('remisionEspecialistas');
+  /** La sección de especialistas es solo de Psicología y va detrás de su bandera. */
+  protected readonly conEspecialistas = computed(() => this.bloqueEspecialistas && this.perfil() === 'PSICOLOGIA');
+  /** «¿Cuál?» en la ruta externa: mismo bloque de articulación. */
+  protected readonly conEntidadOtra = this.bloqueEspecialistas;
+  /** Instancias internas del selector: sin los especialistas por convenio, que tienen su propia sección. */
+  protected readonly instancias = computed(() => this.destinos().filter((d) => d.grupo !== GRUPO_CONVENIO_BIENESTAR));
+  protected readonly especialistas = computed(() => this.destinos().filter((d) => d.grupo === GRUPO_CONVENIO_BIENESTAR));
+  protected readonly entidadEsOtra = signal(false);
   protected readonly rutaEnEdicion = signal<string | null>(null);
 
   protected readonly formInterna = this.fb.nonNullable.group({
@@ -113,7 +131,13 @@ export class PanelDerivacionesComponent implements OnInit {
     entidad: ['', Validators.required],
     motivo: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(500)]],
     fechaActivacion: [this.hoy(), Validators.required],
-    peligro: [false]
+    peligro: [false],
+    entidadOtra: ['', Validators.maxLength(100)]
+  });
+  /** Especialistas por convenio: varios a la vez, con un mismo motivo. */
+  protected readonly formEspecialistas = this.fb.nonNullable.group({
+    destinos: [[] as string[], Validators.required],
+    motivo: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(500)]]
   });
   /** Novedad con fecha y hora sobre una remisión ya registrada (interna o externa). */
   protected readonly formSeguimiento = this.fb.nonNullable.group({
@@ -140,7 +164,35 @@ export class PanelDerivacionesComponent implements OnInit {
     this.cargar();
     // «No acepta» y «No aplica» solo dejan constancia: no exigen motivo ni consentimiento.
     this.formInterna.controls.destino.valueChanges.subscribe((codigo) => this.motivoOpcional(this.formInterna.controls.motivo, codigo));
-    this.formExterna.controls.entidad.valueChanges.subscribe((codigo) => this.motivoOpcional(this.formExterna.controls.motivo, codigo));
+    this.formExterna.controls.entidad.valueChanges.subscribe((codigo) => {
+      this.motivoOpcional(this.formExterna.controls.motivo, codigo);
+      this.aplicarReglaEntidadOtra(codigo);
+    });
+  }
+
+  /** «¿Cuál?» es obligatorio (3 a 100) solo cuando la entidad es «Otra» (§6.3 del plan). */
+  private aplicarReglaEntidadOtra(codigo: string): void {
+    const esOtra = this.conEntidadOtra && codigo === ENTIDAD_EXTERNA_OTRA;
+    const control = this.formExterna.controls.entidadOtra;
+    control.setValidators(esOtra ? [Validators.required, Validators.pattern(/\S/), Validators.minLength(3), Validators.maxLength(100)] : [Validators.maxLength(100)]);
+    if (!esOtra && control.value) control.setValue('');
+    control.updateValueAndValidity();
+    this.entidadEsOtra.set(esOtra);
+  }
+
+  protected esEspecialista(codigo: string): boolean {
+    return this.destinos().some((d) => d.codigo === codigo && d.grupo === GRUPO_CONVENIO_BIENESTAR);
+  }
+
+  protected alternarEspecialista(codigo: string, marcado: boolean): void {
+    const control = this.formEspecialistas.controls.destinos;
+    control.setValue(marcado ? [...new Set([...control.value, codigo])] : control.value.filter((c) => c !== codigo));
+    control.markAsDirty();
+    control.markAsTouched();
+  }
+
+  protected especialistaMarcado(codigo: string): boolean {
+    return this.formEspecialistas.controls.destinos.value.includes(codigo);
   }
 
   private motivoOpcional(control: FormControl<string>, codigo: string): void {
@@ -208,11 +260,12 @@ export class PanelDerivacionesComponent implements OnInit {
     return etiquetaDe(this.resultados(), codigo);
   }
 
-  protected abrir(tipo: 'interna' | 'externa'): void {
+  protected abrir(tipo: 'interna' | 'externa' | 'especialistas'): void {
     this.formularioAbierto.set(tipo);
     const peligro = this.peligroInminente();
     this.formInterna.reset({ destino: '', motivo: '', peligro });
-    this.formExterna.reset({ entidad: '', motivo: '', fechaActivacion: this.hoy(), peligro });
+    this.formExterna.reset({ entidad: '', motivo: '', fechaActivacion: this.hoy(), peligro, entidadOtra: '' });
+    this.formEspecialistas.reset({ destinos: [], motivo: '' });
     this.consentimientoLocal.set(null);
   }
 
@@ -230,8 +283,9 @@ export class PanelDerivacionesComponent implements OnInit {
     return !(peligro && this.admitePeligro(codigo)) && !this.consentimientoVigente();
   }
 
-  protected error(grupo: 'interna' | 'externa' | 'ruta', control: string, etiqueta: string): string | null {
-    const formulario: FormGroup = grupo === 'interna' ? this.formInterna : grupo === 'externa' ? this.formExterna : this.formRuta;
+  protected error(grupo: 'interna' | 'externa' | 'ruta' | 'especialistas', control: string, etiqueta: string): string | null {
+    const formulario: FormGroup =
+      grupo === 'interna' ? this.formInterna : grupo === 'externa' ? this.formExterna : grupo === 'especialistas' ? this.formEspecialistas : this.formRuta;
     return mensajeDeError(formulario.get(control), etiqueta);
   }
 
@@ -270,12 +324,52 @@ export class PanelDerivacionesComponent implements OnInit {
         motivo: v.motivo.trim() || 'Sin derivación',
         fechaActivacion: v.fechaActivacion,
         peligroInminente: peligro,
-        consentimiento: peligro || this.sinDerivacion(v.entidad) ? null : this.consentimientoVigente()
+        consentimiento: peligro || this.sinDerivacion(v.entidad) ? null : this.consentimientoVigente(),
+        // Solo viaja con la bandera: el backend rechaza campos que no conoce.
+        ...(this.conEntidadOtra ? { entidadOtra: v.entidad === ENTIDAD_EXTERNA_OTRA ? v.entidadOtra.trim() : null } : {})
       })
       .subscribe({
         next: () => this.tras('Remisión registrada.'),
         error: (e: ErrorAlma) => this.fallo(e, this.formExterna)
       });
+  }
+
+  /**
+   * Registra una remisión interna por cada especialista elegido (§6.3). Cada una se guarda por
+   * separado: si alguna falla, las demás quedan y se avisa cuáles faltaron para reintentar solo esas.
+   */
+  protected guardarEspecialistas(): void {
+    this.formEspecialistas.markAllAsTouched();
+    const v = this.formEspecialistas.getRawValue();
+    const consentimiento = this.consentimientoVigente();
+    if (this.formEspecialistas.invalid || !consentimiento) return;
+    this.enviando.set(true);
+    const contexto = this.contexto();
+    forkJoin(
+      v.destinos.map((destino) =>
+        this.servicio
+          .crearInterna({ tipoContexto: contexto.tipo, idContexto: contexto.id, destino, motivo: v.motivo.trim(), peligroInminente: false, consentimiento })
+          .pipe(
+            map(() => ({ destino, error: null as ErrorAlma | null })),
+            catchError((error: ErrorAlma) => of({ destino, error }))
+          )
+      )
+    ).subscribe({
+      next: (resultados) => {
+        const fallidas = resultados.filter((r) => r.error);
+        if (fallidas.length === 0) {
+          this.tras(resultados.length === 1 ? 'Remisión a especialista registrada.' : `${resultados.length} remisiones a especialistas registradas.`);
+          return;
+        }
+        this.enviando.set(false);
+        // Quedan marcadas solo las que no se guardaron, para reintentar sin duplicar las demás.
+        this.formEspecialistas.controls.destinos.setValue(fallidas.map((r) => r.destino));
+        const nombres = fallidas.map((r) => this.etiquetaDestino(r.destino)).join(', ');
+        this.notificacion.error(`No se pudo registrar la remisión a: ${nombres}. ${fallidas[0].error?.mensaje ?? ''}`.trim(), fallidas[0].error);
+        if (fallidas.length < resultados.length) this.recargarListas();
+      },
+      error: (e: ErrorAlma) => this.fallo(e, this.formEspecialistas)
+    });
   }
 
   // ───────────────────────── novedades de una remisión ─────────────────────────
