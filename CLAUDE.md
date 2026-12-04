@@ -3,8 +3,8 @@
 > Archivo vivo. Se actualiza al cerrar cada fase de trabajo para que cualquier
 > sesión posterior (humana o asistida) retome sin repetir el análisis.
 >
-> **Última actualización:** 30 de noviembre de 2026 (Línea Alma Psicología: recontactos al contrato real del backend y ajustes
-> que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
+> **Última actualización:** 4 de diciembre de 2026 (Línea Alma Psicología: Formulario Violeta en el primer contacto, con mocks y
+> banderas apagadas en producción; antes, recontactos al contrato real del backend y ajustes que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
 > al día con el backend y calendario en los campos de fecha; antes, Entregas 1 a 3 del módulo UAD, reporte de caso v2 y Línea Alma)
 
 ---
@@ -126,6 +126,8 @@ espaciados ni radios literales**: siempre `var(--token)`.
 | `ROLES_HABILITADOS_PSICOLOGIA` · `psicologiaHabilitadaGuard` · `AlmaPermisosService.psicologiaHabilitada()` | `src/app/linea-alma/psicologia/psicologia-habilitacion.ts` | Despliegue controlado del submódulo Psicología: **hoy solo ADMIN** ve y entra; para abrirlo a otro rol basta añadirlo a la lista (menú, catálogo y guard la leen). |
 | `SelectorFechaComponent` · `fecha-hora.ts` | `src/app/linea-alma/shared/components/selector-fecha/` | Fecha, o fecha y hora, **por selección**: calendario y lista de horas cada 5 minutos; nadie digita. Control de formulario cuyo valor es el mismo texto de los campos nativos (`YYYY-MM-DD` o `YYYY-MM-DDTHH:mm`). **Todo campo de fecha u hora nuevo de Línea Alma lo usa.** |
 | `RecontactosPsicologiaService.resolucionDe()` | `src/app/linea-alma/psicologia/services/` | Decisión ya tomada sobre un recontacto (`GET .../recontactos/{id}/resolucion`). La recuerda por sesión, también el «no tiene»: la novedad no avisa si existe, y así se pregunta una sola vez. |
+| `bloqueActivo()` · `BLOQUES_ALMA` | `src/app/linea-alma/shared/bloques/bloques-alma.ts` | Banderas por bloque del Formulario Violeta (`environment.lineaAlma.bloques`) y las claves que aporta cada uno. **Todo campo nuevo del primer contacto va detrás de una.** |
+| `TipologiaViolenciasComponent` · `ContextoHechosComponent` · `EvaluacionComponent` · `dominio/violencias.ts` | `src/app/linea-alma/psicologia/` | Bloques del Formulario Violeta, independientes del primer contacto. Las reglas de la tipología son puras y las comparte el mock. |
 | `NotificacionesPsicologiaService` | `src/app/linea-alma/psicologia/services/` | Polling cada 30 s de `GET /psicologia/notificaciones` detrás de una abstracción intercambiable por SSE/WebSocket (Q7). |
 | `UadApiPort` · `UadHttpAdapter` · `UadMockAdapter` · `provideUadApi()` | `src/app/uad/` | Puerto del módulo UAD y sus dos adaptadores; `environment.uad.adaptador` elige (`'mock'` en desarrollo, `'http'` en prod). Se provee en las rutas `/uad`, no en la raíz. |
 | `UadFacade` · `interpretarErrorUad()` | `src/app/uad/servicios/`, `infraestructura/uad-error.ts` | Lo único que inyectan las páginas UAD; errores del `ErrorResponse` real del backend traducidos a `ErrorUad`, igual en mock y HTTP. |
@@ -670,7 +672,30 @@ Rama `fix/11/021/casilda/solicitud-ajustes-linea-alma`. Respuesta punto por punt
 - APH usa el listado externo completo (`rutas-externas-aph` retirado) y puede registrar novedades desde el detalle también después de
   derivar a Psicología. El PDF del manual APH no se regeneró.
 
+### 2026-12-04 — Línea Alma Psicología: Formulario Violeta en el primer contacto (front con mocks)
+Rama `fix/07/21/casilda/ajustes-form-psicologia`. Plan: `docs/contratos/linea-alma/plan-formulario-violeta-pendientes-psicologia-2026-12-04.md`.
+Contrato implementado, diferencias frente al plan y pedidos a Backend: `contrato-formulario-violeta-2026-12.md`.
+
+- **Cuatro banderas** en `environment.lineaAlma.bloques` (`caracterizacionAmpliada`, `violencias`, `evaluacion`,
+  `remisionEspecialistas`): encendidas en desarrollo y demo, **apagadas en producción**. El backend valida con lista cerrada, así
+  que ninguna se enciende antes de que el servidor admita sus campos. `almaContratoInterceptor` retira los campos de un bloque apagado.
+- **Primer contacto de 6 a 9 pasos:** caracterización ampliada (16 campos, secciones plegables, edad calculada que no se envía),
+  «Componentes de atención» (18, reemplazan «Dimensión 1…15»), violencias (pregunta de entrada y tipología con subtipos), contexto de
+  los hechos y presunto ofensor (solo si hay relación con violencias), evaluación (diagnóstico por búsqueda en CIE-10) y «Plan,
+  acuerdos y control». Los pasos se ubican por nombre, no por posición.
+- **`CaracterizacionFormComponent` recibe `perfil`** (por defecto `APH`): los campos nuevos, varios sensibles, solo los ve Psicología.
+- **Remisiones:** sección «Especialistas por convenio con Bienestar» (una remisión interna por opción, destinos con
+  `grupo = CONVENIO_BIENESTAR`) y «¿cuál?» obligatorio cuando la entidad externa es «Otra». El aviso de bandeja ya no promete entrega.
+- **Expediente:** sección «Registro del primer contacto», de solo lectura y con `alma.notasClinicas.consultar`.
+- **Mock con lista cerrada** (`mocks/violeta.validacion.ts`) y `GET /diagnosticos`. `DESTINOS_SIN_DERIVACION` pasa a
+  `NO_ACEPTA_NO_DECIDE`, el código del backend.
+- **Sin hacer:** campos de gestión por remisión, subtipos de los otros cinco tipos de violencia, catálogos oficiales (15 son
+  provisionales) y recorrido manual en el navegador. El `.docx` del formulario no entró al repositorio.
+
 ### Pendiente
+0. **Formulario Violeta (2026-12-04):** Backend debe revisar `contrato-formulario-violeta-2026-12.md` §5 y la Parte C del plan antes de
+   encender cualquier bandera en producción. Producto debe entregar los catálogos provisionales, decidir si `PROCURADURIA` sigue en
+   las rutas externas y validar los textos con el equipo de atención.
 0. **Línea Alma Psicología, decisiones y backend (2026-11-30):** el equipo debe resolver las tres preguntas de recontactos
    (`estado-actual-front-back-2026-11-30.md` §5.3): si el recontacto sobre un caso cerrado es lo que quiere producto, quién decide
    el estado final de la contención puntual y si la toma se hace desde Recontactos. De ellas dependen `reabrirCaso`,
