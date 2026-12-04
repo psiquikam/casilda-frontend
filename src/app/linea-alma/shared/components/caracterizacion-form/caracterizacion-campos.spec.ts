@@ -1,8 +1,11 @@
 import { FormControl } from '@angular/forms';
 import {
   CAMPOS_CARACTERIZACION,
+  campoAplica,
+  camposPara,
   construirPersona,
   crearGrupoCaracterizacion,
+  edadDesde,
   fechaNacimientoValida,
   separarNombre,
   unirNombre,
@@ -39,6 +42,85 @@ describe('caracterización de la persona', () => {
     expect(valores.primerApellido).toBe('Pérez');
     expect(valores.segundoApellido).toBe('');
     expect(valores.estrato).toBe('3');
+  });
+
+  describe('Formulario Violeta: caracterización ampliada', () => {
+    const SENSIBLES = ['sexo', 'orientacionSexual', 'discapacidad', 'regimenSalud', 'eps', 'estadoCivil'];
+    const controles = (perfil: 'APH' | 'PSICOLOGIA', extensiones: boolean, ampliada: boolean) => camposPara(perfil, { extensiones, ampliada }).map((c) => c.control as string);
+
+    it('APH nunca ve los campos nuevos, aunque la bandera esté encendida', () => {
+      const aph = controles('APH', true, true);
+      expect(aph.length).toBe(11);
+      for (const sensible of SENSIBLES) expect(aph).not.toContain(sensible);
+    });
+
+    it('Psicología los ve todos con la bandera y ninguno sin ella', () => {
+      expect(controles('PSICOLOGIA', true, true)).toEqual(CAMPOS_CARACTERIZACION.map((c) => c.control));
+      expect(controles('PSICOLOGIA', true, false)).toEqual(controles('APH', true, false));
+      for (const sensible of SENSIBLES) expect(controles('PSICOLOGIA', false, false)).not.toContain(sensible);
+    });
+
+    it('la bandera también habilita fecha de nacimiento, identidad de género y vínculo, pero solo en Psicología', () => {
+      expect(controles('PSICOLOGIA', false, true)).toEqual(jasmine.arrayContaining(['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad']));
+      expect(controles('APH', false, true)).not.toContain('fechaNacimiento');
+    });
+
+    it('sin la bandera el cuerpo no lleva ninguna clave nueva; con ella las lleva todas', () => {
+      const grupo = crearGrupoCaracterizacion();
+      grupo.patchValue({ sexo: 'MUJER', departamento: '05', municipio: '05001' });
+      const sin = construirPersona(grupo.getRawValue());
+      expect(Object.keys(sin).sort()).toEqual(
+        ['apellidos', 'ciudad', 'correoPersonal', 'estrato', 'fechaNacimiento', 'identidadGenero', 'nombres', 'primerApellido', 'primerNombre', 'segundoApellido', 'segundoNombre', 'telefonoPrincipal', 'vinculoUniversidad'].sort()
+      );
+      const con = construirPersona(grupo.getRawValue(), true);
+      expect(con.sexo).toBe('MUJER');
+      expect(con.municipio).toBe('05001');
+      expect(con.eps).toBeNull();
+    });
+
+    it('al cambiar el departamento se limpia el municipio, y al cambiar la unidad académica, el programa', () => {
+      const grupo = crearGrupoCaracterizacion();
+      grupo.patchValue({ departamento: '05', municipio: '05001', unidadAcademica: 'UA_DEMO_1', programa: 'PRG_DEMO_11' });
+      expect(grupo.controls.municipio.value).toBe('05001');
+      grupo.controls.departamento.setValue('11');
+      expect(grupo.controls.municipio.value).toBe('');
+      grupo.controls.unidadAcademica.setValue('UA_DEMO_2');
+      expect(grupo.controls.programa.value).toBe('');
+    });
+
+    it('sin vínculo con la UdeA no aplican ni se envían sede, unidad académica y programa', () => {
+      const grupo = crearGrupoCaracterizacion();
+      grupo.patchValue({ vinculoUniversidad: 'ESTUDIANTE_PREGRADO', sede: 'CIUDAD_UNIVERSITARIA', unidadAcademica: 'UA_DEMO_1', programa: 'PRG_DEMO_11' });
+      expect(campoAplica('programa', grupo.getRawValue())).toBeTrue();
+      grupo.controls.vinculoUniversidad.setValue('EXTERNO');
+      expect(campoAplica('sede', grupo.getRawValue())).toBeFalse();
+      const persona = construirPersona(grupo.getRawValue(), true);
+      expect([persona.sede, persona.unidadAcademica, persona.programa]).toEqual([null, null, null]);
+    });
+
+    it('«¿Cuál?» es obligatorio (3 a 100) solo con discapacidad «Otra»', () => {
+      const grupo = crearGrupoCaracterizacion();
+      const otra = grupo.controls.discapacidadOtra;
+      expect(otra.valid).toBeTrue();
+      grupo.controls.discapacidad.setValue('OTRA');
+      expect(otra.hasError('required')).toBeTrue();
+      otra.setValue('ab');
+      expect(otra.hasError('minlength')).toBeTrue();
+      otra.setValue('Condición de prueba');
+      expect(otra.valid).toBeTrue();
+      grupo.controls.discapacidad.setValue('SIN_DISCAPACIDAD');
+      expect(otra.value).toBe('');
+      expect(otra.valid).toBeTrue();
+    });
+
+    it('la edad se calcula para mostrarla y no hace parte del cuerpo', () => {
+      const hoy = new Date(2026, 11, 4);
+      expect(edadDesde('2000-12-04', hoy)).toBe(26);
+      expect(edadDesde('2000-12-05', hoy)).toBe(25);
+      expect(edadDesde('', hoy)).toBeNull();
+      expect(edadDesde('2030-01-01', hoy)).toBeNull();
+      expect(Object.keys(construirPersona(crearGrupoCaracterizacion().getRawValue(), true))).not.toContain('edad');
+    });
   });
 
   it('primer y segundo nombre se unen y se separan sin perder texto', () => {
