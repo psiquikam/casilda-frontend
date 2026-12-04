@@ -132,6 +132,10 @@
       }
     </section>
 
+    @if (puedeVerRegistroClinico() && c.primerContacto; as registro) {
+      <app-registro-primer-contacto class="caso__bloque alma-tarjeta" [registro]="registro" />
+    }
+
     <section class="caso__bloque alma-tarjeta" aria-labelledby="caso-atenciones">
       <h2 id="caso-atenciones">Atenciones APH vinculadas</h2>
       <div class="caso__tabla-contenedor">
