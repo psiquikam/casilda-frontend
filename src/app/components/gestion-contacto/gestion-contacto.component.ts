@@ -76,6 +76,7 @@ export class DetalleAcompanamientoComponent implements OnInit {
   esDetalle = false;
   expandedElement: any | null;
   numIntentosMap: Record<number, number> = {};
+  estadoHistorialContactos: 'cargando' | 'listo' | 'error' = 'cargando';
   maxLlamadas = 2;
   filterValues: any = {
     id: '',
@@ -103,6 +104,7 @@ export class DetalleAcompanamientoComponent implements OnInit {
 
   cargarSolicitudes(page: number, size: number): void {
     this.cargando = true;
+    this.estadoHistorialContactos = 'cargando';
     const referencia = this.route.snapshot.paramMap.get('id');
     const fuente = referencia
       ? this.asignacionesService.obtener(referencia, size)
@@ -113,6 +115,7 @@ export class DetalleAcompanamientoComponent implements OnInit {
       error: (err) => {
         this.notificacion.error('No fue posible cargar las solicitudes. Recargue la página o intente más tarde.', err);
         this.cargando = false;
+        this.estadoHistorialContactos = 'error';
       }
     });
   }
@@ -154,7 +157,10 @@ export class DetalleAcompanamientoComponent implements OnInit {
     this.usaDemostracion = respuesta.usaDemostracion;
     this.cargando = false;
 
-    if (mapped.length === 0) return;
+    if (mapped.length === 0) {
+      this.estadoHistorialContactos = 'listo';
+      return;
+    }
     const calls: Record<string, Observable<ContactoTelefonicoDto[]>> = {};
     mapped.forEach(e => {
       calls[String(e.id)] = this.asignacionesService.listarContactos(e.solicitudAsignada);
@@ -176,12 +182,17 @@ export class DetalleAcompanamientoComponent implements OnInit {
     });
     forkJoin(calls).subscribe({
       next: (results) => {
+        if (this.dataSourceAsignados.data[0] !== mapped[0]) return;
+        this.numIntentosMap = {};
         Object.keys(results).forEach(idStr => {
           this.numIntentosMap[Number(idStr)] = results[idStr].length;
         });
+        this.estadoHistorialContactos = 'listo';
       },
       error: (error) => {
+        if (this.dataSourceAsignados.data[0] !== mapped[0]) return;
         this.numIntentosMap = {};
+        this.estadoHistorialContactos = 'error';
         this.notificacion.error('No fue posible cargar el historial de contactos.', error);
       }
     });
@@ -234,6 +245,10 @@ export class DetalleAcompanamientoComponent implements OnInit {
   }
 
   abrirModalGestion(caso: any) {
+    if (this.cargando || this.estadoHistorialContactos !== 'listo') {
+      this.notificacion.error('Recupere el historial de contactos antes de registrar un intento.');
+      return;
+    }
     const dialogRef = this.dialog.open(ModalGestionComponent, {
       width: '900px',
       maxWidth: '95vw',

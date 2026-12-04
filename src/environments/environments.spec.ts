@@ -7,6 +7,7 @@ describe('Entornos desplegables', () => {
     expect(produccion.uad.adaptador).toBe('http');
     expect(Object.values(produccion.lineaAlma.mocks).some(Boolean)).toBeFalse();
     expect(produccion.datosDemostracion).toBeFalse();
+    expect(produccion.features.assignmentsPrototype).toBeTrue();
     expect(Object.values(produccion.seguridadPyB.mocks).some(Boolean)).toBeFalse();
     // Lo que el backend real aún no admite no se muestra ni se envía.
     expect(produccion.lineaAlma.extensiones).toBeFalse();

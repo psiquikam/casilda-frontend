@@ -1423,7 +1423,6 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       queForma: [''],
       ambitoOcurrencia: [''],
       ambitoOcurrenciaOtro: [''],
-      consentimientoArchivo: [null],
       personaAtiende: [{ value: 'Sin asignar', disabled: true }],
       tipoDocumento: [{ value: '', disabled: true }],
       documento: [{ value: '', disabled: true }],
@@ -1476,19 +1475,6 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       observacionesTelefono: [''],
       observacionesCorreo: [''],
     });
-  }
-
-  subirArchivo(): void {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.onchange = (e: any) => {
-      const file = e.target.files[0];
-      if (file) {
-        this.atencionForm.patchValue({ consentimientoArchivo: file });
-        this.snackBar.open(`Archivo ${file.name} cargado`, 'Cerrar', { duration: 2000 });
-      }
-    };
-    input.click();
   }
 
   private validarFormulario(): boolean {
@@ -1691,7 +1677,6 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       regimenSalud,
       eps,
       logroAcuerdo,
-      consentimientoArchivo,
       sexo,
       etnia,
       ciudadResidencia,
@@ -1699,10 +1684,6 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       observacionesTelefono,
       observacionesCorreo
     } = formRawValue;
-
-    const archivoConsentimientoContenido = consentimientoArchivo instanceof File
-      ? await this.solicitudService.convertirArchivoABase64(consentimientoArchivo)
-      : undefined;
 
     const seguimientos = await this.mapearSeguimientosRequest(this.atencionId ?? 0);
     const hechos = this.mapearHechosRequest();
@@ -1753,10 +1734,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
           idLugarEntrevista: Number(lugarEntrevista),
           idFormaOcurrencia: queForma ? this.resolverIdMaestro(queForma, this.catalogoFormasOcurrencia) : null,
           ambitoOcurrencia: ambitoOcurrencia || '',
-          ambitoOcurrenciaOtro: formRawValue.ambitoOcurrenciaOtro || null,
-          archivoConsentimientoNombre: consentimientoArchivo?.name,
-          archivoConsentimientoTipo: consentimientoArchivo?.type,
-          archivoConsentimientoContenido
+          ambitoOcurrenciaOtro: formRawValue.ambitoOcurrenciaOtro || null
         };
       case 2:
         const agresoresMapped = this.agresoresRegistrados.map(a => ({

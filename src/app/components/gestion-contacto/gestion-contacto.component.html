@@ -18,6 +18,13 @@
     </div>
   }
 
+  @if (estadoHistorialContactos === 'error') {
+    <div role="alert">
+      No fue posible recuperar las solicitudes o su historial de contactos. Reintente antes de registrar un intento.
+      <button mat-button type="button" (click)="cargarSolicitudes(pageIndex, pageSize)">Reintentar</button>
+    </div>
+  }
+
   <mat-card class="table-card">
     <div class="table-responsive">
       <!-- Anuncia el resultado del filtrado por columna (WCAG 4.1.3). -->
@@ -50,7 +57,7 @@
             <div class="header-inline-container">
               <span class="column-title">Usuario</span>
               <mat-form-field appearance="outline" class="filter-field-mat" subscriptSizing="dynamic">
-                <input matInput appFiltroColumna="nombre de la persona usuaria" (keyup)="applyFilter('nombre', $event)" placeholder="Buscar...">
+                <input matInput appFiltroColumna="nombre de la persona usuaria" (input)="applyFilter('nombre', $event)" placeholder="Buscar...">
               </mat-form-field>
             </div>
           </th>
@@ -62,7 +69,7 @@
             <div class="header-inline-container">
               <span class="column-title">Doc.</span>
               <mat-form-field appearance="outline" class="filter-field-mat" subscriptSizing="dynamic">
-                <input matInput appFiltroColumna="número de documento" (keyup)="applyFilter('documento', $event)" placeholder="N°">
+                <input matInput appFiltroColumna="número de documento" (input)="applyFilter('documento', $event)" placeholder="N°">
               </mat-form-field>
             </div>
           </th>
@@ -74,7 +81,7 @@
             <div class="header-inline-container">
               <span class="column-title">Fecha y hora de reparto</span>
               <mat-form-field appearance="outline" class="filter-field-mat" subscriptSizing="dynamic">
-                <input matInput appFiltroColumna="fecha y hora de reparto" (keyup)="applyFilter('fecha', $event)" placeholder="dd/MM/yyyy">
+                <input matInput appFiltroColumna="fecha y hora de reparto" (input)="applyFilter('fecha', $event)" placeholder="dd/MM/yyyy">
               </mat-form-field>
             </div>
           </th>
@@ -174,9 +181,9 @@
             @let maxAlcanzado = (numIntentosMap[element.id] || 0) >= maxLlamadas;
             <div class="action-buttons-container">
               <button mat-icon-button class="btn-action btn-action-contactar"
-                [matTooltip]="sinProfesional ? 'Sin asignar — no disponible' : maxAlcanzado ? 'Máximo de intentos alcanzado' : 'Registrar intento de contacto'"
+                [matTooltip]="cargando || estadoHistorialContactos !== 'listo' ? 'Recupere el historial de contactos' : sinProfesional ? 'Sin asignar — no disponible' : maxAlcanzado ? 'Máximo de intentos alcanzado' : 'Registrar intento de contacto'"
                 [attr.aria-label]="'Registrar intento de contacto del caso ' + element.id"
-                [disabled]="sinProfesional || maxAlcanzado"
+                [disabled]="cargando || estadoHistorialContactos !== 'listo' || sinProfesional || maxAlcanzado"
                 (click)="abrirModalGestion(element); $event.stopPropagation()">
                 <mat-icon aria-hidden="true">phone_enabled</mat-icon>
               </button>

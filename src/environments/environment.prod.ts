@@ -91,7 +91,7 @@ export const environment = {
     complaintIntakePrototype: false,
     publicTrackingPrototype: false,
     reviewerDashboardPrototype: false,
-    assignmentsPrototype: false,
+    assignmentsPrototype: true,
     /** Apagada hasta probar `POST /uad/noticias-anonimas` de punta a punta: un formulario público que falla no se publica. */
     uadQuejaAnonima: false,
     /** Apagada hasta que Backend despliegue la Entrega 3 (`GET /mis-reportes`) y se pruebe de punta a punta. */
