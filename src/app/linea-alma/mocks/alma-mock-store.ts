@@ -8,6 +8,8 @@ import {
 } from '../shared/types/alma-dto';
 import { CasoDto } from '../shared/types/alma-psicologia-dto';
 import { ESTADOS_CASO_ACTIVOS, HORAS_LIMITE_PRIMER_CONTACTO, ItemCatalogo, Triaje, formatearNumeroCaso } from '../shared/types/alma.types';
+import { BLOQUES_ALMA, BloquesAlma } from '../shared/bloques/bloques-alma';
+import { CATALOGOS_VIOLETA, COMPONENTES_ATENCION, DIAGNOSTICOS_SEMILLA, DiagnosticoCie10, ESPECIALISTAS_CONVENIO, VINCULOS_AGRESOR_VICTIMA } from './violeta-mock-seed';
 import { CATALOGOS_SEMILLA, PERSONAS_SEMILLA, PersonaSemilla, crearAtencionesSemilla } from './alma-mock-seed';
 import {
   CATALOGOS_PSICOLOGIA,
@@ -34,6 +36,10 @@ export class AlmaMockStore {
   auditoria = new Map<string, AuditoriaEventoDto[]>();
   personas: PersonaSemilla[] = [];
   catalogos = new Map<string, ItemCatalogo[]>();
+  /** Banderas del Formulario Violeta con las que valida el servidor simulado. Las pruebas las cambian aquí. */
+  bloques: BloquesAlma = BLOQUES_ALMA;
+  /** Subconjunto de demostración de CIE-10 (`GET /diagnosticos`). */
+  diagnosticos: readonly DiagnosticoCie10[] = DIAGNOSTICOS_SEMILLA;
   /** Psicología: expedientes por `numeroCaso`. */
   casos = new Map<string, CasoDto>();
   /** Psicología: gestión de cada novedad por `idAtencion` (toma, intentos, recontacto). */
@@ -55,9 +61,22 @@ export class AlmaMockStore {
     this.contenciones = [];
     this.auditoria = new Map();
     this.personas = PERSONAS_SEMILLA.map((persona) => ({ ...persona }));
-    this.catalogos = new Map(Object.entries({ ...CATALOGOS_SEMILLA, ...CATALOGOS_PSICOLOGIA }));
+    this.catalogos = new Map(
+      Object.entries({
+        ...CATALOGOS_SEMILLA,
+        ...CATALOGOS_PSICOLOGIA,
+        ...CATALOGOS_VIOLETA,
+        // Formulario Violeta: especialistas por convenio en el mismo catálogo (grupo propio), componentes de
+        // atención en lugar de «Dimensión 1…15» y los 18 vínculos del ofensor con la víctima.
+        'destinos-internos': [...CATALOGOS_SEMILLA['destinos-internos'], ...ESPECIALISTAS_CONVENIO],
+        'dimensiones-salud-mental': COMPONENTES_ATENCION,
+        'vinculos-agresor': VINCULOS_AGRESOR_VICTIMA
+      })
+    );
     this.casos = new Map();
     this.novedades = new Map();
+    this.bloques = BLOQUES_ALMA;
+    this.diagnosticos = DIAGNOSTICOS_SEMILLA;
     this.consecutivoAtencion = 0;
     this.consecutivoCaso = 0;
     this.consecutivoEvento = 0;

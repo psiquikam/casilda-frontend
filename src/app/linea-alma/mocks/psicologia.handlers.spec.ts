@@ -10,6 +10,7 @@ import {
   RecontactoDto,
   ResolucionRecontactoRespuestaDto
 } from '../shared/types/alma-psicologia-dto';
+import { SIN_BLOQUES } from '../shared/bloques/bloques-alma';
 import { almaMockStore } from './alma-mock-store';
 import { RespuestaMock } from './alma-mock-tipos';
 import { RUTAS_MOCK_APH } from './aph.handlers';
@@ -56,7 +57,7 @@ describe('manejadores mock de Psicología', () => {
       consentimiento,
       persona: { correoPersonal: 'persona@ejemplo.test' },
       valoracionRiesgo: { nivel: 'MEDIO', descripcion: 'Valoración clínica de prueba suficiente.' },
-      dimensiones: ['DIM_01', 'DIM_03'],
+      dimensiones: ['ANSIEDAD', 'DUELOS'],
       presuntoAgresor: null,
       acuerdos: 'Acuerdos de prueba con la persona atendida.',
       proximoControl: futuro(48),
@@ -74,7 +75,12 @@ describe('manejadores mock de Psicología', () => {
     return a.idAtencion;
   }
 
-  beforeEach(() => almaMockStore.reiniciar());
+  // Con los bloques del Formulario Violeta apagados (producción) el contrato es el de siempre: estas pruebas lo fijan.
+  // Los bloques encendidos se cubren en `violeta.handlers.spec.ts`.
+  beforeEach(() => {
+    almaMockStore.reiniciar();
+    almaMockStore.bloques = SIN_BLOQUES;
+  });
 
   describe('bandeja compartida (J-1.1, F1/F3)', () => {
     it('lista solo novedades derivadas, pendientes por defecto, ordenadas por menor tiempo restante', () => {

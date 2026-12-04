@@ -30,7 +30,7 @@ function items(...pares: [string, string][]): ItemCatalogo[] {
   return pares.map(([codigo, etiqueta]) => ({ codigo, etiqueta, activo: true }));
 }
 
-/** Catálogos placeholder de Psicología (Q6). Las 15 dimensiones se llaman «Dimensión 1…15» hasta recibir las oficiales. */
+/** Catálogos de Psicología. `dimensiones-salud-mental` y `vinculos-agresor` los reemplaza el store por los del Formulario Violeta (`violeta-mock-seed.ts`). */
 export const CATALOGOS_PSICOLOGIA: Record<string, ItemCatalogo[]> = {
   'dimensiones-salud-mental': items(
     ...Array.from({ length: 15 }, (_, i): [string, string] => [`DIM_${String(i + 1).padStart(2, '0')}`, `Dimensión ${i + 1}`])
@@ -149,7 +149,7 @@ function caso(ahora: Date, p: ParametrosCaso): CasoDto {
     triajeAph: p.triajeAph,
     valoracionRiesgo: { nivel: p.prioridad === 'ALTA' ? 'ALTO' : p.prioridad === 'MEDIA' ? 'MEDIO' : 'BAJO', descripcion: 'Valoración clínica de prueba (dato ficticio).' },
     consentimiento: { otorgado: true, medio: 'VERBAL', fechaRegistro: apertura, versionTexto: 'v0-provisional' },
-    dimensiones: ['DIM_01', 'DIM_04'],
+    dimensiones: ['ANSIEDAD', 'DUELOS'],
     presuntoAgresor: null,
     acuerdos: 'Acuerdos de prueba: la persona se compromete a asistir a los controles (dato ficticio).',
     atenciones: [

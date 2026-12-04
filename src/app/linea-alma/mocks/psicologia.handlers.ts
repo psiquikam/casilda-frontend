@@ -11,6 +11,7 @@ import {
   NotificacionesPsicologiaDto,
   NovedadPsicologiaDto,
   PresuntoAgresorDto,
+  PrimerContactoLecturaDto,
   PrimerContactoRespuestaDto,
   RecontactoDto,
   ResolucionRecontactoRespuestaDto,
@@ -32,6 +33,7 @@ import {
 import { AlmaMockStore } from './alma-mock-store';
 import { PeticionMock, RespuestaMock, RutaMock, errorMock, ok, validacion } from './alma-mock-tipos';
 import { NovedadMock } from './psicologia-mock-seed';
+import { bloquesVioleta, sinDatosAmpliados, validarPrimerContactoVioleta } from './violeta.validacion';
 
 /**
  * Manejadores mock del submódulo **Psicología** (dueño: Jonathan). Replican las validaciones y los
@@ -402,7 +404,8 @@ function validarAgresor(s: AlmaMockStore, valor: unknown, faltantes: Record<stri
     apellidos: campo('apellidos'),
     vinculo: campo('vinculo'),
     convivencia: typeof a['convivencia'] === 'boolean' ? a['convivencia'] : null,
-    observaciones: campo('observaciones')
+    observaciones: campo('observaciones'),
+    ...(s.bloques.violencias ? { vinculoOtro: campo('vinculoOtro'), vinculoUdea: campo('vinculoUdea') } : {})
   };
   return Object.values(agresor).some((v) => v !== null) ? agresor : null;
 }
@@ -427,6 +430,8 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const dimensiones: string[] = Array.isArray(c.dimensiones) ? c.dimensiones : [];
   if (dimensiones.some((d) => !dimensionesCatalogo.some((item) => item.codigo === d))) faltantes['dimensiones'] = 'Hay una dimensión que no existe en el catálogo.';
   const agresor = validarAgresor(s, c.presuntoAgresor, faltantes);
+  // Formulario Violeta: lista cerrada de campos y reglas del contrato propuesto (§6.2).
+  validarPrimerContactoVioleta(s, c, atencion.persona, faltantes);
   if (Object.keys(faltantes).length) return validacion(faltantes);
 
   const novedad = s.novedadDe(atencion.idAtencion);
@@ -462,6 +467,21 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     autor: p.usuario
   };
   const vinculada = { idAtencion: atencion.idAtencion, fechaCreacion: atencion.fechaCreacion, canalIngreso: atencion.canalIngreso, triaje: atencion.triaje, estado: 'ABIERTO_ACTIVO' as const, motivoConsulta: atencion.motivoConsulta };
+  // §6.4: el expediente devuelve el registro completo del primer contacto, con la misma forma del envío.
+  const evaluacionRegistrada = bloquesVioleta(s, c).evaluacion;
+  const registro: PrimerContactoLecturaDto = {
+    consentimiento: c.consentimiento,
+    persona,
+    valoracionRiesgo: { nivel: c.valoracionRiesgo.nivel, descripcion: String(c.valoracionRiesgo.descripcion).trim() },
+    dimensiones,
+    presuntoAgresor: agresor,
+    acuerdos: String(c.acuerdos).trim(),
+    proximoControl: new Date(c.proximoControl).toISOString(),
+    ...bloquesVioleta(s, c),
+    fechaRegistro: ahora,
+    autor: p.usuario,
+    diagnosticoPrincipalNombre: s.diagnosticos.find((d) => d.codigo === evaluacionRegistrada?.diagnosticoPrincipal)?.nombre ?? null
+  };
 
   let caso: CasoDto;
   const vinculado = !!casoActivo && vincularA === casoActivo.numeroCaso;
@@ -471,7 +491,9 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
       atenciones: [...casoActivo!.atenciones, vinculada],
       proximoControl: new Date(c.proximoControl).toISOString(),
       acuerdos: String(c.acuerdos).trim(),
-      notas: [...casoActivo!.notas, { ...notaPrimerContacto, contenido: `Atención ${atencion.idAtencion} vinculada al caso. ${notaPrimerContacto.contenido}` }]
+      notas: [...casoActivo!.notas, { ...notaPrimerContacto, contenido: `Atención ${atencion.idAtencion} vinculada al caso. ${notaPrimerContacto.contenido}` }],
+      // El caso conserva el registro con el que se abrió; una atención vinculada solo lo aporta si no había.
+      primerContacto: casoActivo!.primerContacto ?? registro
     });
     s.registrarAuditoria('CASO', caso.numeroCaso, p.usuario, 'VINCULACION', `Atención ${atencion.idAtencion} vinculada tras confirmación explícita.`);
   } else {
@@ -497,14 +519,16 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
       cierre: null,
       gestionSimultanea: atencion.gestionSimultanea,
       pdfDisponible: true,
-      fechaActualizacion: ahora
+      fechaActualizacion: ahora,
+      primerContacto: registro
     };
     s.casos.set(caso.numeroCaso, caso);
     s.sincronizarPersonaDesdeCaso(caso);
     s.registrarAuditoria('CASO', caso.numeroCaso, p.usuario, 'CREACION', `Caso creado en el primer contacto efectivo de ${atencion.idAtencion}.`);
   }
   novedad.recontactoResuelto = novedad.recontactoResuelto ?? (vinculado ? 'VINCULAR_A_CASO' : casoActivo ? 'CASO_NUEVO' : null);
-  const nueva = guardarAtencion(s, atencion, { persona, numeroCaso: caso.numeroCaso, estado: 'ABIERTO_ACTIVO' });
+  // La atención de APH no recibe la caracterización ampliada: esos datos son de Psicología y viven en el caso.
+  const nueva = guardarAtencion(s, atencion, { persona: sinDatosAmpliados(persona), numeroCaso: caso.numeroCaso, estado: 'ABIERTO_ACTIVO' });
   s.registrarAuditoria('ATENCION_APH', nueva.idAtencion, p.usuario, 'CAMBIO_ESTADO', `Primer contacto efectivo. Caso ${caso.numeroCaso}. Estado: con caso abierto.`);
   const respuesta: PrimerContactoRespuestaDto = { numeroCaso: caso.numeroCaso, idAtencion: nueva.idAtencion, version: nueva.version, estadoAtencion: nueva.estado, vinculado };
   return ok(respuesta, 201);
@@ -601,6 +625,47 @@ const cerrarCaso = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   return ok(aCasoDto(s, nuevo));
 };
 
+/** Bloques del Formulario Violeta para el PDF de demostración. Un bloque sin datos no aparece. */
+function lineasPrimerContacto(s: AlmaMockStore, caso: CasoDto): string[] {
+  const registro = caso.primerContacto;
+  if (!registro) return [];
+  const etiqueta = (catalogo: string, codigo: string | null | undefined): string => s.catalogos.get(catalogo)?.find((item) => item.codigo === codigo)?.etiqueta ?? codigo ?? '';
+  const lineas: string[] = [`Primer contacto registrado el ${registro.fechaRegistro}`];
+  if (registro.dimensiones.length) lineas.push(`Componentes de atención: ${registro.dimensiones.map((d) => etiqueta('dimensiones-salud-mental', d)).join(', ')}`);
+  if (registro.relacionadaConViolencias !== undefined) lineas.push(`Relacionada con violencias: ${registro.relacionadaConViolencias ? 'Sí' : 'No'}`);
+  for (const tipo of registro.tipologiaViolencias ?? []) {
+    const subtipos = tipo.subtipos.map((st) => etiqueta('subtipos-violencia', st)).join(', ');
+    lineas.push(`Violencia ${etiqueta('tipos-violencia', tipo.tipo)}${subtipos ? `: ${subtipos}` : ''}`);
+  }
+  const contexto = registro.contextoHechos;
+  if (contexto) {
+    const partes = [
+      contexto.ambito ? `ámbito ${etiqueta('ambitos-hecho', contexto.ambito)}` : '',
+      contexto.lugar ? `lugar ${etiqueta('lugares-ocurrencia', contexto.lugar)}` : '',
+      contexto.enActividadMisional === null ? '' : `actividad misional: ${contexto.enActividadMisional ? etiqueta('actividades-misionales', contexto.actividadMisional) || 'sí' : 'no'}`
+    ].filter(Boolean);
+    if (partes.length) lineas.push(`Contexto de los hechos: ${partes.join(' · ')}`);
+  }
+  const evaluacion = registro.evaluacion;
+  if (evaluacion) {
+    if (evaluacion.antecedentes) lineas.push(`Antecedentes: ${evaluacion.antecedentes}`);
+    if (evaluacion.diagnosticoPrincipal) {
+      lineas.push(`Diagnóstico principal: ${evaluacion.diagnosticoPrincipal} ${registro.diagnosticoPrincipalNombre ?? ''} (${etiqueta('tipos-diagnostico', evaluacion.tipoDiagnostico)})`);
+    }
+    if (evaluacion.analisis) lineas.push(`Análisis: ${evaluacion.analisis}`);
+  }
+  return lineas;
+}
+
+/** `GET /diagnosticos?q=&limite=`: búsqueda por código o nombre en el subconjunto de demostración de CIE-10. */
+const buscarDiagnosticos = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
+  const sinTildes = (valor: string): string => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const q = sinTildes((p.query.get('q') ?? '').trim());
+  if (q.length < 2) return validacion({ q: 'Escriba al menos 2 caracteres para buscar.' });
+  const limite = Math.min(Math.max(Number(p.query.get('limite')) || 10, 1), 50);
+  return ok(s.diagnosticos.filter((d) => sinTildes(d.codigo).includes(q) || sinTildes(d.nombre).includes(q)).slice(0, limite));
+};
+
 const descargarPdf = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const caso = buscarCaso(s, p.parametros[0]);
   if (esRespuesta(caso)) return caso;
@@ -611,6 +676,7 @@ const descargarPdf = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     `Persona: ${nombreCompleto(caso.persona)} · ${caso.persona.tipoIdentificacion} ${caso.persona.numeroIdentificacion}`,
     `Apertura: ${caso.fechaApertura} · Estado: ${caso.estado} · Prioridad: ${caso.prioridad}`,
     `Atenciones APH vinculadas: ${caso.atenciones.map((a) => a.idAtencion).join(', ')}`,
+    ...lineasPrimerContacto(s, caso),
     ...caso.seguimientos.map((sg) => `Seguimiento ${sg.numeroSeguimiento} (${sg.fecha}): ${sg.nota}`),
     caso.cierre ? `Cierre: ${caso.cierre.motivo} (${caso.cierre.fecha})` : 'Caso abierto'
   ];
@@ -803,6 +869,7 @@ export const RUTAS_MOCK_PSICOLOGIA: readonly RutaMock[] = [
   { metodo: 'GET', patron: /^\/psicologia\/novedades\/([\w-]+)\/intentos$/, grupo: 'novedades', manejador: listarIntentos },
   { metodo: 'POST', patron: /^\/psicologia\/novedades\/([\w-]+)\/intentos$/, grupo: 'novedades', manejador: crearIntento },
   { metodo: 'POST', patron: /^\/psicologia\/novedades\/([\w-]+)\/primer-contacto$/, grupo: 'novedades', manejador: primerContacto },
+  { metodo: 'GET', patron: /^\/diagnosticos$/, grupo: 'catalogos', manejador: buscarDiagnosticos },
   { metodo: 'GET', patron: /^\/casos\/([\w-]+)$/, grupo: 'casos', manejador: obtenerCaso },
   { metodo: 'GET', patron: /^\/casos\/([\w-]+)\/seguimientos$/, grupo: 'casos', manejador: listarSeguimientos },
   { metodo: 'POST', patron: /^\/casos\/([\w-]+)\/seguimientos$/, grupo: 'casos', manejador: crearSeguimiento },

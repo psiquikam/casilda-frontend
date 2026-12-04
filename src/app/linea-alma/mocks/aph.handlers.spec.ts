@@ -400,7 +400,7 @@ describe('manejadores mock de APH', () => {
       const a = enGestion();
       const base = { tipoContexto: 'ATENCION_APH', idContexto: a.idAtencion };
       expect(llamar('POST', '/derivaciones/internas', { ...base, destino: 'NO_APLICA' }).estado).toBe(201);
-      expect(llamar('POST', '/rutas-externas', { ...base, entidad: 'SIN_DECISION', fechaActivacion: '2026-11-06' }).estado).toBe(201);
+      expect(llamar('POST', '/rutas-externas', { ...base, entidad: 'NO_ACEPTA_NO_DECIDE', fechaActivacion: '2026-11-06' }).estado).toBe(201);
     });
 
     it('acepta destinos del listado de APH y del completo', () => {
@@ -474,7 +474,8 @@ describe('manejadores mock de APH', () => {
     it('APH ofrece 3 remisiones internas; las externas son el listado completo, igual que en Psicología', () => {
       const largo = (nombre: string) => (llamar('GET', `/catalogos/${nombre}`).cuerpo as unknown[]).length;
       expect(largo('destinos-internos-aph')).toBe(3);
-      expect(largo('destinos-internos')).toBe(7);
+      // 7 instancias internas + 5 especialistas por convenio con Bienestar (Formulario Violeta, grupo propio).
+      expect(largo('destinos-internos')).toBe(12);
       expect(largo('rutas-externas')).toBe(16);
     });
 
