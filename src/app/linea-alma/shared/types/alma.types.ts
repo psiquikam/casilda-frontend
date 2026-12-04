@@ -133,7 +133,13 @@ export const DESTINOS_PELIGRO_INMINENTE: readonly string[] = ['SPYB', 'LINEA_123
  * persona no tomó ninguna decisión o de que no aplica (Violeta Te Orienta, sección 6). No exigen
  * consentimiento ni llegan a ninguna bandeja.
  */
-export const DESTINOS_SIN_DERIVACION: readonly string[] = ['SIN_DECISION', 'NO_APLICA'];
+export const DESTINOS_SIN_DERIVACION: readonly string[] = ['NO_ACEPTA_NO_DECIDE', 'NO_APLICA'];
+
+/** Grupo de `destinos-internos` con las remisiones a especialistas por convenio con Bienestar (Violeta, sección 6). */
+export const GRUPO_CONVENIO_BIENESTAR = 'CONVENIO_BIENESTAR';
+
+/** Entidad externa que abre el texto «¿Cuál?». */
+export const ENTIDAD_EXTERNA_OTRA = 'OTRA';
 
 /** Destinos internos que son módulos de Casilda: la remisión llega a su bandeja (revisión de flujos, 2026-11). */
 export const BANDEJA_POR_DESTINO_INTERNO: Readonly<Record<string, string>> = {
@@ -280,6 +286,10 @@ export interface ItemCatalogo {
   readonly codigo: string;
   readonly etiqueta: string;
   readonly activo: boolean;
+  /** Código del ítem del que depende (municipio → departamento, programa → unidad académica, subtipo → tipo de violencia). */
+  readonly padre?: string;
+  /** Agrupación dentro del mismo catálogo (p. ej. `CONVENIO_BIENESTAR` en `destinos-internos`). */
+  readonly grupo?: string;
 }
 
 /** Catálogos del módulo. Los oficiales no se han entregado (Q6): el mock sirve placeholders. */
@@ -300,7 +310,27 @@ export type NombreCatalogo =
   | 'dimensiones-salud-mental'
   | 'resultados-intento'
   | 'motivos-cierre-psicologia'
-  | 'vinculos-agresor';
+  | 'vinculos-agresor'
+  // Formulario Violeta (plan 2026-12-04)
+  | 'sexos'
+  | 'orientaciones-sexuales'
+  | 'estados-civiles'
+  | 'escolaridades'
+  | 'regimenes-salud'
+  | 'eps'
+  | 'departamentos'
+  | 'municipios'
+  | 'sedes'
+  | 'unidades-academicas'
+  | 'programas'
+  | 'discapacidades'
+  | 'tipos-violencia'
+  | 'subtipos-violencia'
+  | 'ambitos-hecho'
+  | 'lugares-ocurrencia'
+  | 'actividades-misionales'
+  | 'vinculos-agresor-udea'
+  | 'tipos-diagnostico';
 
 /** Catálogos conocidos, para validar el nombre que llega por URL o por configuración. */
 export const NOMBRES_CATALOGO: readonly NombreCatalogo[] = [
@@ -318,5 +348,24 @@ export const NOMBRES_CATALOGO: readonly NombreCatalogo[] = [
   'dimensiones-salud-mental',
   'resultados-intento',
   'motivos-cierre-psicologia',
-  'vinculos-agresor'
+  'vinculos-agresor',
+  'sexos',
+  'orientaciones-sexuales',
+  'estados-civiles',
+  'escolaridades',
+  'regimenes-salud',
+  'eps',
+  'departamentos',
+  'municipios',
+  'sedes',
+  'unidades-academicas',
+  'programas',
+  'discapacidades',
+  'tipos-violencia',
+  'subtipos-violencia',
+  'ambitos-hecho',
+  'lugares-ocurrencia',
+  'actividades-misionales',
+  'vinculos-agresor-udea',
+  'tipos-diagnostico'
 ];

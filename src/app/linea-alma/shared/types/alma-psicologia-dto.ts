@@ -152,9 +152,60 @@ export interface PresuntoAgresorDto {
   vinculo: string | null;
   convivencia: boolean | null;
   observaciones: string | null;
+  /** Formulario Violeta (bandera `violencias`). Obligatorio (3 a 100) solo si `vinculo` es `OTRO`. */
+  vinculoOtro?: string | null;
+  /** Formulario Violeta (bandera `violencias`). Código del catálogo `vinculos-agresor-udea`. */
+  vinculoUdea?: string | null;
 }
 
-export interface PrimerContactoRequestDto {
+// ───────── Formulario Violeta (plan 2026-12-04, contrato propuesto §6.1) ─────────
+
+/** Un tipo de violencia marcado en «sí» con sus subtipos. Un tipo ausente de la lista es «no». */
+export interface TipologiaViolenciaDto {
+  /** Código del catálogo `tipos-violencia`. */
+  tipo: string;
+  /** Códigos de `subtipos-violencia` cuyo `padre` es `tipo`. `NO_APLICA` excluye a los demás. */
+  subtipos: string[];
+}
+
+export interface ContextoHechosDto {
+  /** Código de `ambitos-hecho`. */
+  ambito: string | null;
+  /** Código de `lugares-ocurrencia`. */
+  lugar: string | null;
+  enActividadMisional: boolean | null;
+  /** Código de `actividades-misionales`. Obligatorio solo si `enActividadMisional` es `true`. */
+  actividadMisional: string | null;
+}
+
+export interface EvaluacionDto {
+  /** Texto de 10 a 4000. */
+  antecedentes: string | null;
+  /** Código vigente del catálogo CIE-10 (`GET /diagnosticos`). */
+  diagnosticoPrincipal: string | null;
+  /** Código de `tipos-diagnostico`. Obligatorio solo si hay `diagnosticoPrincipal`. */
+  tipoDiagnostico: string | null;
+  /** Texto de 10 a 4000. */
+  analisis: string | null;
+}
+
+/** Resultado de `GET /diagnosticos?q=` (búsqueda por código o nombre). */
+export interface DiagnosticoDto {
+  codigo: string;
+  nombre: string;
+}
+
+/** Bloques que el Formulario Violeta suma al primer contacto. Cada uno viaja solo con su bandera encendida. */
+export interface BloquesVioletaDto {
+  /** Bandera `violencias`: obligatorio. Con `false` no viajan tipología, contexto ni presunto agresor. */
+  relacionadaConViolencias?: boolean;
+  tipologiaViolencias?: TipologiaViolenciaDto[];
+  contextoHechos?: ContextoHechosDto | null;
+  /** Bandera `evaluacion`. Todo el bloque es opcional. */
+  evaluacion?: EvaluacionDto | null;
+}
+
+export interface PrimerContactoRequestDto extends BloquesVioletaDto {
   version: number;
   /** Variante verbal (F5). Sin él el servidor responde `422 CONSENTIMIENTO_REQUERIDO`. */
   consentimiento: ConsentimientoDto;
@@ -172,6 +223,17 @@ export interface PrimerContactoRequestDto {
    */
   vincularA?: string | 'CASO_NUEVO' | null;
 }
+
+/**
+ * Registro del primer contacto tal como lo devuelve el expediente (§6.4): la misma forma del envío,
+ * sin `version` ni `vincularA`. Solo llega a quien tiene `alma.notasClinicas.consultar`.
+ */
+export type PrimerContactoLecturaDto = Omit<PrimerContactoRequestDto, 'version' | 'vincularA'> & {
+  fechaRegistro: string;
+  autor: string | null;
+  /** Nombre del diagnóstico, para no tener que buscarlo aparte. */
+  diagnosticoPrincipalNombre?: string | null;
+};
 
 export interface AtencionVinculadaDto {
   idAtencion: string;
@@ -252,6 +314,8 @@ export interface CasoDto {
   gestionSimultanea: boolean;
   pdfDisponible: boolean;
   fechaActualizacion: string;
+  /** Registro completo del primer contacto (Formulario Violeta, §6.4). Ausente en casos anteriores. */
+  primerContacto?: PrimerContactoLecturaDto | null;
 }
 
 export interface PrimerContactoRespuestaDto {

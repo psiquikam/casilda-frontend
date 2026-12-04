@@ -47,6 +47,18 @@ export const environment = {
      * `docs/contratos/linea-alma/revision-backend-vs-front-2026-11-20.md`.
      */
     extensiones: false,
+    /**
+     * Bloques del Formulario Violeta en Psicología (plan `plan-formulario-violeta-pendientes-psicologia-2026-12-04.md`).
+     * Una bandera por bloque para que Backend los habilite de a uno: con `false` el bloque no se ve y sus
+     * campos no viajan (`almaContratoInterceptor`). **Ninguna se enciende en producción** hasta que el
+     * servidor valide y devuelva el bloque.
+     */
+    bloques: {
+      caracterizacionAmpliada: false,
+      violencias: false,
+      evaluacion: false,
+      remisionEspecialistas: false
+    },
     mocks: {
       catalogos: false,
       personas: false,

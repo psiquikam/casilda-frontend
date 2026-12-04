@@ -1,6 +1,7 @@
 import { HttpEvent, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { AGRESOR_VIOLENCIAS, BLOQUES_ALMA, BloquesAlma, CAMPOS_PRIMER_CONTACTO_POR_BLOQUE, PERSONA_AMPLIADA } from '../bloques/bloques-alma';
 import { separarNombre, unirNombre } from '../components/caracterizacion-form/caracterizacion-campos';
 
 /**
@@ -16,6 +17,9 @@ import { separarNombre, unirNombre } from '../components/caracterizacion-form/ca
  * 2. **Campos que el backend aún no admite** (`environment.lineaAlma.extensiones = false`): el backend
  *    valida cada cuerpo con una lista cerrada de campos y responde `400` a cualquier otro, así que se
  *    retiran antes de enviar. La interfaz oculta los controles correspondientes.
+ * 3. **Bloques del Formulario Violeta** (`environment.lineaAlma.bloques`): con la bandera de un bloque
+ *    apagada, sus campos se retiran del cuerpo. Es una segunda barrera: la interfaz ya no los muestra ni
+ *    los arma, pero un campo de más es un `400` y el registro clínico no se guarda.
  */
 const PERSONA_NO_ADMITIDOS = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad'] as const;
 const SOLICITANTE_NO_ADMITIDOS = ['correo', 'parentescoOtro'] as const;
@@ -28,7 +32,7 @@ function textoONulo(valor: unknown): string {
 }
 
 /** Cuerpo de una petición → forma que admite el backend. No modifica el original. */
-export function aContratoServidor(cuerpo: unknown, extensiones: boolean): unknown {
+export function aContratoServidor(cuerpo: unknown, extensiones: boolean, bloques: BloquesAlma = BLOQUES_ALMA): unknown {
   if (!esObjeto(cuerpo)) return cuerpo;
   const salida: Objeto = { ...cuerpo };
 
@@ -45,9 +49,22 @@ export function aContratoServidor(cuerpo: unknown, extensiones: boolean): unknow
     }
     delete persona['nombres'];
     delete persona['apellidos'];
-    if (!extensiones) for (const campo of PERSONA_NO_ADMITIDOS) delete persona[campo];
+    // Los tres campos de `extensiones` también los habilita la caracterización ampliada (plan F2).
+    if (!extensiones && !bloques.caracterizacionAmpliada) for (const campo of PERSONA_NO_ADMITIDOS) delete persona[campo];
+    if (!bloques.caracterizacionAmpliada) for (const campo of PERSONA_AMPLIADA) delete persona[campo];
     salida['persona'] = persona;
   }
+
+  if (!bloques.violencias) {
+    for (const campo of CAMPOS_PRIMER_CONTACTO_POR_BLOQUE.violencias) delete salida[campo];
+    if (esObjeto(salida['presuntoAgresor'])) {
+      const agresor: Objeto = { ...salida['presuntoAgresor'] };
+      for (const campo of AGRESOR_VIOLENCIAS) delete agresor[campo];
+      salida['presuntoAgresor'] = agresor;
+    }
+  }
+  if (!bloques.evaluacion) for (const campo of CAMPOS_PRIMER_CONTACTO_POR_BLOQUE.evaluacion) delete salida[campo];
+  if (!bloques.remisionEspecialistas) delete salida['entidadOtra'];
 
   if (!extensiones) {
     delete salida['lugarOcurrencia'];
