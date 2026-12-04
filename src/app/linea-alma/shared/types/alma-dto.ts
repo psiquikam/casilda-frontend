@@ -67,6 +67,27 @@ export interface PersonaAtencionDto {
   identidadGenero?: string | null;
   /** Código del catálogo `vinculos-udea`. */
   vinculoUniversidad?: string | null;
+
+  // ───── Formulario Violeta (plan 2026-12-04, §6.1). Solo Psicología, con la bandera `caracterizacionAmpliada`. ─────
+  telefonoAdicional?: string | null;
+  /** Códigos de `departamentos` y `municipios` (el municipio pertenece al departamento). */
+  departamento?: string | null;
+  municipio?: string | null;
+  direccion?: string | null;
+  barrio?: string | null;
+  sexo?: string | null;
+  orientacionSexual?: string | null;
+  estadoCivil?: string | null;
+  escolaridad?: string | null;
+  regimenSalud?: string | null;
+  eps?: string | null;
+  /** Solo si el vínculo con la universidad no es `EXTERNO` ni `SIN_VINCULO`. El programa pertenece a la unidad académica. */
+  sede?: string | null;
+  unidadAcademica?: string | null;
+  programa?: string | null;
+  discapacidad?: string | null;
+  /** Obligatorio (3 a 100) solo si `discapacidad` es `OTRA`. */
+  discapacidadOtra?: string | null;
 }
 
 /**
@@ -162,6 +183,8 @@ export interface RutaExternaDto {
   consentimiento: ConsentimientoDto | null;
   /** Solo con `environment.lineaAlma.extensiones`: el backend real no lo devuelve. */
   seguimientos?: SeguimientoRemisionDto[];
+  /** Formulario Violeta (§6.3): cuál entidad, cuando `entidad` es `OTRA`. */
+  entidadOtra?: string | null;
 }
 
 /** Atención APH completa. Para el rol Psicología solo trae notas `APH` (RNF-ALMA-002). */
@@ -256,6 +279,8 @@ export interface RutaExternaCrearDto {
   fechaActivacion: string;
   peligroInminente?: boolean;
   consentimiento?: ConsentimientoDto | null;
+  /** Formulario Violeta (§6.3): obligatorio (3 a 100) solo si `entidad` es `OTRA`. Viaja con la bandera `remisionEspecialistas`. */
+  entidadOtra?: string | null;
 }
 
 export interface RutaExternaActualizarDto {

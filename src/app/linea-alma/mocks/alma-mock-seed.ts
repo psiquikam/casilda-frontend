@@ -167,26 +167,26 @@ export const CATALOGOS_SEMILLA: Record<string, ItemCatalogo[]> = {
     ['UAD', 'Unidad de Asuntos Disciplinarios 3-4'],
     ['PSICOORIENTACION_GENERO', 'Psicoorientación con perspectiva de género'],
     ['MASCULINIDADES', 'Programa de masculinidades'],
-    ['SIN_DECISION', 'No acepta / No toma ninguna decisión en esta sesión'],
+    ['NO_ACEPTA_NO_DECIDE', 'No acepta / No toma ninguna decisión en esta sesión'],
     ['NO_APLICA', 'No aplica']
   ),
   'rutas-externas': items(
     ['CODIGO_FUCSIA', 'Código Fucsia (ACV)'],
     ['COMISARIA_FAMILIA', 'Comisaría de Familia – CDF'],
     ['DEFENSORIA_PUEBLO', 'Defensoría del Pueblo'],
-    ['DUPLA_PSICOJURIDICA', 'Dupla Psico jurídica - Secretaría Mujeres Medellín'],
+    ['DUPLA_PSICOJURIDICA_SECRETARIA_MUJERES_MEDELLIN', 'Dupla Psico jurídica - Secretaría Mujeres Medellín'],
     ['FISCALIA', 'Fiscalía General de la Nación – FGN'],
-    ['GERENCIA_DIVERSIDADES', 'Gerencia de Diversidades Sexuales e Identidades de Género – Medellín'],
+    ['GERENCIA_DIVERSIDADES_MEDELLIN', 'Gerencia de Diversidades Sexuales e Identidades de Género – Medellín'],
     ['INSPECCION_POLICIA', 'Inspección de Policía'],
     ['LINEA_123_AGENCIA_MUJER', 'Línea 123 Agencia Mujer Medellín'],
     ['LINEA_123_MUJER_ANTIOQUIA', 'Línea 123 Mujer Antioquia'],
-    ['LINEA_122', 'Línea 122 - Fiscalía'],
-    ['LINEA_155', 'Línea 155 - Nacional'],
+    ['LINEA_122_FISCALIA', 'Línea 122 - Fiscalía'],
+    ['LINEA_155_NACIONAL', 'Línea 155 - Nacional'],
     ['MODULO_DIVERSO_123', 'Módulo Diverso Línea 123 Social'],
     ['PROCURADURIA', 'Procuraduría General de la Nación'],
     ['RUTA_SALUD', 'Ruta de salud'],
     ['OTRA', 'Otra (¿Cuál?)'],
-    ['SIN_DECISION', 'No acepta / No toma ninguna decisión en esta sesión']
+    ['NO_ACEPTA_NO_DECIDE', 'No acepta / No toma ninguna decisión en esta sesión']
   ),
   // Listado acordado por APH durante la llamada.
   'destinos-internos-aph': items(

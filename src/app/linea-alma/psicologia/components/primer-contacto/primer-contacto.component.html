@@ -39,7 +39,7 @@
           <p class="pc__nota">APH ya registró un consentimiento {{ c.medio === 'VERBAL' ? 'verbal' : 'digital' }} el {{ c.fechaRegistro | date: 'd MMM y, h:mm a' }} para la derivación. El de la atención psicológica se registra aparte.</p>
         }
         <div class="pc__botones">
-          <button type="button" class="boton boton--primario" (click)="irA(1)">Siguiente</button>
+          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
         </div>
       </div>
     </mat-step>
@@ -48,10 +48,10 @@
     <mat-step label="Caracterización">
       <div class="pc__paso">
         <p>Complete o corrija lo que APH alcanzó a registrar.</p>
-        <app-caracterizacion-form [grupo]="caracterizacion" prefijoId="pc-car" />
+        <app-caracterizacion-form [grupo]="caracterizacion" prefijoId="pc-car" perfil="PSICOLOGIA" />
         <div class="pc__botones">
-          <button type="button" class="boton boton--secundario" (click)="irA(0)">Anterior</button>
-          <button type="button" class="boton boton--primario" (click)="irA(2)">Siguiente</button>
+          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
         </div>
       </div>
     </mat-step>
@@ -82,18 +82,23 @@
           @if (error('valoracion', 'descripcion', 'La valoración'); as e) { <mat-error>{{ e }}</mat-error> }
         </mat-form-field>
         <div class="pc__botones">
-          <button type="button" class="boton boton--secundario" (click)="irA(1)">Anterior</button>
-          <button type="button" class="boton boton--primario" (click)="irA(3)">Siguiente</button>
+          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
         </div>
       </div>
     </mat-step>
 
-    <!-- 4. Dimensiones -->
-    <mat-step label="Dimensiones">
+    <!-- 4. Dimensiones / Componentes de atención -->
+    <mat-step [label]="etiquetaComponentes">
       <div class="pc__paso">
         <fieldset class="pc__fieldset">
-          <legend>Clasificación por dimensiones de salud mental</legend>
-          <p class="pc__nota">Catálogo provisional («Dimensión 1…15») hasta recibir el oficial. Marque las que apliquen.</p>
+          @if (bloqueViolencias) {
+            <legend>Componentes de atención</legend>
+            <p class="pc__nota">Marque los componentes que se abordaron en la atención.</p>
+          } @else {
+            <legend>Clasificación por dimensiones de salud mental</legend>
+            <p class="pc__nota">Catálogo provisional («Dimensión 1…15») hasta recibir el oficial. Marque las que apliquen.</p>
+          }
           @if (errorCatalogos()) {
             <div class="casilda-alerta casilda-alerta--peligro" role="alert">
               <mat-icon aria-hidden="true">error_outline</mat-icon>
@@ -110,14 +115,42 @@
           </div>
         </fieldset>
         <div class="pc__botones">
-          <button type="button" class="boton boton--secundario" (click)="irA(2)">Anterior</button>
-          <button type="button" class="boton boton--primario" (click)="irA(4)">Siguiente</button>
+          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
         </div>
       </div>
     </mat-step>
 
-    <!-- 5. Presunto agresor (opcional) -->
-    <mat-step label="Presunto agresor">
+    <!-- Violencias (Formulario Violeta): pregunta de entrada y tipología -->
+    @if (visible('violencias')) {
+      <mat-step label="Violencias">
+        <div class="pc__paso">
+          <app-tipologia-violencias [valor]="tipologia()" (valorChange)="cambiarTipologia($event)" [deshabilitado]="soloLectura()" [error]="errorViolencias()" prefijoId="pc-vio" />
+          <div class="pc__botones">
+            <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+            <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+          </div>
+        </div>
+      </mat-step>
+    }
+
+    <!-- Contexto de los hechos: solo si la atención está relacionada con violencias -->
+    @if (visible('contexto')) {
+      <mat-step label="Contexto de los hechos">
+        <div class="pc__paso">
+          <p class="pc__nota">Opcional. Registre solo lo que la persona quiera contar.</p>
+          <app-contexto-hechos [grupo]="contexto" prefijoId="pc-ctx" />
+          <div class="pc__botones">
+            <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+            <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+          </div>
+        </div>
+      </mat-step>
+    }
+
+    <!-- Presunto agresor (opcional). Con la bandera `violencias`, solo si la atención está relacionada con violencias -->
+    @if (visible('agresor')) {
+    <mat-step [label]="etiquetaAgresor">
       <div class="pc__paso" [formGroup]="agresor">
         <p class="pc__nota">Opcional. Registre solo lo que la persona quiera contar; ningún campo bloquea el guardado.</p>
         <div class="spyb-grid">
@@ -160,6 +193,28 @@
               </mat-select>
             </mat-form-field>
           </div>
+          @if (vinculoEsOtro()) {
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="¿Cuál vínculo?" para="pc-agr-vinculoOtro" [obligatorio]="true" />
+              <mat-form-field appearance="outline">
+                <input matInput id="pc-agr-vinculoOtro" formControlName="vinculoOtro" maxlength="100" placeholder="Ej: Vecino" autocomplete="off" />
+                @if (error('agresor', 'vinculoOtro', 'El vínculo'); as e) { <mat-error>{{ e }}</mat-error> }
+              </mat-form-field>
+            </div>
+          }
+          @if (bloqueViolencias) {
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="Vínculo con la UdeA" para="pc-agr-vinculoUdea" ayuda="Relación del presunto ofensor con la Universidad de Antioquia." />
+              <mat-form-field appearance="outline">
+                <mat-select id="pc-agr-vinculoUdea" formControlName="vinculoUdea" placeholder="Seleccione una opción">
+                  <mat-option value="">Sin dato</mat-option>
+                  @for (v of vinculosUdeaCatalogo(); track v.codigo) {
+                    <mat-option [value]="v.codigo">{{ v.etiqueta }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+          }
           <div class="spyb-campo">
             <app-etiqueta-campo texto="¿Conviven?" para="pc-agr-convivencia" ayuda="Si la persona atendida y el presunto agresor viven juntos." />
             <mat-form-field appearance="outline">
@@ -179,14 +234,30 @@
           </mat-form-field>
         </div>
         <div class="pc__botones">
-          <button type="button" class="boton boton--secundario" (click)="irA(3)">Anterior</button>
-          <button type="button" class="boton boton--primario" (click)="irA(5)">Siguiente</button>
+          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
         </div>
       </div>
     </mat-step>
 
-    <!-- 6. Acuerdos y próximo control -->
-    <mat-step label="Acuerdos y control">
+    }
+
+    <!-- Evaluación (Formulario Violeta): todo el paso es opcional -->
+    @if (visible('evaluacion')) {
+      <mat-step label="Evaluación">
+        <div class="pc__paso">
+          <p class="pc__nota">Opcional. El diagnóstico se elige del catálogo; si lo registra, indique el tipo.</p>
+          <app-evaluacion [grupo]="evaluacion" prefijoId="pc-eva" />
+          <div class="pc__botones">
+            <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+            <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+          </div>
+        </div>
+      </mat-step>
+    }
+
+    <!-- Acuerdos y próximo control («Plan, acuerdos y control» con la bandera `evaluacion`) -->
+    <mat-step [label]="etiquetaPlan">
       <div class="pc__paso" [formGroup]="acuerdos">
         <mat-form-field appearance="outline">
           <mat-label>Acuerdos con la persona</mat-label>
@@ -236,7 +307,7 @@
         }
 
         <div class="pc__botones">
-          <button type="button" class="boton boton--secundario" (click)="irA(4)">Anterior</button>
+          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
           @if (!soloLectura()) {
             <button type="button" class="boton boton--primario" [disabled]="enviando()" (click)="guardar()">
               {{ enviando() ? 'Guardando…' : 'Guardar y crear el caso' }}

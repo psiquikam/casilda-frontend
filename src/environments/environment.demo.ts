@@ -25,6 +25,12 @@ const todosLosGruposSimulados = Object.fromEntries(
   Object.keys(produccion.lineaAlma.mocks).map((grupo) => [grupo, true])
 ) as { [K in keyof GruposMockAlma]: boolean };
 
+type BloquesAlma = typeof produccion.lineaAlma.bloques;
+
+const todosLosBloques = Object.fromEntries(
+  Object.keys(produccion.lineaAlma.bloques).map((bloque) => [bloque, true])
+) as { [K in keyof BloquesAlma]: boolean };
+
 type GruposMockSeguridad = typeof produccion.seguridadPyB.mocks;
 
 const seguridadSimulada = Object.fromEntries(
@@ -40,6 +46,8 @@ export const environment = {
     ...produccion.lineaAlma,
     // Con el servidor simulado se muestran también los campos que el backend real aún no admite.
     extensiones: true,
+    // Los bloques del Formulario Violeta solo existen contra el servidor simulado.
+    bloques: todosLosBloques,
     mocks: todosLosGruposSimulados
   },
   uad: {

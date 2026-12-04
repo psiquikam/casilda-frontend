@@ -30,6 +30,9 @@
           @for (d of internas(); track d.idDerivacion) {
             <li class="panel__item">
               <strong>{{ etiquetaDestino(d.destino) }}</strong>
+              @if (esEspecialista(d.destino)) {
+                <span class="panel__tipo"><mat-icon aria-hidden="true">handshake</mat-icon> Especialista por convenio con Bienestar</span>
+              }
               <span class="panel__meta">{{ (d.fechaEnvio ?? d.fechaRegistro) | date: 'd MMM y, h:mm a' }} · {{ etiquetaEstadoInterna(d.estado) }}</span>
               <span>{{ d.motivo }}</span>
               @if (d.resultado) { <span><em>Resultado:</em> {{ d.resultado }}</span> }
@@ -87,12 +90,12 @@
           <mat-form-field appearance="outline">
             <mat-label>Instancia interna</mat-label>
             <mat-select formControlName="destino" id="der-destino">
-              @for (d of destinos(); track d.codigo) {
+              @for (d of instancias(); track d.codigo) {
                 <mat-option [value]="d.codigo">{{ d.etiqueta }}</mat-option>
               }
             </mat-select>
             @if (bandejaDe(formInterna.controls.destino.value); as bandeja) {
-              <mat-hint>La remisión llega a la bandeja del módulo {{ bandeja }}.</mat-hint>
+              <mat-hint>{{ bandeja }} tiene módulo en Casilda. La remisión queda registrada aquí; confirme con ese equipo que la recibió.</mat-hint>
             }
             @if (error('interna', 'destino', 'la instancia interna'); as e) { <mat-error>{{ e }}</mat-error> }
           </mat-form-field>
@@ -122,6 +125,53 @@
       }
     </div>
 
+    <!-- ───────── Especialistas por convenio con Bienestar (Formulario Violeta; solo Psicología) ───────── -->
+    @if (conEspecialistas() && !soloLectura()) {
+      <div class="panel__bloque">
+        <div class="panel__cabecera">
+          <h4>Especialistas por convenio con Bienestar</h4>
+          @if (formularioAbierto() !== 'especialistas') {
+            <button type="button" class="boton boton--secundario" (click)="abrir('especialistas')">
+              <mat-icon aria-hidden="true">add</mat-icon> Remitir a especialistas
+            </button>
+          }
+        </div>
+        <p class="panel__vacio">Cada especialista elegido queda como una remisión interna en el listado de arriba.</p>
+
+        @if (formularioAbierto() === 'especialistas') {
+          <form class="panel__form" [formGroup]="formEspecialistas" (ngSubmit)="guardarEspecialistas()" novalidate aria-label="Nueva remisión a especialistas por convenio">
+            <fieldset class="panel__fieldset" id="esp-destinos" tabindex="-1">
+              <legend>Especialistas <span class="required-star" aria-hidden="true">*</span><span class="visually-hidden">(obligatorio)</span></legend>
+              @for (e of especialistas(); track e.codigo) {
+                <mat-checkbox [checked]="especialistaMarcado(e.codigo)" (change)="alternarEspecialista(e.codigo, $event.checked)">{{ e.etiqueta }}</mat-checkbox>
+              } @empty {
+                <p class="panel__vacio">El catálogo no trae especialistas por convenio.</p>
+              }
+              @if (formEspecialistas.controls.destinos.touched && formEspecialistas.controls.destinos.invalid) {
+                <p class="panel__aviso" role="alert">Elija al menos un especialista.</p>
+              }
+            </fieldset>
+            <mat-form-field appearance="outline">
+              <mat-label>Motivo de la remisión</mat-label>
+              <textarea matInput formControlName="motivo" id="esp-motivo" rows="3" maxlength="500" autocomplete="off"></textarea>
+              <mat-hint>Se registra el mismo motivo en cada remisión. Escriba solo lo necesario.</mat-hint>
+              @if (error('especialistas', 'motivo', 'el motivo'); as e) { <mat-error>{{ e }}</mat-error> }
+            </mat-form-field>
+            @if (!consentimiento()) {
+              <app-consentimiento-informado [(valor)]="consentimientoLocal" />
+            }
+            @if (formEspecialistas.touched && !consentimientoVigente()) {
+              <p class="panel__aviso" role="alert">Falta registrar el consentimiento de la persona para esta remisión.</p>
+            }
+            <div class="panel__acciones">
+              <button type="submit" class="boton boton--primario" [disabled]="enviando()">Registrar remisiones</button>
+              <button type="button" class="boton boton--secundario" (click)="cancelar()">Cancelar</button>
+            </div>
+          </form>
+        }
+      </div>
+    }
+
     <!-- ───────── Remisiones y/o rutas externas ───────── -->
     <div class="panel__bloque">
       <div class="panel__cabecera">
@@ -139,7 +189,7 @@
         <ul class="panel__lista">
           @for (r of externas(); track r.idRuta) {
             <li class="panel__item">
-              <strong>{{ etiquetaEntidad(r.entidad) }}</strong>
+              <strong>{{ etiquetaEntidad(r.entidad) }}@if (r.entidadOtra) {: {{ r.entidadOtra }} }</strong>
               <span class="panel__meta">Remitida el {{ r.fechaActivacion | date: 'd MMM y' }} · {{ estadosRuta[r.estado] }}</span>
               <span>{{ r.motivo }}</span>
               @if (r.resultado) { <span><em>Resultado:</em> {{ etiquetaResultado(r.resultado) }}</span> }
@@ -217,6 +267,14 @@
             </mat-select>
             @if (error('externa', 'entidad', 'la entidad'); as e) { <mat-error>{{ e }}</mat-error> }
           </mat-form-field>
+          @if (entidadEsOtra()) {
+            <mat-form-field appearance="outline">
+              <mat-label>¿Cuál entidad?</mat-label>
+              <input matInput formControlName="entidadOtra" id="ext-entidadOtra" maxlength="100" required autocomplete="off" />
+              <mat-hint>Nombre de la entidad, de 3 a 100 caracteres.</mat-hint>
+              @if (error('externa', 'entidadOtra', 'cuál entidad'); as e) { <mat-error>{{ e }}</mat-error> }
+            </mat-form-field>
+          }
           <app-selector-fecha
             formControlName="fechaActivacion"
             idCampo="ext-fecha"
@@ -228,7 +286,7 @@
           <mat-form-field appearance="outline">
             <mat-label>Motivo de la remisión{{ sinDerivacion(formExterna.controls.entidad.value) ? ' (opcional)' : '' }}</mat-label>
             <textarea matInput formControlName="motivo" id="ext-motivo" rows="3" autocomplete="off"></textarea>
-            <mat-hint>Si eligió «Otra», indique cuál entidad.</mat-hint>
+            @if (!conEntidadOtra) { <mat-hint>Si eligió «Otra», indique cuál entidad.</mat-hint> }
             @if (error('externa', 'motivo', 'el motivo'); as e) { <mat-error>{{ e }}</mat-error> }
           </mat-form-field>
 

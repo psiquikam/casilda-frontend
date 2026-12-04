@@ -13,6 +13,8 @@ import {
 import {
   CANALES_INGRESO,
   DESTINOS_SIN_DERIVACION,
+  ENTIDAD_EXTERNA_OTRA,
+  GRUPO_CONVENIO_BIENESTAR,
   ESTADOS_EDITABLES_APH,
   LUGARES_OCURRENCIA,
   TRIAJES
@@ -346,6 +348,10 @@ const crearDerivacionInterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMoc
   const destinos = [...(s.catalogos.get('destinos-internos') ?? []), ...(s.catalogos.get('destinos-internos-aph') ?? [])];
   const faltantes: Record<string, string> = {};
   if (!destinos.some((d) => d.codigo === c.destino)) faltantes['destino'] = 'Seleccione a qué dependencia se deriva.';
+  // Formulario Violeta (§6.3): un especialista por convenio es una remisión interna, pero solo con su bandera.
+  else if (!s.bloques.remisionEspecialistas && destinos.some((d) => d.codigo === c.destino && d.grupo === GRUPO_CONVENIO_BIENESTAR)) {
+    faltantes['destino'] = 'La remisión a especialistas por convenio todavía no está habilitada.';
+  }
   if (!DESTINOS_SIN_DERIVACION.includes(c.destino) && !minimoNota(c.motivo, 5)) faltantes['motivo'] = 'Escriba el motivo de la derivación.';
   if (Object.keys(faltantes).length) return validacion(faltantes);
   if (!DESTINOS_SIN_DERIVACION.includes(c.destino) && c.peligroInminente !== true && !consentimientoValido(c.consentimiento)) {
@@ -388,6 +394,15 @@ const crearRutaExterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   if (!entidades.some((e) => e.codigo === c.entidad)) faltantes['entidad'] = 'Seleccione la entidad.';
   if (!DESTINOS_SIN_DERIVACION.includes(c.entidad) && !minimoNota(c.motivo, 5)) faltantes['motivo'] = 'Escriba el motivo de la activación.';
   if (!c.fechaActivacion) faltantes['fechaActivacion'] = 'Indique la fecha de remisión.';
+  // Formulario Violeta (§6.3): «¿cuál?» obligatorio (3 a 100) solo si la entidad es «Otra». Sin la bandera el campo no existe.
+  const entidadOtra: string = typeof c.entidadOtra === 'string' ? c.entidadOtra.trim() : '';
+  if (!s.bloques.remisionEspecialistas) {
+    if ('entidadOtra' in c) faltantes['entidadOtra'] = 'Campo no permitido.';
+  } else if (c.entidad === ENTIDAD_EXTERNA_OTRA) {
+    if (entidadOtra.length < 3 || entidadOtra.length > 100) faltantes['entidadOtra'] = 'Indique cuál entidad (de 3 a 100 caracteres).';
+  } else if (entidadOtra) {
+    faltantes['entidadOtra'] = 'Solo aplica cuando la entidad es «Otra».';
+  }
   if (Object.keys(faltantes).length) return validacion(faltantes);
   if (!DESTINOS_SIN_DERIVACION.includes(c.entidad) && c.peligroInminente !== true && !consentimientoValido(c.consentimiento)) {
     return errorMock(422, 'CONSENTIMIENTO_REQUERIDO', 'No se puede activar la ruta sin consentimiento informado.');
@@ -404,7 +419,8 @@ const crearRutaExterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     resultado: null,
     peligroInminente: c.peligroInminente === true,
     consentimiento: c.consentimiento ?? null,
-    seguimientos: []
+    seguimientos: [],
+    ...(s.bloques.remisionEspecialistas ? { entidadOtra: c.entidad === ENTIDAD_EXTERNA_OTRA ? entidadOtra : null } : {})
   };
   s.rutasExternas.push(ruta);
   const atencion = s.atenciones.get(c.idContexto);

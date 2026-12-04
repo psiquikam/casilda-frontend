@@ -11,6 +11,7 @@ describe('Entornos desplegables', () => {
     expect(Object.values(produccion.seguridadPyB.mocks).some(Boolean)).toBeFalse();
     // Lo que el backend real aún no admite no se muestra ni se envía.
     expect(produccion.lineaAlma.extensiones).toBeFalse();
+    expect(Object.values(produccion.lineaAlma.bloques).some(Boolean)).toBeFalse();
     // Sin endpoint en el backend, un formulario público que falla no se publica.
     expect(produccion.features.uadQuejaAnonima).toBeFalse();
     expect(produccion.features.uadMisReportes).toBeFalse();
@@ -32,5 +33,7 @@ describe('Entornos desplegables', () => {
     expect(Object.keys(demo.lineaAlma.mocks).sort()).toEqual(Object.keys(produccion.lineaAlma.mocks).sort());
     expect(Object.values(demo.lineaAlma.mocks).every(Boolean)).toBeTrue();
     expect(demo.lineaAlma.extensiones).toBeTrue();
+    expect(Object.keys(demo.lineaAlma.bloques).sort()).toEqual(Object.keys(produccion.lineaAlma.bloques).sort());
+    expect(Object.values(demo.lineaAlma.bloques).every(Boolean)).toBeTrue();
   });
 });

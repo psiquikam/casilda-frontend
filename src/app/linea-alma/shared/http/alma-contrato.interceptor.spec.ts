@@ -1,3 +1,4 @@
+import { SIN_BLOQUES, TODOS_LOS_BLOQUES } from '../bloques/bloques-alma';
 import { aContratoServidor, desdeContratoServidor } from './alma-contrato.interceptor';
 
 /** Contrato real del backend (rama `feat/psicologia-bandeja-novedades`): nombres separados y lista cerrada de campos. */
@@ -24,7 +25,7 @@ describe('almaContratoInterceptor', () => {
 
     it('sin extensiones retira lo que el backend no admite; con extensiones lo conserva', () => {
       const cuerpo = { persona, lugarOcurrencia: 'DENTRO_UDEA', solicitante: { esTercero: true, nombres: 'X', correo: 'a@b.co', parentescoOtro: 'Vecina' } };
-      const sin = aContratoServidor(cuerpo, false) as { persona: Record<string, unknown>; lugarOcurrencia?: string; solicitante: Record<string, unknown> };
+      const sin = aContratoServidor(cuerpo, false, SIN_BLOQUES) as { persona: Record<string, unknown>; lugarOcurrencia?: string; solicitante: Record<string, unknown> };
       expect(sin.persona['fechaNacimiento']).toBeUndefined();
       expect(sin.persona['identidadGenero']).toBeUndefined();
       expect(sin.persona['vinculoUniversidad']).toBeUndefined();
@@ -35,6 +36,45 @@ describe('almaContratoInterceptor', () => {
       const con = aContratoServidor(cuerpo, true) as { persona: Record<string, unknown>; lugarOcurrencia?: string };
       expect(con.persona['fechaNacimiento']).toBe('2000-01-01');
       expect(con.lugarOcurrencia).toBe('DENTRO_UDEA');
+    });
+
+    describe('bloques del Formulario Violeta', () => {
+      const violeta = {
+        persona: { ...persona, sexo: 'MUJER', municipio: '05001', discapacidad: 'OTRA' },
+        dimensiones: ['ANSIEDAD'],
+        relacionadaConViolencias: true,
+        tipologiaViolencias: [{ tipo: 'FISICA', subtipos: [] }],
+        contextoHechos: { lugar: 'DENTRO_UDEA' },
+        presuntoAgresor: { nombres: 'Persona', vinculo: 'OTRO', vinculoOtro: 'Vecino', vinculoUdea: 'EXTERNO' },
+        evaluacion: { diagnosticoPrincipal: 'Z733' },
+        entidadOtra: 'Entidad ficticia'
+      };
+      type Salida = Record<string, unknown> & { persona: Record<string, unknown>; presuntoAgresor: Record<string, unknown> };
+
+      it('con las banderas apagadas no sale a la red ningún campo nuevo', () => {
+        const salida = aContratoServidor(violeta, false, SIN_BLOQUES) as Salida;
+        for (const campo of ['relacionadaConViolencias', 'tipologiaViolencias', 'contextoHechos', 'evaluacion', 'entidadOtra']) expect(salida[campo]).withContext(campo).toBeUndefined();
+        for (const campo of ['sexo', 'municipio', 'discapacidad', 'fechaNacimiento']) expect(salida.persona[campo]).withContext(campo).toBeUndefined();
+        expect(salida.presuntoAgresor).toEqual({ nombres: 'Persona', vinculo: 'OTRO' });
+        expect(salida['dimensiones']).toEqual(['ANSIEDAD']);
+      });
+
+      it('con las banderas encendidas viajan, y la caracterización ampliada habilita los tres campos de extensiones', () => {
+        const salida = aContratoServidor(violeta, false, TODOS_LOS_BLOQUES) as Salida;
+        expect(salida['relacionadaConViolencias']).toBeTrue();
+        expect(salida['evaluacion']).toEqual({ diagnosticoPrincipal: 'Z733' });
+        expect(salida.persona['sexo']).toBe('MUJER');
+        expect(salida.persona['fechaNacimiento']).toBe('2000-01-01');
+        expect(salida.presuntoAgresor['vinculoUdea']).toBe('EXTERNO');
+        expect(salida['entidadOtra']).toBe('Entidad ficticia');
+      });
+
+      it('cada bandera retira solo lo suyo', () => {
+        const salida = aContratoServidor(violeta, false, { ...SIN_BLOQUES, evaluacion: true }) as Salida;
+        expect(salida['evaluacion']).toBeDefined();
+        expect(salida['relacionadaConViolencias']).toBeUndefined();
+        expect(salida.persona['sexo']).toBeUndefined();
+      });
     });
 
     it('no modifica el cuerpo original ni toca lo que no es un objeto', () => {

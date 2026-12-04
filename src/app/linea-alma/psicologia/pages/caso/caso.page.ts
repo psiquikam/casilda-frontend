@@ -23,6 +23,7 @@ import {
   ItemCatalogo
 } from '../../../shared/types/alma.types';
 import { CierreCasoDialogComponent, CierreCasoDialogData, CierreCasoResultado } from '../../components/cierre-caso-dialog/cierre-caso-dialog.component';
+import { RegistroPrimerContactoComponent } from '../../components/registro-primer-contacto/registro-primer-contacto.component';
 import { SeguimientosComponent } from '../../components/seguimientos/seguimientos.component';
 import { CasoAlma, CasosAlmaService } from '../../services/casos-alma.service';
 import { NotificacionesPsicologiaService } from '../../services/notificaciones-psicologia.service';
@@ -37,7 +38,8 @@ const TIPOS_NOTA_CLINICOS: readonly TipoNota[] = ['APH', 'PSICO', 'SEGTO', 'POST
  * clínica por separado (RN-ALMA-04), dimensiones, presunto agresor, atenciones APH vinculadas
  * (1:N), línea de tiempo (`NotasTimeline`), seguimientos, derivaciones (`PanelDerivaciones` con
  * contexto `CASO`), alertas, cierre con motivo predefinido y PDF (solo con `alma.pdf.exportar`),
- * y `AuditTrail`. Tras el cierre queda de solo lectura.
+ * y `AuditTrail`. Tras el cierre queda de solo lectura. Con `alma.notasClinicas.consultar` muestra
+ * además el «Registro del primer contacto» (bloques del Formulario Violeta que se diligenciaron).
  *
  * Si se llega desde el primer contacto y el expediente responde 404, se muestra el número del caso
  * y «expediente no disponible todavía» en vez del error genérico.
@@ -52,6 +54,7 @@ const TIPOS_NOTA_CLINICOS: readonly TipoNota[] = ['APH', 'PSICO', 'SEGTO', 'POST
     AuditTrailComponent,
     NotasTimelineComponent,
     PanelDerivacionesComponent,
+    RegistroPrimerContactoComponent,
     SeguimientosComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,6 +102,8 @@ export class CasoPage implements OnInit {
   protected readonly puedeCerrar = computed(() => (this.caso()?.activo ?? false) && this.permisos.tiene('alma.psicologia.cerrar'));
   protected readonly puedeExportarPdf = computed(() => this.permisos.tiene('alma.pdf.exportar'));
   protected readonly puedeVerAph = computed(() => this.permisos.tiene('alma.aph.consultar'));
+  /** El registro del primer contacto trae datos clínicos y sensibles (Formulario Violeta, F6). */
+  protected readonly puedeVerRegistroClinico = computed(() => this.permisos.tiene('alma.notasClinicas.consultar'));
   protected readonly contexto = computed(() => ({ tipo: 'CASO' as const, id: this.caso()?.numeroCaso ?? '' }));
   protected readonly etiquetasDimensiones = computed(() => etiquetasDe(this.dimensiones(), this.caso()?.dimensiones ?? []));
   protected readonly etiquetaVinculo = computed(() => {
