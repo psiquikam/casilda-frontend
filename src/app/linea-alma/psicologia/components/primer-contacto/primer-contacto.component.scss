@@ -121,8 +121,7 @@
   max-width: 360px;
 }
 
-@media (max-width: 768px) {
-  .pc__stepper ::ng-deep .mat-horizontal-stepper-header-container {
-    overflow-x: auto;
-  }
+// Con el Formulario Violeta el flujo llega a nueve pasos: la cabecera se desplaza en vez de comprimirse.
+.pc__stepper ::ng-deep .mat-horizontal-stepper-header-container {
+  overflow-x: auto;
 }
