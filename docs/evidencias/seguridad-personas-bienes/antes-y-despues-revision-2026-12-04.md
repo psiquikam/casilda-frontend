@@ -14,7 +14,8 @@ Fuente: `REVISIÓN SEG PYB_04-12-2026.docx` y los mensajes del equipo del mismo 
 | Pestañas (solicitud indirecta) | «Información del remitente». | «**Datos de quien reporta**» y «**Datos de la persona afectada**». | 🔶 el nombre es una interpretación |
 | Relación con la situación | No existía. | Campo de **selección múltiple** «Relación del reportante con la situación», 5 opciones. | ✅ |
 | Cargo del reportante | Selector de «cargo». | «**Vínculo o rol institucional del reportante**», 9 opciones, con «Otro ¿cuál?» obligatorio solo si se elige «Otro». | ✅ |
-| Teléfono del reportante | Obligatorio. | **Opcional**. | ✅ |
+| Contacto del reportante | Teléfono obligatorio. | **Correo o teléfono**: se pide al menos uno (ninguno es obligatorio por sí solo). | 🔶 pedido del equipo el 6/12 |
+| Distribución de los campos | Dejaba espacios vacíos entre filas. | Tres filas de cuatro columnas; la relación con la situación ocupa dos. | ✅ |
 | Destino de la solicitud | Solo la bandeja de reparto del Equipo de atención; el manual decía «no aparece en la bandeja del analista». | Aparece en la pestaña **Solicitudes de acompañamiento** del analista y de la Central (ver §3). | ✅ simulado · ⏳ Backend |
 
 ## 2. Reporte de vigilancia — `/seguridad/reportar`

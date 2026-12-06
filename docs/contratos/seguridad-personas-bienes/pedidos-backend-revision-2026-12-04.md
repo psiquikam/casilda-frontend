@@ -18,7 +18,7 @@ Hoy `POST /solicitudes/acompanamiento` solo alimenta la bandeja de reparto del E
 
 - `datosRemitente.relacionesConLaSituacion[]`: selección múltiple de 5 opciones (`CATALOGO_RELACION_REPORTANTE`).
 - `datosRemitente.vinculoRolInstitucional` (9 opciones, `CATALOGO_VINCULO_ROL_REPORTANTE`) y `vinculoRolInstitucionalOtro` (obligatorio con «Otro»). **Reemplazan a `cargoId`**, que deja de ser obligatorio.
-- El teléfono del remitente deja de ser obligatorio.
+- `datosRemitente.correo` y `datosRemitente.telefono`: el reportante debe dejar al menos uno; ninguno es obligatorio por sí solo.
 
 ## 3. Registro de actuación (`POST /registros` y `/registros/restringido`)
 

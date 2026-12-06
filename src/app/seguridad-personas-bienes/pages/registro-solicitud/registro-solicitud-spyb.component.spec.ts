@@ -220,6 +220,22 @@ describe('RegistroSolicitudSpybComponent', () => {
     expect(f.get('remitenteVinculoRolOtro')?.valid).toBeTrue();
   });
 
+  it('should ask who reports for an email or a phone, at least one of them', () => {
+    const f = component.acompanamientoForm;
+    f.get('tipoReporte')?.setValue('directa');
+    expect(f.get('remitenteCorreo')?.valid).toBeTrue();
+    f.get('tipoReporte')?.setValue('indirecta');
+    expect(f.get('remitenteCorreo')?.hasError('required')).toBeTrue();
+    expect(f.get('remitenteTelefono')?.hasError('required')).toBeTrue();
+    f.get('remitenteTelefono')?.setValue('3001234567');
+    expect(f.get('remitenteCorreo')?.valid).toBeTrue();
+    f.get('remitenteTelefono')?.setValue('');
+    f.get('remitenteCorreo')?.setValue('reporta@udea.edu.co');
+    expect(f.get('remitenteTelefono')?.valid).toBeTrue();
+    f.get('remitenteCorreo')?.setValue('no-es-correo');
+    expect(f.get('remitenteCorreo')?.hasError('pattern')).toBeTrue();
+  });
+
   it('should leave the request in the shared bandeja with who registered it', () => {
     const bandeja = TestBed.inject(SpybSolicitudesAcompanamientoStore);
     const antes = bandeja.lista().length;

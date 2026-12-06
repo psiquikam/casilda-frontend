@@ -18,6 +18,8 @@ export interface SolicitudSpybRequest extends Omit<SolicitudAcompanamientoReques
     vinculoRolInstitucional: string;
     vinculoRolInstitucionalOtro: string | null;
     relacionesConLaSituacion: string[];
+    correo?: string | null;
+    telefono?: string | null;
   }) | null;
   canalVirtual?: 'CORREO' | 'WHATSAPP' | null;
   contactoVirtualCorreo?: string | null;

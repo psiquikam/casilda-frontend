@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap } from 'rxjs';
@@ -39,7 +39,7 @@ import {
 } from '../../../core/forms/documento-identidad';
 import { DialogoService } from '../../../core/a11y/dialogo.service';
 import { AuthService } from '../../../services/auth.service';
-import { REGEX_TELEFONO } from '../../shared/spyb-validadores';
+import { REGEX_EMAIL, REGEX_TELEFONO } from '../../shared/spyb-validadores';
 import {
   CATALOGO_RELACION_REPORTANTE,
   CATALOGO_VINCULO_ROL_REPORTANTE,
@@ -162,6 +162,17 @@ export class RegistroSolicitudSpybComponent implements OnInit {
     this.setupConditionalValidation();
   }
 
+  /** En una solicitud indirecta, quien reporta debe dejar correo o teléfono: falla si ambos están vacíos. */
+  private contactoRemitenteRequerido(otro: string): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const form = control.parent;
+      if (form?.get('tipoReporte')?.value !== 'indirecta') return null;
+      const propio = String(control.value ?? '').trim();
+      const ajeno = String(form.get(otro)?.value ?? '').trim();
+      return propio || ajeno ? null : { required: true };
+    };
+  }
+
   initForm(): void {
     this.acompanamientoForm = this.fb.group({
       tipoReporte: ['', Validators.required],
@@ -178,6 +189,8 @@ export class RegistroSolicitudSpybComponent implements OnInit {
       remitenteVinculoRolOtro: [''],
       remitenteRelaciones: [[]],
       remitenteCampus: [null],
+      remitenteCorreo: ['', [Validators.maxLength(100), Validators.pattern(REGEX_EMAIL), this.contactoRemitenteRequerido('remitenteTelefono')]],
+      remitenteTelefono: ['', [Validators.pattern(REGEX_TELEFONO), this.contactoRemitenteRequerido('remitenteCorreo')]],
       remitenteUnidadAdministrativa: [null],
       remitenteUnidadAcademica: [null],
       remitenteTipoDocumento: [null],
@@ -254,7 +267,19 @@ export class RegistroSolicitudSpybComponent implements OnInit {
       this.actualizarValidadoresDocumento('remitenteTipoDocumento', 'remitenteNumeroDocumento', false);
     });
 
+    // Quien reporta debe dejar al menos un medio de contacto: correo o teléfono.
+    const contactoRemitente = ['remitenteCorreo', 'remitenteTelefono'];
+    contactoRemitente.forEach((campo, i) => {
+      this.acompanamientoForm.get(campo)?.valueChanges.subscribe(() => {
+        this.acompanamientoForm.get(contactoRemitente[1 - i])?.updateValueAndValidity({ emitEvent: false });
+      });
+    });
+
     this.acompanamientoForm.get('tipoReporte')?.valueChanges.subscribe(tipo => {
+      if (tipo !== 'indirecta') {
+        contactoRemitente.forEach(c => this.acompanamientoForm.get(c)?.setValue(''));
+      }
+      contactoRemitente.forEach(c => this.acompanamientoForm.get(c)?.updateValueAndValidity({ emitEvent: false }));
       const remitenteFields = [
         'remitentePrimerNombre', 'remitentePrimerApellido',
         'remitenteVinculoRol', 'remitenteRelaciones', 'remitenteCampus', 'remitenteUnidadAdministrativa', 'remitenteUnidadAcademica'
@@ -529,6 +554,8 @@ export class RegistroSolicitudSpybComponent implements OnInit {
     remitenteVinculoRolOtro: { etiqueta: '¿Cuál vínculo o rol?' },
     remitenteRelaciones: { etiqueta: 'Relación del reportante con la situación', mensajes: { required: 'Elija al menos una relación.' } },
     remitenteCampus: { etiqueta: 'Campus del remitente' },
+    remitenteCorreo: { etiqueta: 'Correo de quien reporta', mensajes: { required: 'Escriba un correo o un teléfono de quien reporta.', pattern: 'Escriba un correo válido.' } },
+    remitenteTelefono: { etiqueta: 'Teléfono de quien reporta', mensajes: { required: 'Escriba un teléfono o un correo de quien reporta.', pattern: 'Use solo números (7 a 12 dígitos).' } },
     remitenteUnidadAdministrativa: { etiqueta: 'Unidad administrativa del remitente' },
     remitenteUnidadAcademica: { etiqueta: 'Unidad académica del remitente' },
     tipoDocumento: { etiqueta: 'Tipo de documento del solicitante' },
@@ -676,6 +703,8 @@ export class RegistroSolicitudSpybComponent implements OnInit {
         vinculoRolInstitucional: fv.remitenteVinculoRol,
         vinculoRolInstitucionalOtro: this.esOtroVinculoRolReportante ? fv.remitenteVinculoRolOtro?.trim() || null : null,
         relacionesConLaSituacion: fv.remitenteRelaciones ?? [],
+        correo: fv.remitenteCorreo?.trim() || null,
+        telefono: fv.remitenteTelefono?.trim() || null,
         campusId: fv.remitenteCampus,
         unidadAdministrativaId: fv.remitenteUnidadAdministrativa,
         unidadAcademicaId: fv.remitenteUnidadAcademica

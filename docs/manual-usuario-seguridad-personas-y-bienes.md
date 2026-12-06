@@ -439,7 +439,7 @@ Al terminar aparece un aviso con el **consecutivo oficial** (`SPB-AAAA-NNNNN`) y
 
 Si cambia el medio a **Presencial**, el canal y los datos del remitente se borran.
 
-> ℹ️ Los **datos del remitente** son los de quien envió el correo o el mensaje. No reemplazan los correos y teléfonos de la persona solicitante, que siguen siendo obligatorios. En una solicitud **indirecta** hay dos pestañas: **Datos de quien reporta** (nombre, **relación con la situación** —varias opciones—, **vínculo o rol institucional** —con «¿Cuál?» si elige «Otro»—, campus y unidad) y **Datos de la persona afectada**. El teléfono de quien reporta **no es obligatorio**.
+> ℹ️ Los **datos del remitente** son los de quien envió el correo o el mensaje. No reemplazan los correos y teléfonos de la persona solicitante, que siguen siendo obligatorios. En una solicitud **indirecta** hay dos pestañas: **Datos de quien reporta** (nombre, **relación con la situación** —varias opciones—, **vínculo o rol institucional** —con «¿Cuál?» si elige «Otro»—, campus y unidad) y **Datos de la persona afectada**. Debe dejar **correo o teléfono** (al menos uno; el teléfono, solo números de 7 a 12 dígitos). Los campos ocupan tres filas de cuatro columnas, sin huecos.
 
 ### 9.2. Resto del formulario
 

@@ -156,6 +156,41 @@
                     <input matInput formControlName="remitenteSegundoApellido">
                   </mat-form-field>
                   <mat-form-field appearance="outline">
+                    <mat-label>Campus</mat-label>
+                    <mat-select formControlName="remitenteCampus" id="acomp-remitenteCampus">
+                      @for (c of campusLista; track c.id) {
+                        <mat-option [value]="c.id">{{c.nombre}}</mat-option>
+                      }
+                    </mat-select>
+                    @if (acompanamientoForm.get('remitenteCampus')?.hasError('required')) {
+                      <mat-error>Seleccione el campus del remitente</mat-error>
+                    }
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Unidad administrativa</mat-label>
+                    <mat-select formControlName="remitenteUnidadAdministrativa" id="acomp-remitenteUnidadAdministrativa">
+                      @for (d of unidadesAdministrativas; track d.id) {
+                        <mat-option [value]="d.id">{{d.nombre}}</mat-option>
+                      }
+                    </mat-select>
+                    @if (acompanamientoForm.get('remitenteUnidadAdministrativa')?.hasError('required')) {
+                      <mat-error>Seleccione la unidad administrativa</mat-error>
+                    }
+                  </mat-form-field>
+                </div>
+                <div class="row">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Unidad académica</mat-label>
+                    <mat-select formControlName="remitenteUnidadAcademica" id="acomp-remitenteUnidadAcademica">
+                      @for (f of unidadesAcademicas; track f.id) {
+                        <mat-option [value]="f.id">{{f.nombre}}</mat-option>
+                      }
+                    </mat-select>
+                    @if (acompanamientoForm.get('remitenteUnidadAcademica')?.hasError('required')) {
+                      <mat-error>Seleccione la unidad académica</mat-error>
+                    }
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
                     <mat-label>Vínculo o rol institucional del reportante</mat-label>
                     <mat-select formControlName="remitenteVinculoRol" id="acomp-remitenteVinculoRol">
                       @for (c of vinculosRolReportante; track c.id) {
@@ -175,7 +210,7 @@
                       }
                     </mat-form-field>
                   }
-                  <mat-form-field appearance="outline" class="campo-ancho">
+                  <mat-form-field appearance="outline" [class.campo-ancho]="!esOtroVinculoRolReportante">
                     <mat-label>Relación del reportante con la situación</mat-label>
                     <mat-select formControlName="remitenteRelaciones" id="acomp-remitenteRelaciones" multiple>
                       @for (r of relacionesReportante; track r.id) {
@@ -187,39 +222,25 @@
                       <mat-error>Elija al menos una relación con la situación</mat-error>
                     }
                   </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Campus</mat-label>
-                    <mat-select formControlName="remitenteCampus" id="acomp-remitenteCampus">
-                      @for (c of campusLista; track c.id) {
-                        <mat-option [value]="c.id">{{c.nombre}}</mat-option>
-                      }
-                    </mat-select>
-                    @if (acompanamientoForm.get('remitenteCampus')?.hasError('required')) {
-                      <mat-error>Seleccione el campus del remitente</mat-error>
-                    }
-                  </mat-form-field>
                 </div>
                 <div class="row">
                   <mat-form-field appearance="outline">
-                    <mat-label>Unidad administrativa</mat-label>
-                    <mat-select formControlName="remitenteUnidadAdministrativa" id="acomp-remitenteUnidadAdministrativa">
-                      @for (d of unidadesAdministrativas; track d.id) {
-                        <mat-option [value]="d.id">{{d.nombre}}</mat-option>
-                      }
-                    </mat-select>
-                    @if (acompanamientoForm.get('remitenteUnidadAdministrativa')?.hasError('required')) {
-                      <mat-error>Seleccione la unidad administrativa</mat-error>
+                    <mat-label>Correo de quien reporta</mat-label>
+                    <input matInput type="email" formControlName="remitenteCorreo" id="acomp-remitenteCorreo" maxlength="100" autocomplete="off">
+                    <mat-hint>Correo o teléfono: al menos uno.</mat-hint>
+                    @if (acompanamientoForm.get('remitenteCorreo')?.hasError('pattern')) {
+                      <mat-error>Escriba un correo válido</mat-error>
+                    } @else if (acompanamientoForm.get('remitenteCorreo')?.hasError('required')) {
+                      <mat-error>Escriba un correo o un teléfono de quien reporta</mat-error>
                     }
                   </mat-form-field>
                   <mat-form-field appearance="outline">
-                    <mat-label>Unidad académica</mat-label>
-                    <mat-select formControlName="remitenteUnidadAcademica" id="acomp-remitenteUnidadAcademica">
-                      @for (f of unidadesAcademicas; track f.id) {
-                        <mat-option [value]="f.id">{{f.nombre}}</mat-option>
-                      }
-                    </mat-select>
-                    @if (acompanamientoForm.get('remitenteUnidadAcademica')?.hasError('required')) {
-                      <mat-error>Seleccione la unidad académica</mat-error>
+                    <mat-label>Teléfono de quien reporta</mat-label>
+                    <input matInput type="tel" inputmode="numeric" formControlName="remitenteTelefono" id="acomp-remitenteTelefono" maxlength="12" autocomplete="off">
+                    @if (acompanamientoForm.get('remitenteTelefono')?.hasError('pattern')) {
+                      <mat-error>Solo números, de 7 a 12 dígitos</mat-error>
+                    } @else if (acompanamientoForm.get('remitenteTelefono')?.hasError('required')) {
+                      <mat-error>Escriba un teléfono o un correo de quien reporta</mat-error>
                     }
                   </mat-form-field>
                 </div>
