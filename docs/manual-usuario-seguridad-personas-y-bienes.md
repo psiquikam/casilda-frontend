@@ -193,6 +193,18 @@ stateDiagram-v2
 | **Solicitudes de acompañamiento** | Las solicitudes registradas en `Registro de solicitud`, por el analista, la Central o Coordinación. | Ve quién la generó («Registrada por»), a quién se asignó y, si falta, **asigna** con nombre, cargo, correo y celular. |
 | **Todos los reportes y casos** | Todas las actuaciones en cualquier estado. | Consulta o busca algo sin importar en qué etapa quedó. |
 
+![Captura 3a. Pestaña Solicitudes de acompañamiento](manual-seguridad-personas-bienes/img/27-bandeja-solicitudes.png)
+
+*Captura 3a. Pestaña «Solicitudes de acompañamiento», con el formulario para asignar.*
+
+| # | Qué hacer |
+|:--:|---|
+| **1** | Abra la pestaña **Solicitudes de acompañamiento**. El número indica cuántas hay. |
+| **2** | **Registrada por:** quién generó la solicitud (analista, Central, Coordinación o Administración). |
+| **3** | **Asignada a:** a quién se repartió, con su cargo, correo y celular, o «Sin asignar». |
+| **4** | **Asignar** (o **Reasignar**): abre el formulario de reparto. |
+| **5** | Escriba **nombre completo, cargo, correo y celular** de quien la atenderá y guarde. |
+
 Las tres primeras pestañas muestran **actuaciones**; *Todos los reportes y casos* las junta todas. *Acompañamientos, Cámaras, Remisiones y Requerimientos UAD* muestran **trámites que el analista creó** a partir de una actuación, y *Solicitudes de acompañamiento* muestra las solicitudes de la Ruta Violeta.
 
 ![Captura 3. Pestaña Acompañamientos](manual-seguridad-personas-bienes/img/13-bandeja-acompanamientos.png)
@@ -212,6 +224,29 @@ Las tres primeras pestañas muestran **actuaciones**; *Todos los reportes y caso
 |:--:|---|
 | **1** | **Nueva solicitud de extracción:** registra la solicitud de un video sin partir de una actuación. |
 | **2** | **Actualizar custodia:** abre una ventana para cambiar el **estado de la gestión**, la **referencia del archivo institucional**, la ubicación y las observaciones. La referencia es obligatoria cuando el video queda *extraído y custodiado* o *entregado a la autoridad*. Es aquí donde se actualiza esa referencia. |
+
+![Captura 4a. Actualizar la custodia](manual-seguridad-personas-bienes/img/29-modal-custodia.png)
+
+*Captura 4a. Ventana «Custodia» de una solicitud de cámara.*
+
+| # | Qué hacer |
+|:--:|---|
+| **1** | Elija el **estado de la gestión**. |
+| **2** | Escriba la **referencia del archivo institucional** (ruta, código o identificador). Es obligatoria si el video queda *extraído y en custodia* o *entregado a la autoridad*. |
+| **3** | Indique la **ubicación del repositorio autorizado**. |
+| **4** | Añada **observaciones** de la custodia y pulse **Guardar custodia**. |
+
+CASILDA guarda la **referencia**, no el video.
+
+![Captura 4b. Todos los reportes y casos](manual-seguridad-personas-bienes/img/28-bandeja-todos.png)
+
+*Captura 4b. Pestaña «Todos los reportes y casos».*
+
+| # | Qué hacer |
+|:--:|---|
+| **1** | Abra **Todos los reportes y casos**: muestra cada actuación, esté en el estado que esté. |
+| **2** | La tabla indica el estado y el caso, si ya lo tiene. |
+| **3** | El **ojo** abre la ficha completa. |
 
 ### 7.2. Casos de uso: para qué sirve cada función
 
@@ -328,11 +363,10 @@ Pulse el **ojo** de la fila para abrir la ficha completa. Desde ahí se hacen la
 | **2** | **Vincular caso:** abre la ventana de vinculación. Junto a ella están **Subsanación**, **Orden acompañamiento**, **Cámaras** y **Remitir**. |
 | **3** | **Orden acompañamiento:** crea la orden con los datos de esta actuación. |
 | **4** | **Descripción de los hechos**, con la sede y el lugar. |
-| **5** | **Persona atendida** y supervisor reportante. Más abajo están el consentimiento y la bitácora de auditoría. |
-| **6** | **Víctima / presunto agresor, descripción de la actuación y observaciones de la Central**, cuando el reporte las trae. |
-| **7** | **Observaciones del analista:** escriba una y pulse agregar. Puede dejar **varias a lo largo del tiempo**: cada una guarda autor y fecha y **no sobrescribe** las anteriores. |
-| **8** | **Clasificar el reporte y crear el caso:** ¿es VBG?, todas las categorías de violencia y **Guardar y crear caso**. |
-| **9** | **Informes de acompañamiento:** lectura de los informes que diligenció el vigilante al ejecutar las órdenes de esa actuación. |
+| **5** | **Persona atendida** y supervisor reportante. Más abajo están el consentimiento y la bitácora de auditoría. Si el reporte los trae, también se ven aquí víctima o presunto agresor, la descripción de la actuación y las observaciones de la Central. |
+| **6** | **Observaciones y seguimientos:** escriba una y pulse **Agregar observación**. Puede dejar **varias a lo largo del tiempo**: cada una guarda autor y fecha y **no sobrescribe** las anteriores. |
+| **7** | **Clasificar el reporte y crear el caso:** responda ¿es VBG?, marque **todas** las categorías de violencia (las mismas del módulo de atención y de Línea Alma) y pulse **Guardar y crear caso**. |
+| **8** | **Informes de acompañamiento:** lectura de los informes que diligenció el vigilante al ejecutar las órdenes de esa actuación. |
 
 **Vincular caso** solo se ofrece cuando el sistema encuentra casos con la misma identificación; si no hay, la ficha lo explica y se sigue por *Crear caso* o *Cerrar como independiente*.
 
@@ -343,6 +377,15 @@ Use **Volver a la bandeja** para regresar a la lista.
 ## 8. Central de monitoreo
 
 **Menú → Seguridad (SPyB) → Central de monitoreo.** Tiene cuatro pestañas: consultar si una persona tiene medida de protección, registrar la llamada o atención, ver **Mis reportes** (lo que registró esa persona, con enlace a su ficha) y ver las **Solicitudes de acompañamiento**. Arriba está el botón **Emitir orden de acompañamiento**, que abre la misma ventana del analista.
+
+![Captura 11a. Central de monitoreo con sus cuatro pestañas](manual-seguridad-personas-bienes/img/30-central-pestanas.png)
+
+*Captura 11a. Botón de órdenes y pestañas de la Central.*
+
+| # | Qué hacer |
+|:--:|---|
+| **1** | **Emitir orden de acompañamiento:** crea una orden desde la Central. |
+| **2** | Pestañas: *Consulta de medidas activas*, *Registrar recepción de situación*, *Mis reportes* y *Solicitudes de acompañamiento*. |
 
 ### 8.1. Consultar medidas de protección
 
@@ -394,6 +437,16 @@ Abra la pestaña **Registrar recepción de situación** («Recepción de solicit
 | **6** | **Descripción de los hechos:** relato objetivo, mínimo 10 caracteres. Describa qué pasó, no opiniones. |
 
 Antes del consentimiento hay un campo de **observaciones de la Central** (lo que se hizo o se dijo durante la atención). La última sección, «Consentimiento, autorización y voluntad de la víctima», pide el **consentimiento de la persona**. Los dos interruptores **empiezan apagados**: active el primero solo si leyó el consentimiento informado y el segundo solo si la persona autoriza activar la Ruta Violeta. Si no autoriza, la actuación igual queda registrada para fines operativos.
+
+![Captura 14a. Observaciones de la Central y envío a Línea Alma](manual-seguridad-personas-bienes/img/31-central-linea-alma.png)
+
+*Captura 14a. Observaciones de la Central, consentimiento y envío a Línea Alma.*
+
+| # | Qué hacer |
+|:--:|---|
+| **1** | **Observaciones y actuaciones de la Central:** lo que hizo o dijo durante la atención (opcional). |
+| **2** | **Consentimiento, autorización y voluntad de la víctima.** |
+| **3** | **Enviar este caso a Línea Alma** para contención psicológica: pide el motivo. |
 
 ![Captura 15. Consentimiento y botón de radicar](manual-seguridad-personas-bienes/img/05-central-consentimiento.png)
 
@@ -458,6 +511,19 @@ Si cambia el medio a **Presencial**, el canal y los datos del remitente se borra
 
 Si falta un dato, aparece arriba un resumen de errores: pulse cada uno para ir al campo. Al terminar verá «¡Solicitud creada!»; la Central vuelve a **Central de monitoreo**; el analista y la Coordinación, a la **bandeja del analista**.
 
+![Captura 18a. Solicitud indirecta: datos de quien reporta](manual-seguridad-personas-bienes/img/26-registro-indirecta.png)
+
+*Captura 18a. Pestañas «Datos de quien reporta» y «Datos de la persona afectada».*
+
+| # | Qué hacer |
+|:--:|---|
+| **1** | Pestaña **Datos de quien reporta** (obligatoria en solicitudes indirectas). |
+| **2** | Pestaña **Datos de la persona afectada**. |
+| **3** | **Vínculo o rol institucional del reportante** (9 opciones; «Otro» pide «¿Cuál?»). |
+| **4** | **Relación del reportante con la situación:** puede elegir varias. |
+| **5** | **Correo** de quien reporta. |
+| **6** | **Teléfono** de quien reporta. Debe dejar correo o teléfono, al menos uno. |
+
 ---
 
 ## 10. Reporte de vigilancia
@@ -476,6 +542,17 @@ Si falta un dato, aparece arriba un resumen de errores: pulse cada uno para ir a
 | **4** | **Sección 4 — Descripción.** Cuente qué ocurrió y quién pidió apoyo. Si la persona atendida es víctima, se pregunta si se encontró y se capturaron los datos del presunto agresor (y al revés; con «otro interviniente», ambos). |
 | **4b** | **Sección 5 — Descripción de la actuación.** Responda Sí / No / No aplica sobre acompañamiento preventivo, apoyo adicional e información a la Central; indique si hay evidencias, de qué tipo y adjunte hasta 5 archivos (10 MB c/u); señale si hubo cámaras. |
 | **5** | Pulse **Enviar reporte a analista de riesgos**. Verá el consecutivo generado. |
+
+![Captura 19a. Víctima y descripción de la actuación](manual-seguridad-personas-bienes/img/32-vigilancia-actuacion.png)
+
+*Captura 19a. Fecha de registro, víctima y descripción de la actuación.*
+
+| # | Qué hacer |
+|:--:|---|
+| **1** | **Fecha y hora de registro:** las asigna el sistema; solo se muestran. |
+| **2** | **Tipo de registro:** además de los anteriores, *Ronda rutinaria* y *Atención de una situación reportada*. Escriba aparte la **fecha y hora de los hechos**. |
+| **3** | Al elegir el rol **Víctima** aparece **Datos del presunto agresor / persona señalada** (opcional): ¿se encontró en el lugar?, y si sí, ¿fue posible capturar sus datos? Con **Presunto agresor** pasa lo contrario (datos de la víctima) y con **Otro interviniente / testigo** se abren ambos. |
+| **4** | **Sección 5 — Descripción de la actuación:** preguntas Sí / No / No aplica, evidencias y su tipo, cámaras de seguridad (Sí / No / Pendiente de verificación) y archivos de soporte. |
 
 ---
 
@@ -534,6 +611,23 @@ Para ver todas las pantallas, ingrese con una cuenta con rol **Administrador**. 
 
 ---
 
-## 14. Qué cambió el 4 de diciembre de 2026
+## 14. Preguntas frecuentes
 
-El comparativo completo, con el antes y el después de cada pantalla, está en `docs/evidencias/seguridad-personas-bienes/antes-y-despues-revision-2026-12-04.md`. Las **capturas** de este manual son de la versión anterior y se regenerarán cuando Backend publique los servicios; las tablas de texto ya describen la pantalla actual.
+| Pregunta | Respuesta |
+|---|---|
+| **Registré un reporte y no lo veo en la bandeja del analista.** | Los reportes de vigilancia y las recepciones de la Central llegan a **Nuevos**. Las solicitudes de acompañamiento tienen su propia pestaña, **Solicitudes de acompañamiento**. Si usó **Todos los reportes y casos**, lo verá en cualquier estado. |
+| **¿A quién le llega la solicitud de cámara (dice «enviada»)?** | Queda en la pestaña **Cámaras** del analista, que sigue su extracción y su entrega. El video no se guarda en CASILDA. |
+| **¿A dónde van las órdenes de acompañamiento?** | A **Acompañamientos**. El vigilante las abre con el enlace seguro o el QR. La Central también puede emitirlas. |
+| **¿Cómo pasa una actuación a «Pendiente vinculación»?** | Cuando los hechos ya se analizaron y falta decidir si pertenece a un caso. El sistema fija ese estado; el analista no lo elige. |
+| **¿Cuándo se convierte en caso?** | Cuando el analista, en la ficha, responde **¿es VBG?**, marca las categorías y pulsa **Guardar y crear caso**, o cuando la vincula a un caso existente con justificación. |
+| **¿Dónde se consultan los informes de acompañamiento?** | En la **ficha de la actuación** (sección 7.4), en el bloque «Informes de acompañamiento». |
+| **¿«Vincular caso» siempre aparece?** | No: solo si existen casos con la misma identificación. El sistema nunca vincula solo. |
+| **¿Dónde actualizo la referencia del archivo institucional?** | En **Cámaras → Actualizar custodia**. |
+| **¿Dónde veo todos los casos y reportes, sin importar el estado?** | En **Todos los reportes y casos**; el ojo abre la ficha con lo generado en SPyB. |
+| **¿Quién puede repartir una solicitud de acompañamiento?** | La Central y el analista, con **Asignar** en la pestaña **Solicitudes de acompañamiento**. |
+
+---
+
+## 15. Qué cambió el 4 de diciembre de 2026
+
+El comparativo con el antes y el después está en `docs/evidencias/seguridad-personas-bienes/antes-y-despues-revision-2026-12-04.md`. Las capturas de este manual corresponden a la versión actual.
