@@ -9,7 +9,10 @@ import {
   TipoRequerimientoUad
 } from './spyb-catalogos';
 import {
+  ClasificacionVbgSpyb,
   ConsentimientoRutaVioleta,
+  ContrapartesSpyb,
+  DescripcionActuacionSpyb,
   PersonaSeguridad,
   ReportanteSeguridad
 } from './spyb.models';
@@ -25,6 +28,16 @@ export interface CrearRegistroSeguridadRequest {
   persona: PersonaSeguridad;
   reportante: ReportanteSeguridad;
   consentimientoRutaVioleta: ConsentimientoRutaVioleta;
+  contrapartes?: ContrapartesSpyb;
+  actuacion?: DescripcionActuacionSpyb;
+  observacionesCentral?: string;
+}
+
+/** Cuerpo de `POST /registros/{id}/crear-caso`: el analista clasifica y se crea el caso. */
+export type CrearCasoDesdeRegistroRequest = ClasificacionVbgSpyb;
+
+export interface AgregarObservacionRequest {
+  texto: string;
 }
 
 export interface RegistroSeguridadResponse {

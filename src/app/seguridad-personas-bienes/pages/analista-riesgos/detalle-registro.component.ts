@@ -1,5 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatRadioModule } from '@angular/material/radio';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,7 +20,13 @@ import { ModalSolicitarSubsanacionComponent } from '../../components/modal-solic
 import { ModalNuevaOrdenComponent } from '../../components/modal-nueva-orden.component';
 import { ModalSolicitudCamaraComponent } from '../../components/modal-solicitud-camara.component';
 import { ModalRemisionSpybComponent } from '../../components/modal-remision-spyb.component';
-import { RegistroSeguridad } from '../../models/spyb.models';
+import { InformeAcompanamiento, RegistroSeguridad } from '../../models/spyb.models';
+import { SpybAnalistaService } from '../../services/spyb-analista.service';
+import { SpybAcompanamientoService } from '../../services/spyb-acompanamiento.service';
+import { SugerenciaCasoDto } from '../../models/spyb-dtos';
+import { MODALIDADES_VIOLENCIA } from '../../../core/catalogos/catalogo-vbg';
+import { textoRequerido } from '../../shared/spyb-validadores';
+import { AuthService } from '../../../services/auth.service';
 
 import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
 
@@ -25,6 +36,11 @@ import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
   imports: [
     SpybAvisoDemoComponent,
     CommonModule,
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatRadioModule,
     RouterModule,
     MatCardModule,
     MatButtonModule,
@@ -43,6 +59,37 @@ export class DetalleRegistroComponent implements OnInit {
   private readonly registroService = inject(SpybRegistroService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly analista = inject(SpybAnalistaService);
+  private readonly acompanamiento = inject(SpybAcompanamientoService);
+  private readonly fb = inject(FormBuilder);
+  private readonly auth = inject(AuthService);
+
+  /** Todas las categorías de violencia del módulo de atención; las subcategorías llevan el nombre de su tipo. */
+  readonly categoriasViolencia = MODALIDADES_VIOLENCIA.map((m) => ({
+    codigo: m.codigo,
+    etiqueta: m.padre ? `${MODALIDADES_VIOLENCIA.find((p) => p.codigo === m.padre)?.etiqueta ?? ''}: ${m.etiqueta}` : m.etiqueta
+  }));
+
+  /** Casos que ya existen con la identificación de la persona: solo entonces se ofrece vincular. */
+  sugerencias: SugerenciaCasoDto[] = [];
+  informes: InformeAcompanamiento[] = [];
+  guardandoObservacion = false;
+  creandoCaso = false;
+
+  readonly formObservacion = this.fb.nonNullable.group({ texto: ['', textoRequerido(5, 2000)] });
+  readonly formCaso = this.fb.group({
+    esVbg: this.fb.control<boolean | null>(null, Validators.required),
+    categorias: this.fb.nonNullable.control<string[]>([])
+  });
+
+  constructor() {
+    this.formCaso.controls.esVbg.valueChanges.subscribe((esVbg) => {
+      const categorias = this.formCaso.controls.categorias;
+      categorias.setValidators(esVbg ? Validators.required : []);
+      if (!esVbg) categorias.setValue([]);
+      categorias.updateValueAndValidity();
+    });
+  }
 
   cargando = true;
   registro: RegistroSeguridad | null = null;
@@ -64,10 +111,54 @@ export class DetalleRegistroComponent implements OnInit {
       next: (res) => {
         this.registro = res;
         this.cargando = false;
+        this.analista.obtenerSugerenciasCasos(res.persona.numeroDocumento).subscribe({ next: (s) => (this.sugerencias = s), error: () => (this.sugerencias = []) });
+        this.acompanamiento.listarInformes(res.id).subscribe({ next: (i) => (this.informes = i), error: () => (this.informes = []) });
       },
       error: () => {
         this.cargando = false;
         this.errorCarga = true;
+      }
+    });
+  }
+
+  agregarObservacion(): void {
+    if (!this.registro) return;
+    if (this.formObservacion.invalid) {
+      this.formObservacion.markAllAsTouched();
+      return;
+    }
+    this.guardandoObservacion = true;
+    this.analista.agregarObservacion(this.registro.id, this.formObservacion.getRawValue().texto.trim(), this.auth.isSpbCentral() ? 'CENTRAL' : 'ANALISTA').subscribe({
+      next: (res) => {
+        this.registro = res;
+        this.guardandoObservacion = false;
+        this.formObservacion.reset({ texto: '' });
+        this.snackBar.open('Observación agregada. Las anteriores se conservan.', 'Aceptar', { duration: 4000 });
+      },
+      error: () => {
+        this.guardandoObservacion = false;
+        this.snackBar.open('No se pudo guardar la observación. Intente de nuevo.', 'Cerrar', { duration: 5000 });
+      }
+    });
+  }
+
+  crearCaso(): void {
+    if (!this.registro) return;
+    if (this.formCaso.invalid) {
+      this.formCaso.markAllAsTouched();
+      return;
+    }
+    const v = this.formCaso.getRawValue();
+    this.creandoCaso = true;
+    this.analista.crearCaso(this.registro.id, { esVbg: v.esVbg === true, categorias: v.categorias }).subscribe({
+      next: (res) => {
+        this.registro = res;
+        this.creandoCaso = false;
+        this.snackBar.open(`Caso ${res.codigoCaso} creado.`, 'Aceptar', { duration: 5000 });
+      },
+      error: () => {
+        this.creandoCaso = false;
+        this.snackBar.open('No se pudo crear el caso. Intente de nuevo.', 'Cerrar', { duration: 5000 });
       }
     });
   }

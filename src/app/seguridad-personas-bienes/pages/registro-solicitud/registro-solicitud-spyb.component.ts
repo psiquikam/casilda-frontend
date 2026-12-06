@@ -23,7 +23,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { ListasService, MaestroDto } from '../../../services/listas.service';
 import { PersonaSearchDto, SolicitudAcompanamientoRequest } from '../../../services/solicitud.service';
-import { SpybSolicitudService } from '../../services/spyb-solicitud.service';
+import { SolicitudSpybRequest, SpybSolicitudService } from '../../services/spyb-solicitud.service';
 import { DialogoExitoComponent } from '../../../components/dialog-exito/dialog-exito.component';
 import { ModalCorreoComponent } from '../../../components/modal-correo/modal-correo.component';
 import { ModalTelefonoComponent } from '../../../components/modal-telefono/modal-telefono.component';
@@ -40,13 +40,13 @@ import {
 import { DialogoService } from '../../../core/a11y/dialogo.service';
 import { AuthService } from '../../../services/auth.service';
 import { REGEX_TELEFONO } from '../../shared/spyb-validadores';
+import {
+  CATALOGO_RELACION_REPORTANTE,
+  CATALOGO_VINCULO_ROL_REPORTANTE,
+  VINCULO_ROL_OTRO
+} from '../../models/spyb-catalogos';
 
-/** **[PENDIENTE Backend]** el DTO del servidor aún no declara estos tres campos. */
-export interface SolicitudSpybRequest extends SolicitudAcompanamientoRequest {
-  canalVirtual?: 'CORREO' | 'WHATSAPP' | null;
-  contactoVirtualCorreo?: string | null;
-  contactoVirtualTelefono?: string | null;
-}
+export type { SolicitudSpybRequest } from '../../services/spyb-solicitud.service';
 
 @Component({
     selector: 'app-registro-solicitud-spyb',
@@ -90,6 +90,8 @@ export class RegistroSolicitudSpybComponent implements OnInit {
   tiposDocumento: MaestroDto[] = [];
   identidadesGenero: MaestroDto[] = [];
   cargos: MaestroDto[] = [];
+  readonly relacionesReportante = CATALOGO_RELACION_REPORTANTE;
+  readonly vinculosRolReportante = CATALOGO_VINCULO_ROL_REPORTANTE;
   vinculosUniversidad: MaestroDto[] = [];
   vinculosAgresorVictima: MaestroDto[] = [];
   correoRegistrados: any[] = [];
@@ -172,7 +174,9 @@ export class RegistroSolicitudSpybComponent implements OnInit {
       remitenteSegundoNombre: [''],
       remitentePrimerApellido: [''],
       remitenteSegundoApellido: [''],
-      remitenteCargo: [null],
+      remitenteVinculoRol: [null],
+      remitenteVinculoRolOtro: [''],
+      remitenteRelaciones: [[]],
       remitenteCampus: [null],
       remitenteUnidadAdministrativa: [null],
       remitenteUnidadAcademica: [null],
@@ -195,7 +199,7 @@ export class RegistroSolicitudSpybComponent implements OnInit {
       identidadGenero: [null, Validators.required],
       vinculoUniversidad: [null],
       correos: [[], Validators.required],
-      telefonos: [[], Validators.required],
+      telefonos: [[]],
       observacionesTelefono: [''],
       observacionesCorreo: [''],
 
@@ -253,7 +257,7 @@ export class RegistroSolicitudSpybComponent implements OnInit {
     this.acompanamientoForm.get('tipoReporte')?.valueChanges.subscribe(tipo => {
       const remitenteFields = [
         'remitentePrimerNombre', 'remitentePrimerApellido',
-        'remitenteCargo', 'remitenteCampus', 'remitenteUnidadAdministrativa', 'remitenteUnidadAcademica'
+        'remitenteVinculoRol', 'remitenteRelaciones', 'remitenteCampus', 'remitenteUnidadAdministrativa', 'remitenteUnidadAcademica'
       ];
 
       remitenteFields.forEach(f => {
@@ -262,10 +266,21 @@ export class RegistroSolicitudSpybComponent implements OnInit {
           control?.setValidators([Validators.required]);
         } else {
           control?.clearValidators();
-          control?.setValue(['remitenteCargo', 'remitenteCampus', 'remitenteUnidadAdministrativa', 'remitenteUnidadAcademica'].includes(f) ? null : '');
+          control?.setValue(f === 'remitenteRelaciones' ? [] : ['remitenteVinculoRol', 'remitenteCampus', 'remitenteUnidadAdministrativa', 'remitenteUnidadAcademica'].includes(f) ? null : '');
         }
         control?.updateValueAndValidity();
       });
+    });
+
+    this.acompanamientoForm.get('remitenteVinculoRol')?.valueChanges.subscribe(() => {
+      const otro = this.acompanamientoForm.get('remitenteVinculoRolOtro');
+      if (this.esOtroVinculoRolReportante) {
+        otro?.setValidators([Validators.required, Validators.maxLength(100)]);
+      } else {
+        otro?.clearValidators();
+        otro?.setValue('');
+      }
+      otro?.updateValueAndValidity();
     });
 
     this.acompanamientoForm.get('agresorVinculoUniversidad')?.valueChanges.subscribe(() => {
@@ -273,6 +288,10 @@ export class RegistroSolicitudSpybComponent implements OnInit {
         this.acompanamientoForm.get('agresorRemitirUad')?.setValue('no');
       }
     });
+  }
+
+  get esOtroVinculoRolReportante(): boolean {
+    return this.acompanamientoForm?.get('remitenteVinculoRol')?.value === VINCULO_ROL_OTRO;
   }
 
   get maxLongitudDocumentoSolicitante(): number {
@@ -506,7 +525,9 @@ export class RegistroSolicitudSpybComponent implements OnInit {
     contactoVirtualTelefono: { etiqueta: 'Teléfono del remitente', mensajes: { pattern: 'Escriba solo números (de 7 a 12 dígitos).' } },
     remitentePrimerNombre: { etiqueta: 'Primer nombre del remitente' },
     remitentePrimerApellido: { etiqueta: 'Primer apellido del remitente' },
-    remitenteCargo: { etiqueta: 'Cargo del remitente' },
+    remitenteVinculoRol: { etiqueta: 'Vínculo o rol institucional del reportante' },
+    remitenteVinculoRolOtro: { etiqueta: '¿Cuál vínculo o rol?' },
+    remitenteRelaciones: { etiqueta: 'Relación del reportante con la situación', mensajes: { required: 'Elija al menos una relación.' } },
     remitenteCampus: { etiqueta: 'Campus del remitente' },
     remitenteUnidadAdministrativa: { etiqueta: 'Unidad administrativa del remitente' },
     remitenteUnidadAcademica: { etiqueta: 'Unidad académica del remitente' },
@@ -517,7 +538,6 @@ export class RegistroSolicitudSpybComponent implements OnInit {
     primerApellido: { etiqueta: 'Primer apellido del solicitante' },
     identidadGenero: { etiqueta: 'Identidad de género del solicitante' },
     correos: { etiqueta: 'Correo electrónico del solicitante', mensajes: { required: 'Agregue al menos un correo electrónico.' } },
-    telefonos: { etiqueta: 'Teléfono del solicitante', mensajes: { required: 'Agregue al menos un teléfono.' } },
     descripcionHechos: { etiqueta: 'Descripción de los hechos', mensajes: { required: 'Describa los hechos para continuar.' } },
     agresorIdentificacion: { etiqueta: 'Identificación del presunto agresor', mensajes: { pattern: 'Solo números (entre 5 y 15 dígitos).' } },
     agresorPrimerNombre: { etiqueta: 'Primer nombre del presunto agresor', mensajes: { pattern: 'Solo debe contener letras.' } },
@@ -653,7 +673,9 @@ export class RegistroSolicitudSpybComponent implements OnInit {
         segundoApellido: fv.remitenteSegundoApellido || null,
         tipoDocumentoId: fv.remitenteTipoDocumento ?? null,
         numeroDocumento: fv.remitenteNumeroDocumento || null,
-        cargoId: fv.remitenteCargo,
+        vinculoRolInstitucional: fv.remitenteVinculoRol,
+        vinculoRolInstitucionalOtro: this.esOtroVinculoRolReportante ? fv.remitenteVinculoRolOtro?.trim() || null : null,
+        relacionesConLaSituacion: fv.remitenteRelaciones ?? [],
         campusId: fv.remitenteCampus,
         unidadAdministrativaId: fv.remitenteUnidadAdministrativa,
         unidadAcademicaId: fv.remitenteUnidadAcademica

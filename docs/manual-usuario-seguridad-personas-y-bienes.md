@@ -47,7 +47,7 @@ Los roles son `SPB_VIGILANTE`, `SPB_CENTRAL`, `SPB_ANALISTA`, `SPB_COORDINACION`
 ## 3. Cómo entrar
 
 1. Inicie sesión en CASILDA con su cuenta institucional.
-2. En el menú lateral busque la sección **Seguridad (SPyB)**. Según su rol verá, **en este orden**: Bandeja del analista, Central de monitoreo, Registro de solicitud, Reporte de vigilancia e Indicadores SPyB.
+2. En el menú lateral busque la sección **Seguridad (SPyB)**. Según su rol verá, **en este orden**: Registro de solicitud, Bandeja del analista, Central de monitoreo, Reporte de vigilancia e Indicadores SPyB.
 3. Los vigilantes que ejecutan una orden **no navegan por el menú**: reciben un enlace directo `/seguridad/orden/:token`.
 
 ![Captura 1. Menú lateral con la sección Seguridad (SPyB)](manual-seguridad-personas-bienes/img/01-menu-spyb.png)
@@ -399,7 +399,7 @@ Al terminar aparece un aviso con el **consecutivo oficial** (`SPB-AAAA-NNNNN`) y
 
 > 🚧 **Para usarla con datos reales** falta que Backend habilite los permisos de los roles de analista, Central y Coordinación, y que guarde el canal, los datos del remitente y las evidencias.
 
-**¿Solicitud, recepción o novedad?** La **recepción en la Central** (8.2) y el **reporte de vigilancia** (10) crean una actuación de seguridad `SPB-AAAA-NNNNN`. El **registro de solicitud** crea una solicitud de acompañamiento `SOL-…` que atiende el Equipo de atención en su bandeja de reparto: **no aparece en la bandeja del analista**.
+**¿Solicitud, recepción o novedad?** La **recepción en la Central** (8.2) y el **reporte de vigilancia** (10) crean una actuación de seguridad `SPB-AAAA-NNNNN`. El **registro de solicitud** crea una solicitud de acompañamiento `SOL-…` que atiende el Equipo de atención en su bandeja de reparto: **sí aparece** en la pestaña **Solicitudes de acompañamiento** de la bandeja del analista y de la Central, con una columna «Registrada por» que indica quién la generó (analista, Central o Coordinación) y otra «Asignada a». Desde esa pestaña, la Central o el analista pueden **asignar** la solicitud escribiendo nombre, cargo, correo y celular de quien la atenderá.
 
 ### 9.1. Medio y canal por el que llegó
 
@@ -449,9 +449,10 @@ Si falta un dato, aparece arriba un resumen de errores: pulse cada uno para ir a
 | # | Qué hacer |
 |:--:|---|
 | **1** | **Sección 1 — Supervisor reportante.** Escriba su cédula (solo números, 5 a 10 dígitos), sus nombres y apellidos y su cargo o turno. Es obligatorio para saber quién reportó. |
-| **2** | **Sección 2 — Ubicación.** Elija el tipo de registro y la **sede**, y escriba el lugar exacto. |
+| **2** | **Sección 2 — Ubicación.** Vea la **fecha y hora de registro** (las asigna el sistema), escriba la **fecha y hora de los hechos**, elija el tipo de registro (incluye *Ronda rutinaria* y *Atención de una situación reportada*) y la **sede**, y escriba el lugar exacto. |
 | **3** | **Sección 3 — Persona atendida.** Elija su rol, el tipo y número de documento y sus nombres y apellidos. |
-| **4** | **Sección 4 — Descripción.** Cuente qué ocurrió, quién pidió apoyo y qué actuación inicial se hizo. |
+| **4** | **Sección 4 — Descripción.** Cuente qué ocurrió y quién pidió apoyo. Si la persona atendida es víctima, se pregunta si se encontró y se capturaron los datos del presunto agresor (y al revés; con «otro interviniente», ambos). |
+| **4b** | **Sección 5 — Descripción de la actuación.** Responda Sí / No / No aplica sobre acompañamiento preventivo, apoyo adicional e información a la Central; indique si hay evidencias, de qué tipo y adjunte hasta 5 archivos (10 MB c/u); señale si hubo cámaras. |
 | **5** | Pulse **Enviar reporte a analista de riesgos**. Verá el consecutivo generado. |
 
 ---
@@ -507,3 +508,13 @@ Con el servidor simulado activo puede usar estos datos ficticios:
 En **Registro de solicitud** (sección 9) use el documento `1000000000` para probar la búsqueda.
 
 Para ver todas las pantallas, ingrese con una cuenta con rol **Administrador**. Estos datos existen solo con la configuración de desarrollo y **nunca** se activan en un entorno desplegado. Use **Salida rápida** (botón rojo, `Alt + Q` o doble `Esc`) si necesita cerrar la pantalla de inmediato.
+
+---
+
+## 14. Novedades de la revisión del 4 de diciembre de 2026
+
+- **Pestañas nuevas del analista:** *Solicitudes de acompañamiento* (todas, con quién las generó y a quién se asignaron) y *Todos los reportes y casos* (cualquier estado).
+- **Cámaras:** el botón **Actualizar custodia** permite registrar la **referencia del archivo institucional**, el estado de la gestión, la ubicación y observaciones. La referencia es obligatoria cuando el video queda extraído y custodiado o entregado a la autoridad.
+- **Detalle de una actuación:** puede agregar **observaciones** varias veces (no se sobrescriben; cada una guarda autor y fecha), ver los **informes de acompañamiento** de las órdenes y **clasificar y crear el caso** (¿es VBG? y todas las categorías de violencia). **Vincular caso** solo aparece si existen casos con esa identificación.
+- **Central de monitoreo:** puede **emitir órdenes de acompañamiento**, escribir sus observaciones, enviar el caso a **Línea Alma** y consultar lo que ella registró en **Mis reportes**. El bloque de consentimiento se titula «Consentimiento, autorización y voluntad de la víctima».
+- **Registro de solicitud:** redactado para quien captura el caso. Pide la **relación del reportante con la situación** (varias opciones) y su **vínculo o rol institucional** (en lugar del cargo); el teléfono ya no es obligatorio.

@@ -34,6 +34,11 @@ export class SpybAcompanamientoService {
     return this.api.post<InformeAcompanamiento>('/informes-acompanamiento', payload);
   }
 
+  /** Lectura de los informes de acompañamiento de una actuación (el vigilante los diligencia al ejecutar la orden). */
+  listarInformes(idRegistro: number): Observable<InformeAcompanamiento[]> {
+    return this.api.get<InformeAcompanamiento[]>('/informes-acompanamiento', { idRegistro });
+  }
+
   obtenerInforme(id: number): Observable<InformeAcompanamiento> {
     return this.api.get<InformeAcompanamiento>(`/informes-acompanamiento/${id}`);
   }
