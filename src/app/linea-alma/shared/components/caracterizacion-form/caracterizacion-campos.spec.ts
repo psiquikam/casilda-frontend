@@ -2,6 +2,7 @@ import { FormControl } from '@angular/forms';
 import {
   CAMPOS_CARACTERIZACION,
   campoAplica,
+  correoUdeaValido,
   camposPara,
   construirPersona,
   crearGrupoCaracterizacion,
@@ -50,7 +51,7 @@ describe('caracterización de la persona', () => {
 
     it('APH nunca ve los campos nuevos, aunque la bandera esté encendida', () => {
       const aph = controles('APH', true, true);
-      expect(aph.length).toBe(11);
+      expect(aph.length).toBe(12);
       for (const sensible of SENSIBLES) expect(aph).not.toContain(sensible);
     });
 
@@ -70,7 +71,7 @@ describe('caracterización de la persona', () => {
       grupo.patchValue({ sexo: 'MUJER', departamento: '05', municipio: '05001' });
       const sin = construirPersona(grupo.getRawValue());
       expect(Object.keys(sin).sort()).toEqual(
-        ['apellidos', 'ciudad', 'correoPersonal', 'estrato', 'fechaNacimiento', 'identidadGenero', 'nombres', 'primerApellido', 'primerNombre', 'segundoApellido', 'segundoNombre', 'telefonoPrincipal', 'vinculoUniversidad'].sort()
+        ['apellidos', 'ciudad', 'correoInstitucional', 'correoPersonal', 'estrato', 'fechaNacimiento', 'identidadGenero', 'nombres', 'primerApellido', 'primerNombre', 'segundoApellido', 'segundoNombre', 'telefonoPrincipal', 'vinculoUniversidad'].sort()
       );
       const con = construirPersona(grupo.getRawValue(), true);
       expect(con.sexo).toBe('MUJER');
@@ -129,5 +130,20 @@ describe('caracterización de la persona', () => {
     expect(separarNombre('Ana María')).toEqual({ primero: 'Ana', segundo: 'María' });
     expect(separarNombre('De la Cruz')).toEqual({ primero: 'De', segundo: 'la Cruz' });
     expect(separarNombre(null)).toEqual({ primero: '', segundo: '' });
+  });
+
+  it('el correo institucional solo acepta dominios @udea.edu.co y es opcional', () => {
+    expect(correoUdeaValido(new FormControl(''))).toBeNull();
+    expect(correoUdeaValido(new FormControl('ana.perez@udea.edu.co'))).toBeNull();
+    expect(correoUdeaValido(new FormControl('ana@medicina.udea.edu.co'))).toBeNull();
+    expect(correoUdeaValido(new FormControl('ana@gmail.com'))).toEqual({ correoUdea: true });
+    expect(correoUdeaValido(new FormControl('ana@udea.edu.co.falso.com'))).toEqual({ correoUdea: true });
+  });
+
+  it('APH ve el correo institucional solo con extensiones', () => {
+    const con = camposPara('APH', { extensiones: true, ampliada: false }).map((c) => c.control);
+    const sin = camposPara('APH', { extensiones: false, ampliada: false }).map((c) => c.control);
+    expect(con).toContain('correoInstitucional');
+    expect(sin).not.toContain('correoInstitucional');
   });
 });

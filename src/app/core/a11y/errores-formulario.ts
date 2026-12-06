@@ -20,6 +20,7 @@ export type DescripcionCampos = Record<string, {
 const MENSAJES_GENERICOS: Record<string, string> = {
   required: 'Este dato es requerido para continuar.',
   email: 'Verifique que el correo tenga el formato nombre@dominio.com.',
+  correoUdea: 'Escriba un correo institucional que termine en @udea.edu.co.',
   pattern: 'El formato no coincide con el esperado.',
   minlength: 'Es demasiado corto.',
   maxlength: 'Es demasiado largo.'

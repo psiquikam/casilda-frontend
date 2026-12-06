@@ -59,6 +59,8 @@ export interface PersonaAtencionDto {
   segundoApellido?: string | null;
   telefonoPrincipal: string | null;
   correoPersonal: string | null;
+  /** Correo @udea.edu.co (opcional). Solo viaja con `environment.lineaAlma.extensiones`. */
+  correoInstitucional?: string | null;
   ciudad: string | null;
   estrato: number | null;
   /** `YYYY-MM-DD`. Revisión de flujos 2026-11: se captura igual que en el formulario del Equipo de Atención. */
@@ -121,11 +123,14 @@ export interface SeguimientoRemisionDto {
   /** Momento en que se captó la novedad (ISO-8601). */
   fechaHora: string;
   novedad: string;
+  /** Observaciones opcionales (pedido de APH, 2026-12-05). Backend aún no las guarda. */
+  observaciones?: string | null;
   autor: string;
 }
 
 export interface SeguimientoRemisionCrearDto {
   novedad: string;
+  observaciones?: string | null;
   fechaHora: string;
 }
 
@@ -157,6 +162,8 @@ export interface DerivacionInternaDto {
   peligroInminente: boolean;
   consentimiento: ConsentimientoDto | null;
   resultado: string | null;
+  /** Fecha y hora en que se cerró la derivación (pedido de APH, 2026-12-05). Backend aún no la devuelve. */
+  fechaCierre?: string | null;
   /** Solo con `environment.lineaAlma.extensiones`: el backend real no lo devuelve. */
   seguimientos?: SeguimientoRemisionDto[];
 }
@@ -179,6 +186,8 @@ export interface RutaExternaDto {
   fechaActivacion: string;
   estado: EstadoRutaExterna;
   resultado: string | null;
+  /** Fecha y hora en que se cerró la ruta (pedido de APH, 2026-12-05). Backend aún no la devuelve. */
+  fechaCierre?: string | null;
   peligroInminente: boolean;
   consentimiento: ConsentimientoDto | null;
   /** Solo con `environment.lineaAlma.extensiones`: el backend real no lo devuelve. */

@@ -24,6 +24,7 @@ export type ControlCaracterizacion =
   | 'vinculoUniversidad'
   | 'telefonoPrincipal'
   | 'correoPersonal'
+  | 'correoInstitucional'
   | 'ciudad'
   | 'estrato'
   | (typeof PERSONA_AMPLIADA)[number];
@@ -63,7 +64,10 @@ export interface CampoCaracterizacion {
 }
 
 /** Campos de la caracterización que el backend real aún no guarda (ver `environment.lineaAlma.extensiones`). */
-export const CAMPOS_SIN_BACKEND: readonly ControlCaracterizacion[] = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad'];
+export const CAMPOS_SIN_BACKEND: readonly ControlCaracterizacion[] = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad', 'correoInstitucional'];
+
+/** Dominio del correo institucional de la Universidad de Antioquia. */
+export const REGEX_CORREO_UDEA = /^[^\s@]+@([a-z0-9-]+\.)*udea\.edu\.co$/i;
 
 /** Vínculos con la UdeA para los que no aplica sede, unidad académica ni programa. */
 export const VINCULOS_SIN_UNIDAD: readonly string[] = ['EXTERNO', 'SIN_VINCULO'];
@@ -81,6 +85,7 @@ export const CAMPOS_CARACTERIZACION: readonly CampoCaracterizacion[] = [
   { control: 'vinculoUniversidad', etiqueta: 'Vínculo con la universidad', tipo: 'catalogo', catalogo: 'vinculos-udea', obligatorio: false, ayuda: 'Relación de la persona con la Universidad de Antioquia.', seccion: 'udea' },
   { control: 'telefonoPrincipal', etiqueta: 'Celular o teléfono', tipo: 'telefono', maxLength: 12, obligatorio: true, placeholder: 'Ej: 3001234567', ayuda: 'Obligatorio: es el medio para que Psicología se comunique. Solo números, de 7 a 12 dígitos.', seccion: 'basicos' },
   { control: 'correoPersonal', etiqueta: 'Correo personal', tipo: 'correo', maxLength: 150, obligatorio: false, placeholder: 'Ej: nombre@correo.com', seccion: 'basicos' },
+  { control: 'correoInstitucional', etiqueta: 'Correo institucional UdeA', tipo: 'correo', maxLength: 150, obligatorio: false, placeholder: 'Ej: nombre.apellido@udea.edu.co', ayuda: 'Solo si la persona tiene vínculo con la Universidad. Debe terminar en @udea.edu.co.', seccion: 'basicos' },
   { control: 'ciudad', etiqueta: 'Ciudad de residencia', tipo: 'texto', maxLength: 80, obligatorio: false, placeholder: 'Ej: Medellín', seccion: 'ubicacion' },
   { control: 'estrato', etiqueta: 'Estrato', tipo: 'catalogo', catalogo: 'estratos', obligatorio: false, ayuda: 'Estrato socioeconómico de la vivienda, de 1 a 6.', seccion: 'ubicacion' },
 
@@ -168,12 +173,19 @@ export function fechaNacimientoValida(control: AbstractControl): ValidationError
   return fecha.getTime() > Date.now() ? { fechaFutura: true } : null;
 }
 
+/** El correo institucional, si se escribe, debe ser de la UdeA. */
+export function correoUdeaValido(control: AbstractControl): ValidationErrors | null {
+  const valor = ((control.value as string) ?? '').trim();
+  return !valor || REGEX_CORREO_UDEA.test(valor) ? null : { correoUdea: true };
+}
+
 function validadoresDe(campo: CampoCaracterizacion): ValidatorFn[] {
   const validadores: ValidatorFn[] = [];
   if (campo.obligatorio) validadores.push(Validators.required, noSoloEspacios);
   if (campo.tipo === 'nombre') validadores.push(Validators.pattern(REGEX_LETRAS));
   if (campo.maxLength) validadores.push(Validators.maxLength(campo.maxLength));
   if (campo.tipo === 'correo') validadores.push(Validators.email);
+  if (campo.control === 'correoInstitucional') validadores.push(correoUdeaValido);
   if (campo.tipo === 'telefono') validadores.push(Validators.pattern(REGEX_TELEFONO));
   if (campo.tipo === 'fecha') validadores.push(fechaNacimientoValida);
   return validadores;
@@ -248,6 +260,7 @@ export function construirPersona(car: Record<ControlCaracterizacion, string>, am
     vinculoUniversidad: vacioNulo(car.vinculoUniversidad),
     telefonoPrincipal: vacioNulo(car.telefonoPrincipal),
     correoPersonal: vacioNulo(car.correoPersonal),
+    correoInstitucional: vacioNulo(car.correoInstitucional),
     ciudad: vacioNulo(car.ciudad),
     estrato: car.estrato ? Number(car.estrato) : null
   };
@@ -273,6 +286,7 @@ export function valoresCaracterizacion(p: PersonaAtencionDto): Record<ControlCar
     vinculoUniversidad: p.vinculoUniversidad ?? '',
     telefonoPrincipal: p.telefonoPrincipal ?? '',
     correoPersonal: p.correoPersonal ?? '',
+    correoInstitucional: p.correoInstitucional ?? '',
     ciudad: p.ciudad ?? '',
     estrato: p.estrato === null || p.estrato === undefined ? '' : String(p.estrato),
     ...ampliados

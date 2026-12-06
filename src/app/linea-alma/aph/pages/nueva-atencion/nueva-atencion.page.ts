@@ -26,7 +26,7 @@ import {
   valoresCaracterizacion
 } from '../../../shared/components/caracterizacion-form/caracterizacion-campos';
 import { CaracterizacionFormComponent } from '../../../shared/components/caracterizacion-form/caracterizacion-form.component';
-import { REGEX_LETRAS, REGEX_TELEFONO } from '../../../../seguridad-personas-bienes/shared/spyb-validadores';
+import { REGEX_LETRAS } from '../../../../seguridad-personas-bienes/shared/spyb-validadores';
 import { EtiquetaCampoComponent } from '../../../shared/components/etiqueta-campo/etiqueta-campo.component';
 import { SpybSoloLetrasDirective } from '../../../../seguridad-personas-bienes/shared/spyb-restricciones.directive';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -62,10 +62,13 @@ const CAMPOS_IDENTIFICACION: DescripcionCampos = {
   canalIngreso: { etiqueta: 'Canal por el que llegó la solicitud', mensajes: { required: 'Indique por qué canal llegó la solicitud.' } }
 };
 
+/** Teléfono de quien solicita: de 7 a 10 dígitos (celular o fijo con indicativo). */
+const REGEX_TELEFONO_SOLICITANTE = /^[0-9]{7,10}$/;
+
 const CAMPOS_SOLICITUD: DescripcionCampos = {
   solParentesco: { etiqueta: 'Relación con la persona que requiere atención', mensajes: { required: 'Seleccione cuál es su relación con la persona.' } },
   solParentescoOtro: { etiqueta: 'Relación (¿Cuál?)', mensajes: { required: 'Indique cuál es la relación.' } },
-  solTelefono: { etiqueta: 'Teléfono de contacto de quien solicita', mensajes: { pattern: 'Escriba solo números (de 7 a 12 dígitos).' } },
+  solTelefono: { etiqueta: 'Teléfono de contacto de quien solicita', mensajes: { pattern: 'Escriba solo números (de 7 a 10 dígitos).' } },
   solCorreo: { etiqueta: 'Correo electrónico de quien solicita', mensajes: { email: 'Verifique que el correo tenga el formato nombre@dominio.com.' } },
   motivoConsulta: { etiqueta: 'Motivo de consulta', mensajes: { required: 'Escriba el motivo de consulta.' } }
 };
@@ -156,7 +159,7 @@ export class NuevaAtencionPage implements OnInit, ConCambiosPendientes {
       solSegundoApellido: ['', [Validators.maxLength(60), Validators.pattern(REGEX_LETRAS)]],
       solParentesco: [''],
       solParentescoOtro: ['', Validators.maxLength(100)],
-      solTelefono: ['', Validators.pattern(REGEX_TELEFONO)],
+      solTelefono: ['', Validators.pattern(REGEX_TELEFONO_SOLICITANTE)],
       solCorreo: ['', [Validators.email, Validators.maxLength(150)]],
       lugarOcurrencia: ['' as LugarOcurrencia | ''],
       motivoConsulta: ['', [Validators.required, Validators.maxLength(2000)]]

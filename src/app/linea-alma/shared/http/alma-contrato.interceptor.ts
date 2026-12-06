@@ -21,7 +21,7 @@ import { separarNombre, unirNombre } from '../components/caracterizacion-form/ca
  *    apagada, sus campos se retiran del cuerpo. Es una segunda barrera: la interfaz ya no los muestra ni
  *    los arma, pero un campo de más es un `400` y el registro clínico no se guarda.
  */
-const PERSONA_NO_ADMITIDOS = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad'] as const;
+const PERSONA_NO_ADMITIDOS = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad', 'correoInstitucional'] as const;
 const SOLICITANTE_NO_ADMITIDOS = ['correo', 'parentescoOtro'] as const;
 
 type Objeto = Record<string, unknown>;

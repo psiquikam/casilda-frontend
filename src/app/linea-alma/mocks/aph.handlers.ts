@@ -442,7 +442,7 @@ const actualizarRutaExterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMock
   if (c.estado === 'CERRADA' && !minimoNota(c.resultado, 3)) {
     return validacion({ resultado: 'Registre el resultado para cerrar la ruta.' });
   }
-  const actualizada: RutaExternaDto = { ...ruta, version: ruta.version + 1, estado: c.estado, resultado: c.resultado ?? ruta.resultado };
+  const actualizada: RutaExternaDto = { ...ruta, version: ruta.version + 1, estado: c.estado, resultado: c.resultado ?? ruta.resultado, fechaCierre: c.estado === 'CERRADA' ? s.ahora().toISOString() : null };
   s.rutasExternas = s.rutasExternas.map((r) => (r.idRuta === ruta.idRuta ? actualizada : r));
   const atencion = s.atenciones.get(ruta.idContexto);
   if (atencion) {
@@ -476,6 +476,7 @@ function nuevoSeguimiento(c: any, s: AlmaMockStore, usuario: string): Seguimient
     idSeguimiento: s.siguienteId('SEG'),
     fechaHora: new Date(c.fechaHora).toISOString(),
     novedad: c.novedad.trim(),
+    observaciones: typeof c.observaciones === 'string' && c.observaciones.trim() ? c.observaciones.trim().slice(0, 500) : null,
     autor: usuario
   };
 }
@@ -511,7 +512,7 @@ const cerrarDerivacionInterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMo
   if (derivacion.estado === 'CERRADA') return errorMock(422, 'RUTA_CERRADA', 'La derivación ya está cerrada.');
   if (c.estado !== 'CERRADA') return validacion({ estado: 'Solo se puede cerrar la derivación.' });
   if (!minimoNota(c.resultado, 3) || c.resultado.length > 500) return validacion({ resultado: 'Registre el resultado para cerrar la derivación (de 3 a 500 caracteres).' });
-  const actualizada: DerivacionInternaDto = { ...derivacion, version: version + 1, estado: 'CERRADA', resultado: c.resultado.trim() };
+  const actualizada: DerivacionInternaDto = { ...derivacion, version: version + 1, estado: 'CERRADA', resultado: c.resultado.trim(), fechaCierre: s.ahora().toISOString() };
   s.derivaciones = s.derivaciones.map((d) => (d.idDerivacion === derivacion.idDerivacion ? actualizada : d));
   const atencion = s.atenciones.get(derivacion.idContexto);
   if (atencion) {
