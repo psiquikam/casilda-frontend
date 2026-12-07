@@ -3,8 +3,8 @@
 > Archivo vivo. Se actualiza al cerrar cada fase de trabajo para que cualquier
 > sesión posterior (humana o asistida) retome sin repetir el análisis.
 >
-> **Última actualización:** 4 de diciembre de 2026 (Línea Alma Psicología: Formulario Violeta en el primer contacto, con mocks y
-> banderas apagadas en producción; antes, recontactos al contrato real del backend y ajustes que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
+> **Última actualización:** 6 de diciembre de 2026 (Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
+> apagadas en producción; antes, Formulario Violeta en el primer contacto; antes, recontactos al contrato real del backend y ajustes que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
 > al día con el backend y calendario en los campos de fecha; antes, Entregas 1 a 3 del módulo UAD, reporte de caso v2 y Línea Alma)
 
 ---
@@ -127,6 +127,10 @@ espaciados ni radios literales**: siempre `var(--token)`.
 | `SelectorFechaComponent` · `fecha-hora.ts` | `src/app/linea-alma/shared/components/selector-fecha/` | Fecha, o fecha y hora, **por selección**: calendario y lista de horas cada 5 minutos; nadie digita. Control de formulario cuyo valor es el mismo texto de los campos nativos (`YYYY-MM-DD` o `YYYY-MM-DDTHH:mm`). **Todo campo de fecha u hora nuevo de Línea Alma lo usa.** |
 | `RecontactosPsicologiaService.resolucionDe()` | `src/app/linea-alma/psicologia/services/` | Decisión ya tomada sobre un recontacto (`GET .../recontactos/{id}/resolucion`). La recuerda por sesión, también el «no tiene»: la novedad no avisa si existe, y así se pregunta una sola vez. |
 | `bloqueActivo()` · `BLOQUES_ALMA` | `src/app/linea-alma/shared/bloques/bloques-alma.ts` | Banderas por bloque del Formulario Violeta (`environment.lineaAlma.bloques`) y las claves que aporta cada uno. **Todo campo nuevo del primer contacto va detrás de una.** |
+| `ControlSeguimientoComponent` · `dominio/registro-control.ts` | `src/app/linea-alma/psicologia/` | Control de seguimiento con el Formulario Violeta precargado (bandera `controlesVioleta`). Cada control guarda su propia foto. **Numeración única:** el primer contacto es el control 1 (`numeroControlDe()`, `numeroControlSiguiente()`). |
+| `PresuntoOfensorComponent` (`crearGrupoPresuntoOfensor`, `construirPresuntoOfensor`) | `src/app/linea-alma/psicologia/components/presunto-ofensor/` | Formulario del presunto ofensor, con la regla de «¿Cuál?» y sus catálogos. Lo comparten el primer contacto y los controles. |
+| `remisiones-abiertas.ts` (`internaAbiertaHacia`, `rutaAbiertaHacia`, `etiquetaOrigenRemision`) | `src/app/linea-alma/shared/remisiones/` | Reglas puras de las remisiones: no se abre otra hacia un destino que ya tiene una abierta. Las comparten `PanelDerivaciones` y el mock. |
+| `compararBandeja()` | `src/app/linea-alma/psicologia/dominio/orden-bandeja.ts` | Orden de la bandeja de Psicología: en plazo (vence antes, primero), vencidos después, cerrados al final. Novedades y controles se ordenan juntos. |
 | `TipologiaViolenciasComponent` · `ContextoHechosComponent` · `EvaluacionComponent` · `dominio/violencias.ts` | `src/app/linea-alma/psicologia/` | Bloques del Formulario Violeta, independientes del primer contacto. Las reglas de la tipología son puras y las comparte el mock. |
 | `NotificacionesPsicologiaService` | `src/app/linea-alma/psicologia/services/` | Polling cada 30 s de `GET /psicologia/notificaciones` detrás de una abstracción intercambiable por SSE/WebSocket (Q7). |
 | `UadApiPort` · `UadHttpAdapter` · `UadMockAdapter` · `provideUadApi()` | `src/app/uad/` | Puerto del módulo UAD y sus dos adaptadores; `environment.uad.adaptador` elige (`'mock'` en desarrollo, `'http'` en prod). Se provee en las rutas `/uad`, no en la raíz. |
@@ -692,7 +696,31 @@ Contrato implementado, diferencias frente al plan y pedidos a Backend: `contrato
 - **Sin hacer:** campos de gestión por remisión, subtipos de los otros cinco tipos de violencia, catálogos oficiales (15 son
   provisionales) y recorrido manual en el navegador. El `.docx` del formulario no entró al repositorio.
 
+### 2026-12-06 — Línea Alma Psicología: ajustes post-revisión de producto (front con mocks)
+Rama `fix/07/22/casilda/ajustes-observaciones-linea-alma`. Fuente: `ajustes_post_revision.md` (9 observaciones). Contrato, pedidos a
+Backend (BE-PR-01…09) y preguntas abiertas: `docs/contratos/linea-alma/contrato-ajustes-post-revision-2026-12.md`.
+
+- **Cuatro banderas nuevas** en `environment.lineaAlma.bloques` (`contactoEfectivo`, `reservaCaso`, `controlesVioleta`,
+  `seguimientosEnBandeja`): encendidas en desarrollo y demo, **apagadas en producción**. `almaContratoInterceptor` retira sus campos.
+  `BLOQUES_FORMULARIO_VIOLETA` deja probar los cuatro bloques originales sin estas reglas.
+- **Bandeja:** primero lo que está en plazo (vence antes, primero), después lo vencido, al final lo cerrado. Incluye los **controles
+  programados** (filtro «Tipo»); cualquiera puede tomar uno y pasa a su agenda (`POST /casos/{n}/control/tomar`).
+- **Contacto efectivo:** «La persona contestó» registra un intento `CONTACTO_EFECTIVO` con «inicia ahora» o «se concierta». Hasta que
+  la atención inicia no hay primer contacto, ni «Datos de la persona» (se abre con el contacto), ni remisiones de Psicología.
+- **Código del caso:** se reserva al salir del paso «Violencias» con «Sí» y se muestra en la cabecera; el caso nace con ese número.
+- **Remisiones:** paso «Remisiones» antes de agendar, en el primer contacto y en cada control. Cada remisión muestra quién la abrió.
+  Un destino con remisión abierta no se repite (`409 REMISION_YA_ABIERTA`); el expediente ve también las de la novedad.
+- **Controles:** `ControlSeguimientoComponent` abre el Formulario Violeta precargado con lo último registrado; el seguimiento guarda
+  su `registro` y la lista lo deja desplegar. `PresuntoOfensorComponent` se extrajo del primer contacto. El formulario de cuatro
+  campos queda con la bandera apagada.
+- **Alineación:** `.spyb-campo` alinea las cajas por la base cuando una etiqueta ocupa dos líneas (cambio global: APH y SPyB).
+- **Sin hacer:** recorrido manual en el navegador, pruebas de componente del control y manual de usuario.
+
 ### Pendiente
+0. **Ajustes post-revisión (2026-12-06):** Backend debe revisar BE-PR-01…09 antes de encender cualquiera de las cuatro banderas en
+   producción. Producto debe responder las preguntas del §4 del contrato (semáforo de la atención concertada, notificaciones de
+   controles vencidos, alcance de «Tomar control») y validar los textos nuevos. Falta el recorrido manual, incluidas las pantallas de
+   APH y SPyB que usan `.spyb-grid`.
 0. **Formulario Violeta (2026-12-04):** Backend debe revisar `contrato-formulario-violeta-2026-12.md` §5 y la Parte C del plan antes de
    encender cualquier bandera en producción. Producto debe entregar los catálogos provisionales, decidir si `PROCURADURIA` sigue en
    las rutas externas y validar los textos con el equipo de atención.
