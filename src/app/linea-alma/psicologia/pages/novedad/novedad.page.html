@@ -131,7 +131,35 @@
       <app-notas-timeline [notas]="n.notasAph" />
     </section>
 
-    @if (mostrarPrimerContacto() && gestionando()) {
+    @if (concertadaPendiente(); as contacto) {
+      <div class="casilda-alerta" role="status">
+        <mat-icon aria-hidden="true">event_available</mat-icon>
+        <div>
+          <p class="nov__fuerte">
+            La persona contestó y la atención quedó concertada para el {{ contacto.fechaConcertada | date: 'EEEE d MMM y, h:mm a' }}.
+          </p>
+          <p>El primer contacto y las remisiones se habilitan cuando la atención inicie.</p>
+          @if (gestionando()) {
+            <button type="button" class="boton boton--primario" [disabled]="bloqueo.ocupado()" (click)="iniciarAtencion()">
+              <mat-icon aria-hidden="true">play_circle</mat-icon>
+              Iniciar la atención
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (puedeRetomarPrimerContacto()) {
+      <div class="casilda-alerta casilda-alerta--exito" role="status">
+        <mat-icon aria-hidden="true">assignment</mat-icon>
+        <div>
+          <p class="nov__fuerte">La atención ya inició.</p>
+          <button type="button" class="boton boton--primario" (click)="abrirPrimerContacto()">Continuar con el primer contacto</button>
+        </div>
+      </div>
+    }
+
+    @if (mostrarPrimerContacto() && gestionando() && atencionIniciada()) {
       <section class="nov__bloque nov__bloque--destacado" aria-labelledby="pc-titulo">
         <app-primer-contacto [novedad]="n" (casoCreado)="casoCreado($event)" (conflicto)="tras409()" (cancelado)="mostrarPrimerContacto.set(false)" />
       </section>
@@ -155,16 +183,25 @@
       </section>
     }
 
-    @if (extensiones) {
+    @if (verDatosPersona()) {
       <section class="nov__bloque alma-tarjeta" aria-labelledby="datos-persona-titulo">
         <app-datos-persona [novedad]="n" [soloLectura]="!gestionando()" (actualizada)="actualizada($event)" (conflicto)="tras409()" />
       </section>
     }
 
+    <!-- Con el primer contacto abierto, las remisiones se registran en su paso «Remisiones» (punto 6). -->
+    @if (!(mostrarPrimerContacto() && gestionando() && atencionIniciada())) {
     <section class="nov__bloque alma-tarjeta" aria-labelledby="nov-rutas">
       <h2 id="nov-rutas" class="visually-hidden">Derivaciones y rutas previas</h2>
-      <app-panel-derivaciones perfil="PSICOLOGIA" [contexto]="contexto()" [consentimiento]="n.consentimientoAph" [peligroInminente]="n.omisionTriaje?.peligroInminente === true" [soloLectura]="!gestionando()" />
+      @if (derivacionesBloqueadas()) {
+        <p class="casilda-alerta" role="note">
+          <mat-icon aria-hidden="true">lock</mat-icon>
+          <span>Las remisiones se habilitan cuando la persona contesta y la atención inicia. Por ahora puede consultar las que registró APH.</span>
+        </p>
+      }
+      <app-panel-derivaciones perfil="PSICOLOGIA" [contexto]="contexto()" [consentimiento]="n.consentimientoAph" [peligroInminente]="n.omisionTriaje?.peligroInminente === true" [soloLectura]="!gestionando() || !atencionIniciada()" />
     </section>
+    }
 
     <section class="nov__bloque alma-tarjeta" aria-labelledby="audit-titulo">
       <app-audit-trail [contexto]="contexto()" [version]="versionAuditoria()" />

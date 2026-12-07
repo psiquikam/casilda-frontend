@@ -56,6 +56,30 @@
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 
+.int__grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: var(--space-2);
+    font-weight: 600;
+  }
+}
+
+.int__opciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.int__error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-danger-text);
+}
+
 .int__enlace {
   padding: 0;
   font: inherit;
