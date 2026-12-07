@@ -3,7 +3,7 @@
 > Archivo vivo. Se actualiza al cerrar cada fase de trabajo para que cualquier
 > sesión posterior (humana o asistida) retome sin repetir el análisis.
 >
-> **Última actualización:** 6 de diciembre de 2026 (Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
+> **Última actualización:** 7 de diciembre de 2026 (manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
 > apagadas en producción; antes, Formulario Violeta en el primer contacto; antes, recontactos al contrato real del backend y ajustes que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
 > al día con el backend y calendario en los campos de fecha; antes, Entregas 1 a 3 del módulo UAD, reporte de caso v2 y Línea Alma)
 
@@ -715,6 +715,18 @@ Backend (BE-PR-01…09) y preguntas abiertas: `docs/contratos/linea-alma/contrat
   campos queda con la bandera apagada.
 - **Alineación:** `.spyb-campo` alinea las cajas por la base cuando una etiqueta ocupa dos líneas (cambio global: APH y SPyB).
 - **Sin hacer:** recorrido manual en el navegador, pruebas de componente del control y manual de usuario.
+
+### 2026-12-07 — Manual de usuario del módulo Equipo de Atención
+`docs/manual-equipo-atencion/` (markdown, HTML, PDF y 40 capturas). Cubre Nueva solicitud, Bandeja de reparto, Bandeja de
+contacto, Citas y agendamiento, primera atención, seguimiento y Casos. Solo documentación: no se tocó `src/`.
+
+- **Capturas sin tocar QA:** `tools/capturar-pantallas-atencion.mjs` responde él mismo toda petición a `/api-casilda/*`
+  con datos ficticios (`tools/capturas-atencion/`). El módulo no tiene mock propio y `npm start` apunta a QA.
+- **`tools/compilar-manual-pdf.py atencion`:** módulo nuevo con `carpeta`, que deja md, html, pdf e `img/` en una sola carpeta.
+- **Lo que el manual corrige frente a esta bitácora:** el aislamiento por especialidad y la alerta de última profesional
+  activa (`SeccionSeguimientosComponent`, §4 y entrada del 2026-10-05) **no están montados en ninguna plantilla**: la pestaña
+  Seguimientos solo agenda la próxima cita. Y la eliminación de solicitudes se retiró de Casos, pero **sigue en la Bandeja de
+  reparto** (`/consulta`). El detalle y los demás hallazgos están en la sección 22 del manual.
 
 ### Pendiente
 0. **Ajustes post-revisión (2026-12-06):** Backend debe revisar BE-PR-01…09 antes de encender cualquiera de las cuatro banderas en
