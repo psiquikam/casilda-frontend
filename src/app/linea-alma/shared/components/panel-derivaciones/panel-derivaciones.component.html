@@ -33,6 +33,9 @@
               @if (esEspecialista(d.destino)) {
                 <span class="panel__tipo"><mat-icon aria-hidden="true">handshake</mat-icon> Especialista por convenio con Bienestar</span>
               }
+              @if (etiquetaOrigen(d); as origen) {
+                <span class="panel__tipo"><mat-icon aria-hidden="true">assignment_ind</mat-icon> {{ origen }}@if (d.autor) { · {{ d.autor }} }</span>
+              }
               <span class="panel__meta">{{ (d.fechaEnvio ?? d.fechaRegistro) | date: 'd MMM y, h:mm a' }} · {{ etiquetaEstadoInterna(d.estado) }}</span>
               <span>{{ d.motivo }}</span>
               @if (d.resultado) { <span><em>Resultado:</em> {{ d.resultado }}</span> }
@@ -91,7 +94,7 @@
             <mat-label>Instancia interna</mat-label>
             <mat-select formControlName="destino" id="der-destino">
               @for (d of instancias(); track d.codigo) {
-                <mat-option [value]="d.codigo">{{ d.etiqueta }}</mat-option>
+                <mat-option [value]="d.codigo" [disabled]="internaYaAbierta(d.codigo)">{{ d.etiqueta }}@if (internaYaAbierta(d.codigo)) { (ya tiene una remisión abierta) }</mat-option>
               }
             </mat-select>
             @if (bandejaDe(formInterna.controls.destino.value); as bandeja) {
@@ -105,6 +108,10 @@
             <mat-hint>Escriba solo lo necesario para que la instancia pueda actuar.</mat-hint>
             @if (error('interna', 'motivo', 'el motivo'); as e) { <mat-error>{{ e }}</mat-error> }
           </mat-form-field>
+
+          @if (hayInstanciaAbierta()) {
+            <p class="panel__vacio" role="note">Una instancia con remisión abierta no se repite: agregue una novedad sobre la que ya existe.</p>
+          }
 
           @if (admitePeligro(formInterna.controls.destino.value)) {
             <mat-checkbox formControlName="peligro">
@@ -143,9 +150,12 @@
             <fieldset class="panel__fieldset" id="esp-destinos" tabindex="-1">
               <legend>Especialistas <span class="required-star" aria-hidden="true">*</span><span class="visually-hidden">(obligatorio)</span></legend>
               @for (e of especialistas(); track e.codigo) {
-                <mat-checkbox [checked]="especialistaMarcado(e.codigo)" (change)="alternarEspecialista(e.codigo, $event.checked)">{{ e.etiqueta }}</mat-checkbox>
+                <mat-checkbox [checked]="especialistaMarcado(e.codigo)" [disabled]="internaYaAbierta(e.codigo)" (change)="alternarEspecialista(e.codigo, $event.checked)">{{ e.etiqueta }}@if (internaYaAbierta(e.codigo)) { (ya tiene una remisión abierta) }</mat-checkbox>
               } @empty {
                 <p class="panel__vacio">El catálogo no trae especialistas por convenio.</p>
+              }
+              @if (hayEspecialistaAbierto()) {
+                <p class="panel__vacio" role="note">Un especialista con remisión abierta no se repite: agregue una novedad sobre la que ya existe.</p>
               }
               @if (formEspecialistas.controls.destinos.touched && formEspecialistas.controls.destinos.invalid) {
                 <p class="panel__aviso" role="alert">Elija al menos un especialista.</p>
@@ -190,6 +200,9 @@
           @for (r of externas(); track r.idRuta) {
             <li class="panel__item">
               <strong>{{ etiquetaEntidad(r.entidad) }}@if (r.entidadOtra) {: {{ r.entidadOtra }} }</strong>
+              @if (etiquetaOrigen(r); as origen) {
+                <span class="panel__tipo"><mat-icon aria-hidden="true">assignment_ind</mat-icon> {{ origen }}@if (r.autor) { · {{ r.autor }} }</span>
+              }
               <span class="panel__meta">Remitida el {{ r.fechaActivacion | date: 'd MMM y' }} · {{ estadosRuta[r.estado] }}</span>
               <span>{{ r.motivo }}</span>
               @if (r.resultado) { <span><em>Resultado:</em> {{ etiquetaResultado(r.resultado) }}</span> }
@@ -262,7 +275,7 @@
             <mat-label>Entidad</mat-label>
             <mat-select formControlName="entidad" id="ext-entidad">
               @for (e of entidades(); track e.codigo) {
-                <mat-option [value]="e.codigo">{{ e.etiqueta }}</mat-option>
+                <mat-option [value]="e.codigo" [disabled]="rutaYaAbierta(e.codigo)">{{ e.etiqueta }}@if (rutaYaAbierta(e.codigo)) { (ya tiene una remisión abierta) }</mat-option>
               }
             </mat-select>
             @if (error('externa', 'entidad', 'la entidad'); as e) { <mat-error>{{ e }}</mat-error> }
@@ -289,6 +302,10 @@
             @if (!conEntidadOtra) { <mat-hint>Si eligió «Otra», indique cuál entidad.</mat-hint> }
             @if (error('externa', 'motivo', 'el motivo'); as e) { <mat-error>{{ e }}</mat-error> }
           </mat-form-field>
+
+          @if (hayEntidadAbierta()) {
+            <p class="panel__vacio" role="note">Una entidad con remisión abierta no se repite: agregue una novedad sobre la que ya existe.</p>
+          }
 
           @if (admitePeligro(formExterna.controls.entidad.value)) {
             <mat-checkbox formControlName="peligro">
