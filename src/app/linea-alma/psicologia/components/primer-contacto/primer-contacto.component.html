@@ -2,7 +2,15 @@
   <header class="pc__cabecera">
     <div>
       <h2 id="pc-titulo" class="pc__titulo">Primer contacto efectivo</h2>
-      <p class="pc__intro">Al guardar se genera el código de caso <strong>CAS-AAAA-NNNNNN</strong>. Puede guardar un borrador en cualquier paso.</p>
+      @if (numeroCasoReservado(); as codigo) {
+        <p class="pc__intro" role="status">
+          Código de caso asignado: <strong class="pc__codigo">{{ codigo }}</strong>. El caso queda creado al guardar. Puede guardar un borrador en cualquier paso.
+        </p>
+      } @else if (bloqueReserva) {
+        <p class="pc__intro">El código de caso se asigna al documentar violencias o, si no aplica, al guardar. Puede guardar un borrador en cualquier paso.</p>
+      } @else {
+        <p class="pc__intro">Al guardar se genera el código de caso <strong>CAS-AAAA-NNNNNN</strong>. Puede guardar un borrador en cualquier paso.</p>
+      }
     </div>
     @if (!soloLectura()) {
       <div class="pc__acciones">
@@ -150,96 +158,16 @@
 
     <!-- Presunto agresor (opcional). Con la bandera `violencias`, solo si la atención está relacionada con violencias -->
     @if (visible('agresor')) {
-    <mat-step [label]="etiquetaAgresor">
-      <div class="pc__paso" [formGroup]="agresor">
-        <p class="pc__nota">Opcional. Registre solo lo que la persona quiera contar; ningún campo bloquea el guardado.</p>
-        <div class="spyb-grid">
-          <div class="spyb-campo">
-            <app-etiqueta-campo texto="Primer nombre" para="pc-agr-primerNombre" />
-            <mat-form-field appearance="outline">
-              <input matInput appSoloLetras id="pc-agr-primerNombre" formControlName="primerNombre" maxlength="60" placeholder="Ej: Juan" autocomplete="off" />
-              @if (error('agresor', 'primerNombre', 'Primer nombre'); as e) { <mat-error>{{ e }}</mat-error> }
-            </mat-form-field>
-          </div>
-          <div class="spyb-campo">
-            <app-etiqueta-campo texto="Segundo nombre" para="pc-agr-segundoNombre" />
-            <mat-form-field appearance="outline">
-              <input matInput appSoloLetras id="pc-agr-segundoNombre" formControlName="segundoNombre" maxlength="60" placeholder="Ej: Carlos" autocomplete="off" />
-              @if (error('agresor', 'segundoNombre', 'Segundo nombre'); as e) { <mat-error>{{ e }}</mat-error> }
-            </mat-form-field>
-          </div>
-          <div class="spyb-campo">
-            <app-etiqueta-campo texto="Primer apellido" para="pc-agr-primerApellido" />
-            <mat-form-field appearance="outline">
-              <input matInput appSoloLetras id="pc-agr-primerApellido" formControlName="primerApellido" maxlength="60" placeholder="Ej: Pérez" autocomplete="off" />
-              @if (error('agresor', 'primerApellido', 'Primer apellido'); as e) { <mat-error>{{ e }}</mat-error> }
-            </mat-form-field>
-          </div>
-          <div class="spyb-campo">
-            <app-etiqueta-campo texto="Segundo apellido" para="pc-agr-segundoApellido" />
-            <mat-form-field appearance="outline">
-              <input matInput appSoloLetras id="pc-agr-segundoApellido" formControlName="segundoApellido" maxlength="60" placeholder="Ej: Gómez" autocomplete="off" />
-              @if (error('agresor', 'segundoApellido', 'Segundo apellido'); as e) { <mat-error>{{ e }}</mat-error> }
-            </mat-form-field>
-          </div>
-          <div class="spyb-campo">
-            <app-etiqueta-campo texto="Vínculo con la persona" para="pc-agr-vinculo" ayuda="Qué relación tiene el presunto agresor con la persona atendida." />
-            <mat-form-field appearance="outline">
-              <mat-select id="pc-agr-vinculo" formControlName="vinculo" placeholder="Seleccione una opción">
-                <mat-option value="">Sin dato</mat-option>
-                @for (v of vinculosCatalogo(); track v.codigo) {
-                  <mat-option [value]="v.codigo">{{ v.etiqueta }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-          @if (vinculoEsOtro()) {
-            <div class="spyb-campo">
-              <app-etiqueta-campo texto="¿Cuál vínculo?" para="pc-agr-vinculoOtro" [obligatorio]="true" />
-              <mat-form-field appearance="outline">
-                <input matInput id="pc-agr-vinculoOtro" formControlName="vinculoOtro" maxlength="100" placeholder="Ej: Vecino" autocomplete="off" />
-                @if (error('agresor', 'vinculoOtro', 'El vínculo'); as e) { <mat-error>{{ e }}</mat-error> }
-              </mat-form-field>
-            </div>
-          }
-          @if (bloqueViolencias) {
-            <div class="spyb-campo">
-              <app-etiqueta-campo texto="Vínculo con la UdeA" para="pc-agr-vinculoUdea" ayuda="Relación del presunto ofensor con la Universidad de Antioquia." />
-              <mat-form-field appearance="outline">
-                <mat-select id="pc-agr-vinculoUdea" formControlName="vinculoUdea" placeholder="Seleccione una opción">
-                  <mat-option value="">Sin dato</mat-option>
-                  @for (v of vinculosUdeaCatalogo(); track v.codigo) {
-                    <mat-option [value]="v.codigo">{{ v.etiqueta }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-            </div>
-          }
-          <div class="spyb-campo">
-            <app-etiqueta-campo texto="¿Conviven?" para="pc-agr-convivencia" ayuda="Si la persona atendida y el presunto agresor viven juntos." />
-            <mat-form-field appearance="outline">
-              <mat-select id="pc-agr-convivencia" formControlName="convivencia" placeholder="Seleccione una opción">
-                <mat-option value="">Sin dato</mat-option>
-                <mat-option value="SI">Sí</mat-option>
-                <mat-option value="NO">No</mat-option>
-              </mat-select>
-            </mat-form-field>
+      <mat-step [label]="etiquetaAgresor">
+        <div class="pc__paso">
+          <p class="pc__nota">Opcional. Registre solo lo que la persona quiera contar; ningún campo bloquea el guardado.</p>
+          <app-presunto-ofensor [grupo]="agresor" prefijoId="pc-agr" />
+          <div class="pc__botones">
+            <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+            <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
           </div>
         </div>
-        <div class="spyb-campo">
-          <app-etiqueta-campo texto="Observaciones" para="pc-agr-observaciones" />
-          <mat-form-field appearance="outline">
-            <textarea matInput id="pc-agr-observaciones" formControlName="observaciones" rows="3" maxlength="1000" placeholder="Ej: Datos que la persona quiso contar sobre el presunto agresor." autocomplete="off"></textarea>
-            @if (error('agresor', 'observaciones', 'Las observaciones'); as e) { <mat-error>{{ e }}</mat-error> }
-          </mat-form-field>
-        </div>
-        <div class="pc__botones">
-          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
-          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
-        </div>
-      </div>
-    </mat-step>
-
+      </mat-step>
     }
 
     <!-- Evaluación (Formulario Violeta): todo el paso es opcional -->
@@ -255,6 +183,29 @@
         </div>
       </mat-step>
     }
+
+    <!-- Remisiones (punto 6): se registran antes de programar el próximo control -->
+    <mat-step label="Remisiones">
+      <div class="pc__paso">
+        <p class="pc__nota">
+          Registre aquí las remisiones acordadas con la persona, antes de programar el próximo control. Cada remisión se guarda al registrarla y
+          no reemplaza las anteriores. Si no hay remisiones, continúe.
+        </p>
+        <app-panel-derivaciones
+          perfil="PSICOLOGIA"
+          [contexto]="contextoRemisiones()"
+          [consentimiento]="consentimientoRemisiones()"
+          [peligroInminente]="novedad().omisionTriaje?.peligroInminente === true"
+          [soloLectura]="soloLectura()"
+          [numeroControl]="1"
+          [conTitulo]="false"
+        />
+        <div class="pc__botones">
+          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+        </div>
+      </div>
+    </mat-step>
 
     <!-- Acuerdos y próximo control («Plan, acuerdos y control» con la bandera `evaluacion`) -->
     <mat-step [label]="etiquetaPlan">
