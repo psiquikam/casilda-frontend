@@ -1,5 +1,5 @@
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { REGEX_LETRAS, REGEX_TELEFONO, noSoloEspacios } from '../../../../seguridad-personas-bienes/shared/spyb-validadores';
+import { REGEX_LETRAS, noSoloEspacios } from '../../../../seguridad-personas-bienes/shared/spyb-validadores';
 import { PERSONA_AMPLIADA } from '../../bloques/bloques-alma';
 import { PersonaAtencionDto } from '../../types/alma-dto';
 import { NombreCatalogo } from '../../types/alma.types';
@@ -71,6 +71,10 @@ export const VINCULOS_SIN_UNIDAD: readonly string[] = ['EXTERNO', 'SIN_VINCULO']
 /** Discapacidad que abre el texto «¿Cuál?». */
 export const DISCAPACIDAD_OTRA = 'OTRA';
 
+/** Un teléfono de la persona tiene como máximo 10 dígitos (celular o fijo con indicativo, en Colombia). */
+export const MAX_DIGITOS_TELEFONO = 10;
+const REGEX_TELEFONO_PERSONA = new RegExp(`^[0-9]{7,${MAX_DIGITOS_TELEFONO}}$`);
+
 export const CAMPOS_CARACTERIZACION: readonly CampoCaracterizacion[] = [
   { control: 'primerNombre', etiqueta: 'Primer nombre', tipo: 'nombre', maxLength: 60, obligatorio: false, placeholder: 'Ej: Juan', seccion: 'basicos' },
   { control: 'segundoNombre', etiqueta: 'Segundo nombre', tipo: 'nombre', maxLength: 60, obligatorio: false, placeholder: 'Ej: Carlos', seccion: 'basicos' },
@@ -79,13 +83,13 @@ export const CAMPOS_CARACTERIZACION: readonly CampoCaracterizacion[] = [
   { control: 'fechaNacimiento', etiqueta: 'Fecha de nacimiento', tipo: 'fecha', obligatorio: false, seccion: 'basicos' },
   { control: 'identidadGenero', etiqueta: 'Identidad de género', tipo: 'catalogo', catalogo: 'identidades-genero', obligatorio: false, ayuda: 'Como la persona se identifica. Es opcional.', seccion: 'salud' },
   { control: 'vinculoUniversidad', etiqueta: 'Vínculo con la universidad', tipo: 'catalogo', catalogo: 'vinculos-udea', obligatorio: false, ayuda: 'Relación de la persona con la Universidad de Antioquia.', seccion: 'udea' },
-  { control: 'telefonoPrincipal', etiqueta: 'Celular o teléfono', tipo: 'telefono', maxLength: 12, obligatorio: true, placeholder: 'Ej: 3001234567', ayuda: 'Obligatorio: es el medio para que Psicología se comunique. Solo números, de 7 a 12 dígitos.', seccion: 'basicos' },
+  { control: 'telefonoPrincipal', etiqueta: 'Celular o teléfono', tipo: 'telefono', maxLength: MAX_DIGITOS_TELEFONO, obligatorio: true, placeholder: 'Ej: 3001234567', ayuda: 'Obligatorio: es el medio para que Psicología se comunique. Solo números, de 7 a 10 dígitos.', seccion: 'basicos' },
   { control: 'correoPersonal', etiqueta: 'Correo personal', tipo: 'correo', maxLength: 150, obligatorio: false, placeholder: 'Ej: nombre@correo.com', seccion: 'basicos' },
   { control: 'ciudad', etiqueta: 'Ciudad de residencia', tipo: 'texto', maxLength: 80, obligatorio: false, placeholder: 'Ej: Medellín', seccion: 'ubicacion' },
   { control: 'estrato', etiqueta: 'Estrato', tipo: 'catalogo', catalogo: 'estratos', obligatorio: false, ayuda: 'Estrato socioeconómico de la vivienda, de 1 a 6.', seccion: 'ubicacion' },
 
   // ───────── Formulario Violeta: solo Psicología, con `caracterizacionAmpliada` ─────────
-  { control: 'telefonoAdicional', etiqueta: 'Teléfono adicional', tipo: 'telefono', maxLength: 12, obligatorio: false, placeholder: 'Ej: 6041234567', ayuda: 'Otro número donde se pueda ubicar a la persona. Solo números, de 7 a 12 dígitos.', seccion: 'basicos', ampliado: true },
+  { control: 'telefonoAdicional', etiqueta: 'Teléfono adicional', tipo: 'telefono', maxLength: MAX_DIGITOS_TELEFONO, obligatorio: false, placeholder: 'Ej: 6041234567', ayuda: 'Otro número donde se pueda ubicar a la persona. Solo números, de 7 a 10 dígitos.', seccion: 'basicos', ampliado: true },
   { control: 'departamento', etiqueta: 'Departamento de residencia', tipo: 'catalogo', catalogo: 'departamentos', obligatorio: false, seccion: 'ubicacion', ampliado: true },
   { control: 'municipio', etiqueta: 'Municipio de residencia', tipo: 'catalogo', catalogo: 'municipios', dependeDe: 'departamento', obligatorio: false, ayuda: 'Elija primero el departamento.', seccion: 'ubicacion', ampliado: true },
   { control: 'direccion', etiqueta: 'Dirección', tipo: 'texto', maxLength: 150, obligatorio: false, placeholder: 'Ej: Calle 10 # 20-30', seccion: 'ubicacion', ampliado: true },
@@ -159,6 +163,17 @@ export function separarNombre(texto: string | null | undefined): { primero: stri
   return corte < 0 ? { primero: limpio, segundo: '' } : { primero: limpio.slice(0, corte), segundo: limpio.slice(corte + 1) };
 }
 
+/**
+ * Mensaje del teléfono de la persona. Distingue el exceso de dígitos, que antes el campo recortaba en
+ * silencio, del resto de formatos inválidos (letras, espacios, menos de 7 dígitos).
+ */
+export function mensajeTelefono(valor: string): string {
+  const digitos = valor.replace(/\D/g, '').length;
+  return digitos > MAX_DIGITOS_TELEFONO
+    ? `El número tiene ${digitos} dígitos y el máximo es ${MAX_DIGITOS_TELEFONO}. Revíselo.`
+    : `Escriba solo números, de 7 a ${MAX_DIGITOS_TELEFONO} dígitos.`;
+}
+
 /** La fecha de nacimiento no puede ser futura ni anterior a 1900. */
 export function fechaNacimientoValida(control: AbstractControl): ValidationErrors | null {
   const valor = control.value as string;
@@ -174,7 +189,7 @@ function validadoresDe(campo: CampoCaracterizacion): ValidatorFn[] {
   if (campo.tipo === 'nombre') validadores.push(Validators.pattern(REGEX_LETRAS));
   if (campo.maxLength) validadores.push(Validators.maxLength(campo.maxLength));
   if (campo.tipo === 'correo') validadores.push(Validators.email);
-  if (campo.tipo === 'telefono') validadores.push(Validators.pattern(REGEX_TELEFONO));
+  if (campo.tipo === 'telefono') validadores.push(Validators.pattern(REGEX_TELEFONO_PERSONA));
   if (campo.tipo === 'fecha') validadores.push(fechaNacimientoValida);
   return validadores;
 }
