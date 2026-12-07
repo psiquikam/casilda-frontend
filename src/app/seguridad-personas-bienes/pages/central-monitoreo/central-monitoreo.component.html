@@ -8,6 +8,10 @@
       </p>
     </div>
     <div class="bandeja__acciones">
+      <button type="button" class="boton boton--primario" (click)="emitirOrden()">
+        <mat-icon aria-hidden="true">transfer_within_a_station</mat-icon>
+        Emitir orden de acompañamiento
+      </button>
       <span class="boton boton--secundario">
         <mat-icon aria-hidden="true">phone_in_talk</mat-icon>
         Línea de emergencia 219-64-19
@@ -322,8 +326,17 @@
       </mat-form-field>
 </div>
 
+              <div class="spyb-campo full-width">
+                <label class="spyb-campo__etiqueta" for="spyb-observacionesCentral">Observaciones y actuaciones de la Central de monitoreo</label>
+                <mat-form-field appearance="outline">
+                  <textarea id="spyb-observacionesCentral" matInput rows="3" formControlName="observacionesCentral" maxlength="2000"
+                    placeholder="Anote lo que hizo la Central: a quién llamó, qué orientó, qué coordinó."></textarea>
+                  <mat-hint>Opcional.</mat-hint>
+                </mat-form-field>
+              </div>
+
               <!-- SECCIÓN 4: CONSENTIMIENTO Y VOLUNTAD (RF-SPB-025..029) -->
-              <div class="spyb-seccion-titulo">4. Consentimiento y voluntad de la víctima</div>
+              <div class="spyb-seccion-titulo">4. Consentimiento, autorización y voluntad de la víctima</div>
               <div class="consentimiento-box">
                 <div class="toggle-row">
                   <mat-slide-toggle formControlName="lecturaConsentimiento" color="primary">
@@ -338,6 +351,24 @@
                 <p class="consentimiento-nota">
                   * La no autorización no anula la actuación de Seguridad; quedará registrada para fines operativos e independientes (RF-SPB-028).
                 </p>
+              </div>
+
+              <div class="consentimiento-box">
+                <div class="toggle-row">
+                  <mat-slide-toggle formControlName="enviarALineaAlma" color="primary">
+                    Enviar este caso a Línea Alma para contención psicológica
+                  </mat-slide-toggle>
+                </div>
+                @if (formRecepcion.get('enviarALineaAlma')?.value) {
+                  <div class="spyb-campo full-width">
+                    <label class="spyb-campo__etiqueta" for="spyb-motivoLineaAlma">Motivo del envío a Línea Alma <span class="required-star">*</span></label>
+                    <mat-form-field appearance="outline">
+                      <textarea id="spyb-motivoLineaAlma" matInput rows="3" formControlName="motivoLineaAlma" maxlength="500"
+                        placeholder="Qué necesita la persona y por qué se envía a Línea Alma."></textarea>
+                      <mat-error>{{ formRecepcion.get('motivoLineaAlma') | mensajeError:'texto' }}</mat-error>
+                    </mat-form-field>
+                  </div>
+                }
               </div>
 
               <div class="form-actions">
@@ -356,6 +387,44 @@
           </mat-card-content>
         </mat-card>
       </div>
+    </mat-tab>
+
+    <!-- Reportes que registró la Central -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="tab-icon">folder_shared</mat-icon>
+        Mis reportes
+      </ng-template>
+      <section class="mis-reportes" (focusin)="cargarMisReportes()">
+        <h2>Reportes que registró la Central</h2>
+        <p>Abra uno para ver su expediente, agregar seguimientos o ver cómo lo gestiona el analista.</p>
+        @if (misReportes.length === 0) {
+          <p role="status">Todavía no hay reportes registrados por la Central en esta sesión.</p>
+          <button type="button" mat-stroked-button (click)="cargarMisReportes()">Actualizar la lista</button>
+        } @else {
+          <table mat-table [dataSource]="misReportes" class="mat-elevation-z1 spyb-table" aria-label="Reportes registrados por la Central">
+            <ng-container matColumnDef="consecutivo"><th mat-header-cell scope="col" *matHeaderCellDef>Consecutivo</th><td mat-cell *matCellDef="let r"><strong>{{ r.consecutivo }}</strong></td></ng-container>
+            <ng-container matColumnDef="fecha"><th mat-header-cell scope="col" *matHeaderCellDef>Fecha</th><td mat-cell *matCellDef="let r">{{ r.fechaReporte | date: 'd MMM y, h:mm a' }}</td></ng-container>
+            <ng-container matColumnDef="persona"><th mat-header-cell scope="col" *matHeaderCellDef>Persona</th><td mat-cell *matCellDef="let r">{{ r.persona.nombreCompleto }}</td></ng-container>
+            <ng-container matColumnDef="estado"><th mat-header-cell scope="col" *matHeaderCellDef>Estado</th><td mat-cell *matCellDef="let r">{{ r.estadoNombre || r.estado }}</td></ng-container>
+            <ng-container matColumnDef="acciones"><th mat-header-cell scope="col" *matHeaderCellDef>Acciones</th>
+              <td mat-cell *matCellDef="let r"><a mat-stroked-button [routerLink]="['/seguridad/detalle', r.id]" [attr.aria-label]="'Abrir el expediente de ' + r.consecutivo">Abrir expediente</a></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columnasMisReportes"></tr>
+            <tr mat-row *matRowDef="let fila; columns: columnasMisReportes"></tr>
+          </table>
+        }
+      </section>
+    </mat-tab>
+
+    <!-- Las solicitudes de acompañamiento que registra la Central y las que registra el analista. -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="tab-icon">support_agent</mat-icon>
+        Solicitudes de acompañamiento
+        @if (solicitudesStore.sinAsignar() > 0) { <span class="badge-count warn">{{ solicitudesStore.sinAsignar() }}</span> }
+      </ng-template>
+      <app-solicitudes-acompanamiento-spyb />
     </mat-tab>
   </mat-tab-group>
 </div>

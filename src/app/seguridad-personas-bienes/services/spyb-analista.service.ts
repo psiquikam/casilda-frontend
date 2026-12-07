@@ -7,6 +7,7 @@ import {
   RegistroSeguridad
 } from '../models/spyb.models';
 import {
+  CrearCasoDesdeRegistroRequest,
   SugerenciaCasoDto,
   VincularCasoRequest
 } from '../models/spyb-dtos';
@@ -38,6 +39,16 @@ export class SpybAnalistaService {
 
   solicitarSubsanacion(idRegistro: number, motivoSubsanacion: string): Observable<RegistroSeguridad> {
     return this.api.post<RegistroSeguridad>(`/registros/${idRegistro}/solicitar-subsanacion`, { motivoSubsanacion });
+  }
+
+  /** Agrega una observación del analista; las anteriores se conservan. */
+  agregarObservacion(idRegistro: number, texto: string, origen: 'ANALISTA' | 'CENTRAL' = 'ANALISTA'): Observable<RegistroSeguridad> {
+    return this.api.post<RegistroSeguridad>(`/registros/${idRegistro}/observaciones`, { texto, origen });
+  }
+
+  /** El analista clasifica el reporte (¿violencia basada en género?, categorías) y se crea el caso. */
+  crearCaso(idRegistro: number, clasificacion: CrearCasoDesdeRegistroRequest): Observable<RegistroSeguridad> {
+    return this.api.post<RegistroSeguridad>(`/registros/${idRegistro}/crear-caso`, clasificacion);
   }
 
   obtenerIndicadores(): Observable<IndicadoresSpyb> {

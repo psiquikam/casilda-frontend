@@ -2,7 +2,7 @@
   <header class="page-header">
     <div>
       <h1>Solicitud de acompañamiento</h1>
-      <p>Complete la información para procesar su requerimiento</p>
+      <p>Registre la información que la persona suministra al analista o a la Central de monitoreo.</p>
     </div>
   </header>
 
@@ -22,18 +22,18 @@
 
         <div class="top-selectors-grid">
           <div class="profile-selector">
-            <h2 class="section-title">¿Desea registrar una solicitud? <span class="required-marker" aria-hidden="true">*</span></h2>
+            <h2 class="section-title">¿Qué tipo de solicitud se va a registrar? <span class="required-marker" aria-hidden="true">*</span></h2>
             <mat-radio-group formControlName="tipoReporte" class="profile-grid" id="acomp-tipoReporte" tabindex="-1">
               <div class="profile-card" [class.selected]="acompanamientoForm.get('tipoReporte')?.value === 'directa'">
                 <mat-radio-button value="directa">
                   <strong>Solicitud directa</strong>
-                  <p>Usted es la persona que requiere el acompañamiento.</p>
+                  <p>Quien se comunica es la persona que requiere el acompañamiento.</p>
                 </mat-radio-button>
               </div>
               <div class="profile-card" [class.selected]="acompanamientoForm.get('tipoReporte')?.value === 'indirecta'">
                 <mat-radio-button value="indirecta">
                   <strong>Solicitud indirecta</strong>
-                  <p>Usted reporta el caso de un tercero que requiere apoyo.</p>
+                  <p>Quien se comunica reporta el caso de otra persona que requiere apoyo.</p>
                 </mat-radio-button>
               </div>
             </mat-radio-group>
@@ -104,7 +104,7 @@
 
         @if (acompanamientoForm.get('tipoReporte')?.value === 'indirecta') {
           <mat-tab-group animationDuration="200ms" class="form-tabs" [(selectedIndex)]="tabSeleccionada">
-            <mat-tab label="Información del remitente">
+            <mat-tab label="Datos de quien reporta">
               <div class="tab-body-padding">
                 <div class="row">
                   <mat-form-field appearance="outline">
@@ -156,17 +156,6 @@
                     <input matInput formControlName="remitenteSegundoApellido">
                   </mat-form-field>
                   <mat-form-field appearance="outline">
-                    <mat-label>Cargo</mat-label>
-                    <mat-select formControlName="remitenteCargo" id="acomp-remitenteCargo">
-                      @for (c of cargos; track c.id) {
-                        <mat-option [value]="c.id">{{c.nombre}}</mat-option>
-                      }
-                    </mat-select>
-                    @if (acompanamientoForm.get('remitenteCargo')?.hasError('required')) {
-                      <mat-error>Seleccione el cargo del remitente</mat-error>
-                    }
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
                     <mat-label>Campus</mat-label>
                     <mat-select formControlName="remitenteCampus" id="acomp-remitenteCampus">
                       @for (c of campusLista; track c.id) {
@@ -177,8 +166,6 @@
                       <mat-error>Seleccione el campus del remitente</mat-error>
                     }
                   </mat-form-field>
-                </div>
-                <div class="row">
                   <mat-form-field appearance="outline">
                     <mat-label>Unidad administrativa</mat-label>
                     <mat-select formControlName="remitenteUnidadAdministrativa" id="acomp-remitenteUnidadAdministrativa">
@@ -190,6 +177,8 @@
                       <mat-error>Seleccione la unidad administrativa</mat-error>
                     }
                   </mat-form-field>
+                </div>
+                <div class="row">
                   <mat-form-field appearance="outline">
                     <mat-label>Unidad académica</mat-label>
                     <mat-select formControlName="remitenteUnidadAcademica" id="acomp-remitenteUnidadAcademica">
@@ -201,10 +190,63 @@
                       <mat-error>Seleccione la unidad académica</mat-error>
                     }
                   </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Vínculo o rol institucional del reportante</mat-label>
+                    <mat-select formControlName="remitenteVinculoRol" id="acomp-remitenteVinculoRol">
+                      @for (c of vinculosRolReportante; track c.id) {
+                        <mat-option [value]="c.codigo">{{c.nombre}}</mat-option>
+                      }
+                    </mat-select>
+                    @if (acompanamientoForm.get('remitenteVinculoRol')?.hasError('required')) {
+                      <mat-error>Seleccione el vínculo o rol institucional de quien reporta</mat-error>
+                    }
+                  </mat-form-field>
+                  @if (esOtroVinculoRolReportante) {
+                    <mat-form-field appearance="outline">
+                      <mat-label>¿Cuál?</mat-label>
+                      <input matInput formControlName="remitenteVinculoRolOtro" id="acomp-remitenteVinculoRolOtro" maxlength="100" autocomplete="off">
+                      @if (acompanamientoForm.get('remitenteVinculoRolOtro')?.hasError('required')) {
+                        <mat-error>Indique cuál es el vínculo o rol</mat-error>
+                      }
+                    </mat-form-field>
+                  }
+                  <mat-form-field appearance="outline" [class.campo-ancho]="!esOtroVinculoRolReportante">
+                    <mat-label>Relación del reportante con la situación</mat-label>
+                    <mat-select formControlName="remitenteRelaciones" id="acomp-remitenteRelaciones" multiple>
+                      @for (r of relacionesReportante; track r.id) {
+                        <mat-option [value]="r.codigo">{{r.nombre}}</mat-option>
+                      }
+                    </mat-select>
+                    <mat-hint>Puede elegir más de una.</mat-hint>
+                    @if (acompanamientoForm.get('remitenteRelaciones')?.hasError('required')) {
+                      <mat-error>Elija al menos una relación con la situación</mat-error>
+                    }
+                  </mat-form-field>
+                </div>
+                <div class="row">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Correo de quien reporta</mat-label>
+                    <input matInput type="email" formControlName="remitenteCorreo" id="acomp-remitenteCorreo" maxlength="100" autocomplete="off">
+                    <mat-hint>Correo o teléfono: al menos uno.</mat-hint>
+                    @if (acompanamientoForm.get('remitenteCorreo')?.hasError('pattern')) {
+                      <mat-error>Escriba un correo válido</mat-error>
+                    } @else if (acompanamientoForm.get('remitenteCorreo')?.hasError('required')) {
+                      <mat-error>Escriba un correo o un teléfono de quien reporta</mat-error>
+                    }
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Teléfono de quien reporta</mat-label>
+                    <input matInput type="tel" inputmode="numeric" formControlName="remitenteTelefono" id="acomp-remitenteTelefono" maxlength="12" autocomplete="off">
+                    @if (acompanamientoForm.get('remitenteTelefono')?.hasError('pattern')) {
+                      <mat-error>Solo números, de 7 a 12 dígitos</mat-error>
+                    } @else if (acompanamientoForm.get('remitenteTelefono')?.hasError('required')) {
+                      <mat-error>Escriba un teléfono o un correo de quien reporta</mat-error>
+                    }
+                  </mat-form-field>
                 </div>
               </div>
             </mat-tab>
-            <mat-tab label="Información del solicitante">
+            <mat-tab label="Datos de la persona afectada">
               <div class="tab-body-padding">
                 <ng-container *ngTemplateOutlet="camposSolicitante"></ng-container>
               </div>
@@ -376,7 +418,7 @@
               <div class="section-header-inline">
                 <div class="section-title">
                   <mat-icon aria-hidden="true" color="primary">phone_enabled</mat-icon>
-                  <span>Teléfonos <span class="required-marker" aria-hidden="true">*</span></span>
+                  <span>Teléfonos</span>
                 </div>
 
                 <button type="button" mat-icon-button aria-label="Agregar teléfono" class="btn-add-inline" (click)="abrirModalTelefono()"
@@ -420,9 +462,6 @@
                   </div>
                 }
               </div>
-              @if (acompanamientoForm.get('telefonos')?.hasError('required') && acompanamientoForm.get('telefonos')?.touched) {
-                <p class="contact-error" role="alert">Agregue al menos un teléfono.</p>
-              }
               <div style="margin-top: 10px; width: 100%;">
                 <mat-form-field appearance="outline" style="width: 100%;">
                   <mat-label>Observaciones de teléfono</mat-label>

@@ -5,6 +5,8 @@ import {
   EstadoOrdenAcompanamiento,
   EstadoRegistroSeguridad,
   PrioridadAcompanamiento,
+  RespuestaCamaras,
+  RespuestaSiNoNa,
   RolPersonaReportada,
   TipoIncidenteAcompanamiento,
   TipoRegistroSeguridad,
@@ -39,6 +41,48 @@ export interface ConsentimientoRutaVioleta {
   fechaHora?: string;
 }
 
+/** Víctima o presunto agresor que se registra «de contraparte» (solo los datos que fue posible capturar). */
+export interface ContrapartePersonaSpyb {
+  /** ¿Se encontró a la persona en el lugar de los hechos? */
+  encontradaEnLugar: boolean | null;
+  /** ¿Fue posible capturar sus datos? Solo se pregunta si se la encontró. */
+  datosCapturados: boolean | null;
+  persona?: Partial<PersonaSeguridad>;
+}
+
+export interface ContrapartesSpyb {
+  victima?: ContrapartePersonaSpyb;
+  presuntoAgresor?: ContrapartePersonaSpyb;
+}
+
+/** Apartado 5 del reporte de vigilancia: «Descripción de la actuación». */
+export interface DescripcionActuacionSpyb {
+  descripcion: string;
+  acompanamientoPreventivo: RespuestaSiNoNa;
+  apoyoAdicional: RespuestaSiNoNa;
+  informoCentral: RespuestaSiNoNa;
+  tieneEvidencias: boolean;
+  tiposEvidencia: string[];
+  camaras: RespuestaCamaras;
+  /** Nombres de los archivos cargados (el contenido va aparte). */
+  archivos: string[];
+}
+
+/** Observación del analista o de la Central: se agregan una tras otra, sin sobrescribir las anteriores. */
+export interface ObservacionSpyb {
+  id: number;
+  fecha: string;
+  autor: string;
+  origen: 'ANALISTA' | 'CENTRAL';
+  texto: string;
+}
+
+/** Clasificación que hace el analista antes de crear el caso. */
+export interface ClasificacionVbgSpyb {
+  esVbg: boolean;
+  categorias: string[];
+}
+
 export interface RegistroSeguridad {
   id: number;
   consecutivo: string; // Formato SPB-YYYY-XXXXX
@@ -62,6 +106,16 @@ export interface RegistroSeguridad {
   reportante: ReportanteSeguridad;
 
   consentimientoRutaVioleta: ConsentimientoRutaVioleta;
+
+  /** Víctima y/o presunto agresor, según el rol de la persona atendida. */
+  contrapartes?: ContrapartesSpyb;
+  /** Solo en el reporte de vigilancia. */
+  actuacion?: DescripcionActuacionSpyb;
+  /** Observaciones y actuaciones de la Central al recibir el reporte. */
+  observacionesCentral?: string;
+  /** Observaciones del analista, en orden cronológico. */
+  observaciones?: ObservacionSpyb[];
+  clasificacionVbg?: ClasificacionVbgSpyb;
 
   // Vinculación a caso CASILDA
   idCaso?: number;

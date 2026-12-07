@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { RegistroSolicitudSpybComponent } from './registro-solicitud-spyb.component';
 import { SolicitudService } from '../../../services/solicitud.service';
 import { SpybSolicitudService } from '../../services/spyb-solicitud.service';
+import { SpybSolicitudesAcompanamientoStore } from '../../services/spyb-solicitudes-acompanamiento.store';
 
 describe('RegistroSolicitudSpybComponent', () => {
   let component: RegistroSolicitudSpybComponent;
@@ -46,10 +47,10 @@ describe('RegistroSolicitudSpybComponent', () => {
     expect(component.acompanamientoForm.get('agresorRemitirUad')?.value).toBe('no');
   });
 
-  it('should make birth date optional and require at least one email and phone', () => {
+  it('should make birth date optional, require at least one email and keep the phone optional', () => {
     expect(component.acompanamientoForm.get('fechaNacimiento')?.hasError('required')).toBeFalse();
     expect(component.acompanamientoForm.get('correos')?.hasError('required')).toBeTrue();
-    expect(component.acompanamientoForm.get('telefonos')?.hasError('required')).toBeTrue();
+    expect(component.acompanamientoForm.get('telefonos')?.hasError('required')).toBeFalse();
     expect(component.acompanamientoForm.get('descripcionHechos')?.hasError('required')).toBeTrue();
 
     component.acompanamientoForm.patchValue({
@@ -93,7 +94,7 @@ describe('RegistroSolicitudSpybComponent', () => {
     expect(contenido).toContain('Ingrese el primer apellido');
     expect(contenido).toContain('Seleccione la identidad de género');
     expect(contenido).toContain('Agregue al menos un correo electrónico');
-    expect(contenido).toContain('Agregue al menos un teléfono');
+    expect(contenido).not.toContain('Agregue al menos un teléfono');
     expect(contenido).toContain('Describa los hechos para continuar');
   });
 
@@ -206,5 +207,41 @@ describe('RegistroSolicitudSpybComponent', () => {
     expect(payload.lugarOcurrencia).toBeNull();
     expect(component['dialog'].open).toHaveBeenCalled();
     expect(navigateSpy).toHaveBeenCalledWith(['/seguridad/bandeja']);
+  });
+
+  it('should send the relation with the situation and the institutional link instead of the position', () => {
+    const f = component.acompanamientoForm;
+    f.get('tipoReporte')?.setValue('indirecta');
+    expect(f.get('remitenteVinculoRol')?.hasError('required')).toBeTrue();
+    expect(f.get('remitenteRelaciones')?.hasError('required')).toBeTrue();
+    f.patchValue({ remitenteVinculoRol: 'OTRO', remitenteRelaciones: ['TESTIGO', 'CONOCIMIENTO_HECHOS'] });
+    expect(f.get('remitenteVinculoRolOtro')?.hasError('required')).toBeTrue();
+    f.get('remitenteVinculoRol')?.setValue('DOCENTE');
+    expect(f.get('remitenteVinculoRolOtro')?.valid).toBeTrue();
+  });
+
+  it('should ask who reports for an email or a phone, at least one of them', () => {
+    const f = component.acompanamientoForm;
+    f.get('tipoReporte')?.setValue('directa');
+    expect(f.get('remitenteCorreo')?.valid).toBeTrue();
+    f.get('tipoReporte')?.setValue('indirecta');
+    expect(f.get('remitenteCorreo')?.hasError('required')).toBeTrue();
+    expect(f.get('remitenteTelefono')?.hasError('required')).toBeTrue();
+    f.get('remitenteTelefono')?.setValue('3001234567');
+    expect(f.get('remitenteCorreo')?.valid).toBeTrue();
+    f.get('remitenteTelefono')?.setValue('');
+    f.get('remitenteCorreo')?.setValue('reporta@udea.edu.co');
+    expect(f.get('remitenteTelefono')?.valid).toBeTrue();
+    f.get('remitenteCorreo')?.setValue('no-es-correo');
+    expect(f.get('remitenteCorreo')?.hasError('pattern')).toBeTrue();
+  });
+
+  it('should leave the request in the shared bandeja with who registered it', () => {
+    const bandeja = TestBed.inject(SpybSolicitudesAcompanamientoStore);
+    const antes = bandeja.lista().length;
+    solicitudService.crearAcompanamiento({ tipoSolicitudId: 2, medioSolicitudId: 1, datosSolicitante: { primerNombre: 'Ana', primerApellido: 'Prueba', numeroDocumento: '123' } } as never).subscribe();
+    expect(bandeja.lista().length).toBe(antes + 1);
+    expect(bandeja.lista()[0].tipo).toBe('Indirecta');
+    expect(bandeja.lista()[0].asignacion).toBeNull();
   });
 });

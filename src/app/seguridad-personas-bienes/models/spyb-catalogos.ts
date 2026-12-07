@@ -14,7 +14,9 @@ export type TipoRegistroSeguridad =
   | 'PQRS'
   | 'ALERTA_TEMPRANA'
   | 'NOVEDAD'
-  | 'INFORME_ACOMPANAMIENTO';
+  | 'INFORME_ACOMPANAMIENTO'
+  | 'RONDA_RUTINARIA'
+  | 'ATENCION_SITUACION_REPORTADA';
 
 export type CanalRecepcionSeguridad =
   | 'TELEFONO_219_64_19'
@@ -77,7 +79,9 @@ export const CATALOGO_TIPOS_REGISTRO: ItemCatalogoSpyb[] = [
   { id: 1, codigo: 'PQRS', nombre: 'PQRS Comunidad universitaria', activo: true },
   { id: 2, codigo: 'ALERTA_TEMPRANA', nombre: 'Alerta temprana', activo: true },
   { id: 3, codigo: 'NOVEDAD', nombre: 'Novedad de seguridad', activo: true },
-  { id: 4, codigo: 'INFORME_ACOMPANAMIENTO', nombre: 'Informe de acompañamiento', activo: true }
+  { id: 4, codigo: 'INFORME_ACOMPANAMIENTO', nombre: 'Informe de acompañamiento', activo: true },
+  { id: 5, codigo: 'RONDA_RUTINARIA', nombre: 'Ronda rutinaria', activo: true },
+  { id: 6, codigo: 'ATENCION_SITUACION_REPORTADA', nombre: 'Atención de una situación reportada', activo: true }
 ];
 
 export const CATALOGO_CANALES_RECEPCION: ItemCatalogoSpyb[] = [
@@ -109,4 +113,53 @@ export const CATALOGO_DESTINOS_REMISION: ItemCatalogoSpyb[] = [
   { id: 4, codigo: 'FISCALIA', nombre: 'Fiscalía General de la Nación', activo: true },
   { id: 5, codigo: 'POLICIA', nombre: 'Policía Nacional', activo: true },
   { id: 6, codigo: 'OTRO_EXTERNO', nombre: 'Otra entidad externa', activo: true }
+];
+
+/** «Relación del reportante con la situación» (revisión del 4 de diciembre): se eligen varias. */
+export const CATALOGO_RELACION_REPORTANTE: ItemCatalogoSpyb[] = [
+  { id: 1, codigo: 'EN_NOMBRE_AFECTADA', nombre: 'Reporta en nombre de la persona afectada.', activo: true },
+  { id: 2, codigo: 'TESTIGO', nombre: 'Reporta como testigo de la situación.', activo: true },
+  { id: 3, codigo: 'CONOCIMIENTO_HECHOS', nombre: 'Reporta por conocimiento de los hechos.', activo: true },
+  { id: 4, codigo: 'FUNCIONES_INSTITUCIONALES', nombre: 'Reporta en cumplimiento de sus funciones institucionales.', activo: true },
+  { id: 5, codigo: 'SOLICITUD_AFECTADA', nombre: 'Reporta por solicitud de la persona afectada.', activo: true }
+];
+
+/** «Vínculo o rol institucional del reportante» (antes «Cargo»). */
+export const VINCULO_ROL_OTRO = 'OTRO';
+export const CATALOGO_VINCULO_ROL_REPORTANTE: ItemCatalogoSpyb[] = [
+  { id: 1, codigo: 'ESTUDIANTE', nombre: 'Estudiante', activo: true },
+  { id: 2, codigo: 'DOCENTE', nombre: 'Docente', activo: true },
+  { id: 3, codigo: 'PERSONAL_ADMINISTRATIVO', nombre: 'Personal administrativo', activo: true },
+  { id: 4, codigo: 'DIRECTIVO', nombre: 'Directivo', activo: true },
+  { id: 5, codigo: 'CONTRATISTA', nombre: 'Contratista', activo: true },
+  { id: 6, codigo: 'EGRESADO', nombre: 'Egresado', activo: true },
+  { id: 7, codigo: 'VIGILANCIA_SEGURIDAD', nombre: 'Personal de vigilancia y seguridad', activo: true },
+  { id: 8, codigo: 'PROFESIONAL_BIENESTAR', nombre: 'Profesional de Bienestar Universitario', activo: true },
+  { id: 9, codigo: VINCULO_ROL_OTRO, nombre: 'Otro', activo: true }
+];
+
+/** Respuestas de la «Descripción de la actuación» (apartado 5 del reporte de vigilancia). */
+export type RespuestaSiNoNa = 'SI' | 'NO' | 'NO_APLICA';
+export type RespuestaCamaras = 'SI' | 'NO' | 'PENDIENTE_VERIFICACION';
+
+export const OPCIONES_SI_NO_NA: { codigo: RespuestaSiNoNa; nombre: string }[] = [
+  { codigo: 'SI', nombre: 'Sí' },
+  { codigo: 'NO', nombre: 'No' },
+  { codigo: 'NO_APLICA', nombre: 'No aplica' }
+];
+
+export const OPCIONES_CAMARAS: { codigo: RespuestaCamaras; nombre: string }[] = [
+  { codigo: 'SI', nombre: 'Sí' },
+  { codigo: 'NO', nombre: 'No' },
+  { codigo: 'PENDIENTE_VERIFICACION', nombre: 'Pendiente de verificación' }
+];
+
+export const CATALOGO_TIPOS_EVIDENCIA: ItemCatalogoSpyb[] = [
+  { id: 1, codigo: 'FOTOGRAFIAS', nombre: 'Fotografías', activo: true },
+  { id: 2, codigo: 'VIDEOS', nombre: 'Videos o grabaciones', activo: true },
+  { id: 3, codigo: 'REGISTRO_LLAMADAS', nombre: 'Registro de llamadas', activo: true },
+  { id: 4, codigo: 'MENSAJES', nombre: 'Mensajes de texto o WhatsApp', activo: true },
+  { id: 5, codigo: 'CORREOS', nombre: 'Correos electrónicos', activo: true },
+  { id: 6, codigo: 'TESTIMONIOS', nombre: 'Testimonio o información suministrada por testigos', activo: true },
+  { id: 7, codigo: 'OTRO_SOPORTE', nombre: 'Otro tipo de soporte', activo: true }
 ];

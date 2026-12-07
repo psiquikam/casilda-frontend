@@ -186,6 +186,14 @@ export const CATALOGO_MODULOS: readonly ModuloCasilda[] = [
 
   // --- Seguridad a Personas y Bienes (SPyB) ---
   {
+    id: 'spyb-solicitud',
+    nombre: 'Registro de solicitud',
+    icono: 'support_agent',
+    ruta: '/seguridad/registro-solicitud',
+    roles: ['ADMIN', 'SPB_ANALISTA', 'SPB_CENTRAL', 'SPB_COORDINACION'],
+    seccion: 'Seguridad (SPyB)'
+  },
+  {
     id: 'spyb-bandeja',
     nombre: 'Bandeja de seguridad',
     icono: 'shield',
@@ -199,14 +207,6 @@ export const CATALOGO_MODULOS: readonly ModuloCasilda[] = [
     icono: 'sensors',
     ruta: '/seguridad/central',
     roles: ['ADMIN', 'COORDINADOR', 'SPB_CENTRAL', 'SPB_COORDINACION', 'SPB_ANALISTA'],
-    seccion: 'Seguridad (SPyB)'
-  },
-  {
-    id: 'spyb-solicitud',
-    nombre: 'Registro de solicitud',
-    icono: 'support_agent',
-    ruta: '/seguridad/registro-solicitud',
-    roles: ['ADMIN', 'SPB_ANALISTA', 'SPB_CENTRAL', 'SPB_COORDINACION'],
     seccion: 'Seguridad (SPyB)'
   },
   {

@@ -15,7 +15,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatTableModule } from '@angular/material/table';
+import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { SpybRegistroService } from '../../services/spyb-registro.service';
+import { SpybRemisionesService } from '../../services/spyb-remisiones.service';
+import { SolicitudesAcompanamientoSpybComponent } from '../../components/solicitudes-acompanamiento-spyb.component';
+import { SpybSolicitudesAcompanamientoStore } from '../../services/spyb-solicitudes-acompanamiento.store';
 import { SpybConsecutivoBadgeComponent } from '../../components/spyb-consecutivo-badge.component';
 import { ModalNuevaOrdenComponent } from '../../components/modal-nueva-orden.component';
 import {
@@ -24,7 +30,8 @@ import {
   CATALOGO_TIPOS_REGISTRO
 } from '../../models/spyb-catalogos';
 import {
-  ConsultaMedidaActivaResponse
+  ConsultaMedidaActivaResponse,
+  RegistroSeguridad
 } from '../../models/spyb.models';
 import { ListasService, MaestroDto } from '../../../services/listas.service';
 import { ControlDocumento, hoyLocal, textoRequerido, validadoresCorreo, validadoresNombre, validadoresTelefono } from '../../shared/spyb-validadores';
@@ -51,6 +58,10 @@ import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
     MatSlideToggleModule,
     MatSnackBarModule,
     MatDialogModule,
+    MatTableModule,
+    DatePipe,
+    RouterLink,
+    SolicitudesAcompanamientoSpybComponent,
     SpybConsecutivoBadgeComponent
 ],
   templateUrl: './central-monitoreo.component.html',
@@ -64,6 +75,8 @@ export class CentralMonitoreoComponent {
   private readonly registroService = inject(SpybRegistroService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  private readonly remisiones = inject(SpybRemisionesService);
+  protected readonly solicitudesStore = inject(SpybSolicitudesAcompanamientoStore);
 
   canales = CATALOGO_CANALES_RECEPCION;
   tiposRegistro = CATALOGO_TIPOS_REGISTRO;
@@ -92,6 +105,9 @@ export class CentralMonitoreoComponent {
     campusId: [null, [Validators.required]],
     lugarHechos: ['', textoRequerido(3, 200)],
     descripcionHechos: ['', textoRequerido(10, 2000)],
+    observacionesCentral: ['', [Validators.maxLength(2000)]],
+    enviarALineaAlma: [false],
+    motivoLineaAlma: [''],
     rolPersonaCodigo: [null, [Validators.required]],
     // Datos persona atendida
     tipoIdentificacionId: [null, [Validators.required]],
@@ -124,6 +140,35 @@ export class CentralMonitoreoComponent {
   private readonly cargaVinculos = this.listasService.obtenerMaestro('vinculos-udea').pipe(takeUntilDestroyed()).subscribe((v) => {
     this.vinculos = v;
   });
+
+  constructor() {
+    // «Enviar a Línea Alma» pide el motivo de la remisión.
+    this.formRecepcion.get('enviarALineaAlma')?.valueChanges.subscribe((envia: boolean) => {
+      const motivo = this.formRecepcion.get('motivoLineaAlma');
+      motivo?.setValidators(envia ? textoRequerido(10, 500) : []);
+      if (!envia) motivo?.setValue('');
+      motivo?.updateValueAndValidity();
+    });
+  }
+
+  /** La Central también emite órdenes de acompañamiento, sin partir de una medida ni de una actuación. */
+  emitirOrden(): void {
+    const ref = this.dialog.open(ModalNuevaOrdenComponent, { width: '650px', data: {} });
+    ref.afterClosed().subscribe((res) => {
+      if (res) this.snackBar.open(`Orden ${res.codigoOrden} generada con éxito`, 'Aceptar', { duration: 4000 });
+    });
+  }
+
+  /** Reportes que registró la Central: desde aquí abre el expediente y agrega seguimientos. */
+  misReportes: RegistroSeguridad[] = [];
+  readonly columnasMisReportes = ['consecutivo', 'fecha', 'persona', 'estado', 'acciones'];
+
+  cargarMisReportes(): void {
+    this.registroService.listarRegistros({ propios: 'true' }).subscribe({
+      next: (r) => (this.misReportes = r.items),
+      error: () => (this.misReportes = [])
+    });
+  }
 
   guardandoRegistro = false;
   ultimoRegistroCreado: { consecutivo: string; id: number } | null = null;
@@ -198,20 +243,31 @@ export class CentralMonitoreoComponent {
         autorizaActivacionRuta: v.autorizaActivacionRuta,
         funcionarioLectura: v.nombreReportante,
         fechaHora: new Date().toISOString()
-      }
+      },
+      observacionesCentral: (v.observacionesCentral ?? '').trim() || undefined
     };
 
     this.registroService.crearRegistro(req).subscribe({
       next: (res) => {
         this.guardandoRegistro = false;
         this.ultimoRegistroCreado = { consecutivo: res.consecutivo, id: res.id };
+        this.cargarMisReportes();
         this.snackBar.open(`Actuación registrada con consecutivo ${res.consecutivo}`, 'Aceptar', { duration: 5000 });
+        if (v.enviarALineaAlma) {
+          this.remisiones
+            .crearRemision({ idRegistroSeguridad: res.id, destino: 'LINEA_ALMA', motivo: String(v.motivoLineaAlma).trim() })
+            .subscribe({
+              next: () => this.snackBar.open('El caso se envió a Línea Alma.', 'Aceptar', { duration: 5000 }),
+              error: () => this.snackBar.open('La actuación quedó registrada, pero no se pudo enviar a Línea Alma. Hágalo desde la bandeja.', 'Cerrar', { duration: 7000 })
+            });
+        }
         const valoresIniciales = {
           cedulaReportante: '71987654',
           nombreReportante: 'Operador central 01',
           cargoReportante: 'Operador/a central de monitoreo',
           lecturaConsentimiento: false,
-          autorizaActivacionRuta: false
+          autorizaActivacionRuta: false,
+          enviarALineaAlma: false
         };
         if (this.formDir) {
           this.formDir.resetForm(valoresIniciales);

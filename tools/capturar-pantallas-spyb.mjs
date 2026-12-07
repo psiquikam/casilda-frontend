@@ -79,9 +79,9 @@ const capturas = [
     archivo: '01-menu-spyb.png', ruta: '/seguridad/bandeja', ancho: 1440, alto: 1250, sinRecorte: true,
     marcas: [
       { n: 1, sel: '#toggle-seguridad' },
-      { n: 2, texto: /Bandeja del analista/, tag: 'a' },
-      { n: 3, texto: /Central de monitoreo/, tag: 'a' },
-      { n: 4, texto: /Registro de solicitud/, tag: 'a' },
+      { n: 2, texto: /Registro de solicitud/, tag: 'a' },
+      { n: 3, texto: /Bandeja del analista/, tag: 'a' },
+      { n: 4, texto: /Central de monitoreo/, tag: 'a' },
       { n: 5, texto: /Reporte de vigilancia/, tag: 'a' },
       { n: 6, texto: /Indicadores SPyB/, tag: 'a' }
     ]
@@ -182,7 +182,10 @@ const capturas = [
   {
     archivo: '14-bandeja-camaras.png', ruta: '/seguridad/bandeja', ancho: 1440, alto: 700,
     pasos: [pestana(/Cámaras/i)],
-    marcas: [{ n: 1, texto: /Nueva solicitud de extracción/, tag: 'button' }]
+    marcas: [
+      { n: 1, texto: /Nueva solicitud de extracción/, tag: 'button' },
+      { n: 2, texto: /Actualizar custodia/, tag: 'button' }
+    ]
   },
   {
     archivo: '17-modal-vincular.png', ruta: '/seguridad/bandeja', ancho: 1440, alto: 1150,
@@ -237,12 +240,16 @@ const capturas = [
   },
   {
     archivo: '22-detalle.png', ruta: '/seguridad/detalle/1', ancho: 1440, alto: 900, completa: true,
+    pasos: [`document.querySelector('#caso-vbg + mat-radio-group input')?.click()`],
     marcas: [
       { n: 1, sel: '.titulo-detalle' },
       { n: 2, texto: /Vincular caso/, tag: 'button' },
       { n: 3, texto: /Orden acompañamiento/, tag: 'button' },
       { n: 4, texto: /Descripción de los hechos/, tag: 'h3' },
-      { n: 5, texto: /Persona atendida/, tag: 'h3' }
+      { n: 5, texto: /Persona atendida/, tag: 'h3' },
+      { n: 6, texto: /Observaciones y seguimientos/, tag: 'h3' },
+      { n: 7, texto: /Clasificar el reporte y crear el caso/, tag: 'h3' },
+      { n: 8, texto: /Informes de acompañamiento/, tag: 'h3' }
     ]
   },
   {
@@ -251,6 +258,74 @@ const capturas = [
       { n: 1, texto: /Distribución por tipo de registro/, tag: 'mat-card-title' },
       { n: 2, texto: /Canal de recepción/, tag: 'mat-card-title' },
       { n: 3, texto: /Trazabilidad de la regla/, tag: 'mat-card-title' }
+    ]
+  },
+  {
+    archivo: '26-registro-indirecta.png', ruta: '/seguridad/registro-solicitud', ancho: 1440, alto: 1100,
+    pasos: [`document.querySelector('#acomp-tipoReporte input[value="indirecta"]')?.click()`],
+    marcas: [
+      { n: 1, texto: /Datos de quien reporta/, tag: '[role=tab]' },
+      { n: 2, texto: /Datos de la persona afectada/, tag: '[role=tab]' },
+      { n: 3, sel: 'mat-form-field:has(#acomp-remitenteVinculoRol)' },
+      { n: 4, sel: 'mat-form-field:has(#acomp-remitenteRelaciones)' },
+      { n: 5, sel: 'mat-form-field:has(#acomp-remitenteCorreo)' },
+      { n: 6, sel: 'mat-form-field:has(#acomp-remitenteTelefono)' }
+    ]
+  },
+  {
+    archivo: '27-bandeja-solicitudes.png', ruta: '/seguridad/bandeja', ancho: 1440, alto: 800,
+    pasos: [pestana(/Solicitudes de acompañamiento/i), `document.querySelector('table button[mat-stroked-button]')?.click()`],
+    marcas: [
+      { n: 1, texto: /Solicitudes de acompañamiento/, tag: '[role=tab]' },
+      { n: 2, texto: /Registrada por/, tag: 'th' },
+      { n: 3, texto: /Asignada a/, tag: 'th' },
+      { n: 4, sel: 'table button[mat-stroked-button]' },
+      { n: 5, sel: 'form.sol__form' }
+    ]
+  },
+  {
+    archivo: '28-bandeja-todos.png', ruta: '/seguridad/bandeja', ancho: 1440, alto: 700,
+    pasos: [pestana(/Todos los reportes/i)],
+    marcas: [
+      { n: 1, texto: /Todos los reportes y casos/, tag: '[role=tab]' },
+      { n: 2, sel: 'table th:first-child' },
+      { n: 3, sel: 'a[aria-label="Ver ficha y auditoría"]' }
+    ]
+  },
+  {
+    archivo: '29-modal-custodia.png', ruta: '/seguridad/bandeja', ancho: 1440, alto: 900,
+    pasos: [pestana(/Cámaras/i), clicTexto('button', '/Actualizar custodia/')],
+    marcas: [
+      { n: 1, sel: 'mat-select[formControlName="estadoGestion"]' },
+      { n: 2, sel: 'mat-form-field:has(input[formControlName="referenciaArchivoInstitucional"])' },
+      { n: 3, sel: 'mat-form-field:has(input[formControlName="ubicacionRepositorioAutorizado"])' },
+      { n: 4, sel: 'mat-form-field:has(textarea[formControlName="observacionesCustodia"])' }
+    ]
+  },
+  {
+    archivo: '30-central-pestanas.png', ruta: '/seguridad/central', ancho: 1440, alto: 700,
+    marcas: [
+      { n: 1, texto: /Emitir orden de acompañamiento/, tag: 'button' },
+      { n: 2, sel: '[role=tablist]' }
+    ]
+  },
+  {
+    archivo: '31-central-linea-alma.png', ruta: '/seguridad/central', ancho: 1440, alto: 900, completa: true,
+    pasos: [...diligenciarCentral],
+    marcas: [
+      { n: 1, campo: 'observacionesCentral' },
+      { n: 2, texto: /Consentimiento, autorización y voluntad/, tag: 'h3, h2, div' },
+      { n: 3, texto: /Enviar este caso a Línea Alma/, tag: 'label, mat-slide-toggle' }
+    ]
+  },
+  {
+    archivo: '32-vigilancia-actuacion.png', ruta: '/seguridad/reportar', ancho: 1440, alto: 900, completa: true,
+    pasos: [elegir('spyb-rolPersonaCodigo', 'Víctima')],
+    marcas: [
+      { n: 1, sel: '.spyb-registro-sistema' },
+      { n: 2, campo: 'tipoRegistroCodigo' },
+      { n: 3, texto: /Datos del presunto agresor/i, tag: 'legend, span, div' },
+      { n: 4, texto: /5\. Descripción de la actuación/, tag: 'h2, h3, div' }
     ]
   },
   {

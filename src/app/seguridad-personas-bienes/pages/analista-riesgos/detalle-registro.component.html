@@ -21,7 +21,7 @@
             </p>
           </div>
           <div class="action-bar">
-            @if (!registro.idCaso) {
+            @if (!registro.idCaso && sugerencias.length > 0) {
               <button mat-flat-button color="accent" (click)="abrirModalVincular()">
                 <mat-icon>link</mat-icon> Vincular caso
               </button>
@@ -62,6 +62,14 @@
                 Esta actuación aún no ha sido vinculada formalmente a un expediente de la Ruta Violeta.
                 Recuerde que por regla funcional, la coincidencia de cédula no genera auto-vinculación; requiere confirmación manual del analista de riesgos.
               </p>
+              @if (sugerencias.length > 0) {
+                <p class="casilda-alerta casilda-alerta--precaucion" role="status">
+                  <mat-icon aria-hidden="true">link</mat-icon>
+                  La persona ya tiene {{ sugerencias.length }} {{ sugerencias.length === 1 ? 'caso' : 'casos' }} con este documento. Puede vincular la actuación a uno de ellos.
+                </p>
+              } @else {
+                <p>No hay casos con este documento, por eso no se ofrece vincular. Si corresponde, clasifique el reporte y cree el caso aquí abajo.</p>
+              }
             </div>
           }
         </div>
@@ -144,6 +152,116 @@
               </span>
             </div>
           </div>
+        </div>
+
+        <!-- BLOQUE 4: ACTUACIÓN Y CONTRAPARTES (reporte de vigilancia) -->
+        @if (registro.contrapartes; as c) {
+          <div class="seccion-bloque">
+            <h3><mat-icon>groups</mat-icon> Otras personas involucradas</h3>
+            @for (bloque of [{ k: 'victima', t: 'Víctima / persona afectada' }, { k: 'presuntoAgresor', t: 'Presunto agresor / persona señalada' }]; track bloque.k) {
+              @if ($any(c)[bloque.k]; as p) {
+                <p><strong>{{ bloque.t }}:</strong>
+                  {{ p.encontradaEnLugar ? 'Se encontró en el lugar' : 'No se encontró en el lugar' }}@if (p.encontradaEnLugar) {; {{ p.datosCapturados ? 'se capturaron sus datos' : 'no fue posible capturar sus datos' }}}.
+                  @if (p.persona?.nombreCompleto) { {{ p.persona.nombreCompleto }}@if (p.persona.numeroDocumento) { · {{ p.persona.numeroDocumento }} }@if (p.persona.telefono) { · {{ p.persona.telefono }} } }
+                </p>
+              }
+            }
+          </div>
+        }
+        @if (registro.actuacion; as a) {
+          <div class="seccion-bloque">
+            <h3><mat-icon>fact_check</mat-icon> Descripción de la actuación</h3>
+            @if (a.descripcion) { <p class="hechos-texto">{{ a.descripcion }}</p> }
+            <ul class="lista-simple">
+              <li><strong>Acompañamiento preventivo:</strong> {{ a.acompanamientoPreventivo }}</li>
+              <li><strong>Apoyo adicional solicitado:</strong> {{ a.apoyoAdicional }}</li>
+              <li><strong>Se informó a la Central:</strong> {{ a.informoCentral }}</li>
+              <li><strong>Evidencias:</strong> {{ a.tieneEvidencias ? ('Sí (' + a.tiposEvidencia.join(', ') + ')') : 'No' }}</li>
+              <li><strong>Registro de cámaras:</strong> {{ a.camaras }}</li>
+              @if (a.archivos.length) { <li><strong>Archivos:</strong> {{ a.archivos.join(', ') }}</li> }
+            </ul>
+          </div>
+        }
+        @if (registro.observacionesCentral) {
+          <div class="seccion-bloque">
+            <h3><mat-icon>headset_mic</mat-icon> Observaciones de la Central de monitoreo</h3>
+            <p class="hechos-texto">{{ registro.observacionesCentral }}</p>
+          </div>
+        }
+
+        <!-- BLOQUE 5: OBSERVACIONES DEL ANALISTA (varias, en distintos momentos, sin sobrescribir) -->
+        <div class="seccion-bloque">
+          <h3><mat-icon>edit_note</mat-icon> Observaciones y seguimientos</h3>
+          @if (registro.observaciones?.length) {
+            <ol class="lista-obs" aria-label="Observaciones del analista, de la más antigua a la más reciente">
+              @for (o of registro.observaciones; track o.id) {
+                <li><span class="obs-meta">{{ o.fecha | date:'d MMM y, h:mm a' }} · {{ o.autor }} ({{ o.origen === 'CENTRAL' ? 'Central de monitoreo' : 'Analista' }})</span><br />{{ o.texto }}</li>
+              }
+            </ol>
+          } @else {
+            <p>Todavía no hay observaciones.</p>
+          }
+          <form [formGroup]="formObservacion" (ngSubmit)="agregarObservacion()" novalidate>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Nueva observación</mat-label>
+              <textarea matInput rows="3" formControlName="texto" maxlength="2000"></textarea>
+              <mat-hint>Úsela para ampliar la información o anotar el contacto con la víctima. Cada una se guarda aparte.</mat-hint>
+              @if (formObservacion.controls.texto.touched && formObservacion.controls.texto.invalid) { <mat-error>Escriba la observación (mínimo 5 caracteres).</mat-error> }
+            </mat-form-field>
+            <button type="submit" mat-flat-button color="primary" [disabled]="guardandoObservacion">Agregar observación</button>
+          </form>
+        </div>
+
+        <!-- BLOQUE 6: CLASIFICAR Y CREAR EL CASO -->
+        @if (!registro.idCaso && registro.estado !== 'CERRADO') {
+          <div class="seccion-bloque">
+            <h3><mat-icon>assignment_turned_in</mat-icon> Clasificar el reporte y crear el caso</h3>
+            <form [formGroup]="formCaso" (ngSubmit)="crearCaso()" novalidate>
+              <p id="caso-vbg">¿Es una violencia basada en género? <span class="required-star">*</span></p>
+              <mat-radio-group formControlName="esVbg" aria-labelledby="caso-vbg">
+                <mat-radio-button [value]="true">Sí</mat-radio-button>
+                <mat-radio-button [value]="false">No</mat-radio-button>
+              </mat-radio-group>
+              @if (formCaso.controls.esVbg.touched && formCaso.controls.esVbg.invalid) { <p class="error-linea" role="alert">Responda esta pregunta.</p> }
+              @if (formCaso.controls.esVbg.value) {
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Categorías de violencia</mat-label>
+                  <mat-select formControlName="categorias" multiple>
+                    @for (c of categoriasViolencia; track c.codigo) { <mat-option [value]="c.codigo">{{ c.etiqueta }}</mat-option> }
+                  </mat-select>
+                  <mat-hint>Las mismas del módulo de atención y de Línea Alma. Puede elegir varias.</mat-hint>
+                  @if (formCaso.controls.categorias.touched && formCaso.controls.categorias.invalid) { <mat-error>Elija al menos una categoría.</mat-error> }
+                </mat-form-field>
+              }
+              <button type="submit" mat-flat-button color="primary" [disabled]="creandoCaso">
+                <mat-icon aria-hidden="true">create_new_folder</mat-icon> Guardar y crear caso
+              </button>
+            </form>
+          </div>
+        }
+        @if (registro.clasificacionVbg; as cl) {
+          <div class="seccion-bloque">
+            <h3><mat-icon>fact_check</mat-icon> Clasificación del reporte</h3>
+            <p><strong>¿Violencia basada en género?</strong> {{ cl.esVbg ? 'Sí' : 'No' }}</p>
+            @if (cl.categorias.length) { <p><strong>Categorías:</strong> {{ cl.categorias.join(', ') }}</p> }
+          </div>
+        }
+
+        <!-- BLOQUE 7: INFORMES DE ACOMPAÑAMIENTO (lectura) -->
+        <div class="seccion-bloque">
+          <h3><mat-icon>transfer_within_a_station</mat-icon> Informes de acompañamiento</h3>
+          @if (informes.length === 0) {
+            <p>Esta actuación todavía no tiene informes de acompañamiento. Aparecen aquí cuando el vigilante termina una orden.</p>
+          } @else {
+            @for (i of informes; track i.id) {
+              <article class="informe">
+                <p><strong>{{ i.codigoOrden ?? 'Informe directo' }}</strong> · {{ i.fechaHoraInicio | date:'d MMM y, h:mm a' }} a {{ i.fechaHoraFin | date:'h:mm a' }}</p>
+                <p>{{ i.vigilanteResponsable }} · de {{ i.lugarInicio }} a {{ i.lugarDestino }}</p>
+                <p>Agresor identificado: {{ i.identificoAgresor ? 'Sí' : 'No' }}@if (i.lugarHoraAgresor) { ({{ i.lugarHoraAgresor }}) } · Incidente: {{ i.ocurrioIncidente ? 'Sí' : 'No' }}@if (i.descripcionIncidente) { — {{ i.descripcionIncidente }} } · Cámaras: {{ i.camarasDisponibles ? 'Sí' : 'No' }}</p>
+                @if (i.novedadesAdicionales) { <p>{{ i.novedadesAdicionales }}</p> }
+              </article>
+            }
+          }
         </div>
       </mat-card-content>
     </mat-card>

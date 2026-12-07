@@ -27,6 +27,12 @@
   <mat-card class="form-card">
     <mat-card-content>
       <form [formGroup]="form" (ngSubmit)="enviarReporte()">
+        <p class="spyb-registro-sistema" role="note">
+          <mat-icon aria-hidden="true">schedule</mat-icon>
+          Fecha de registro: <strong>{{ registroEn | date: 'd MMM y' }}</strong> · Hora de registro: <strong>{{ registroEn | date: 'h:mm a' }}</strong>
+          (las asigna el sistema).
+        </p>
+
         <!-- SECCIÓN A: IDENTIFICACIÓN DEL SUPERVISOR -->
         <div class="spyb-seccion-titulo">
           <mat-icon>badge</mat-icon>
@@ -106,6 +112,21 @@
         }
       </mat-select>
         <mat-error>{{ form.get('campusId') | mensajeError:'seleccion' }}</mat-error>
+      </mat-form-field>
+    </div>
+
+          <div class="spyb-campo">
+      <label class="spyb-campo__etiqueta" for="spyb-fechaHechos">Fecha de los hechos <span class="required-star">*</span></label>
+      <mat-form-field appearance="outline">
+        <input id="spyb-fechaHechos" matInput type="date" formControlName="fechaHechos" [max]="hoy" />
+        <mat-error>{{ form.get('fechaHechos')?.hasError('fechaFutura') ? 'La fecha no puede ser futura.' : 'Indique la fecha en que ocurrieron los hechos.' }}</mat-error>
+      </mat-form-field>
+    </div>
+          <div class="spyb-campo">
+      <label class="spyb-campo__etiqueta" for="spyb-horaHechos">Hora de los hechos <span class="required-star">*</span></label>
+      <mat-form-field appearance="outline">
+        <input id="spyb-horaHechos" matInput type="time" formControlName="horaHechos" />
+        <mat-error>Indique la hora aproximada en que ocurrieron los hechos.</mat-error>
       </mat-form-field>
     </div>
 
@@ -193,6 +214,8 @@
 </div>
         </div>
 
+        <app-contrapartes-spyb [grupo]="$any(form.get('contrapartes'))" [rol]="form.get('rolPersonaCodigo')?.value" [tiposDocumento]="tiposDocumento" />
+
         <!-- SECCIÓN D: RELATO DE LA NOVEDAD -->
         <div class="spyb-seccion-titulo">
           <mat-icon>description</mat-icon>
@@ -210,6 +233,87 @@
         <mat-error>{{ form.get('descripcionHechos') | mensajeError:'texto' }}</mat-error>
       </mat-form-field>
 </div>
+
+        <!-- SECCIÓN E: DESCRIPCIÓN DE LA ACTUACIÓN -->
+        <div class="spyb-seccion-titulo">
+          <mat-icon>fact_check</mat-icon>
+          5. Descripción de la actuación
+        </div>
+        <div class="spyb-campo full-width">
+          <label class="spyb-campo__etiqueta" for="spyb-descripcionActuacion">¿Qué actuación se realizó?</label>
+          <mat-form-field appearance="outline">
+            <textarea id="spyb-descripcionActuacion" matInput rows="3" formControlName="descripcionActuacion" maxlength="2000"
+              placeholder="Describa lo que hizo el personal de seguridad en el lugar."></textarea>
+          </mat-form-field>
+        </div>
+
+        <fieldset class="spyb-preguntas">
+          <legend class="visually-hidden">Preguntas sobre la actuación</legend>
+          @for (p of [
+            { c: 'acompanamientoPreventivo', t: '¿Se brindó acompañamiento preventivo?' },
+            { c: 'apoyoAdicional', t: '¿Se solicitó apoyo adicional?' },
+            { c: 'informoCentral', t: '¿Se informó a la central de monitoreo?' }
+          ]; track p.c) {
+            <div class="spyb-pregunta">
+              <p [id]="'spyb-' + p.c">{{ p.t }} <span class="required-star">*</span></p>
+              <mat-radio-group [formControlName]="p.c" [attr.aria-labelledby]="'spyb-' + p.c" class="spyb-radios">
+                @for (o of opcionesSiNoNa; track o.codigo) { <mat-radio-button [value]="o.codigo">{{ o.nombre }}</mat-radio-button> }
+              </mat-radio-group>
+              @if (form.get(p.c)?.touched && form.get(p.c)?.invalid) { <p class="spyb-error" role="alert">Elija una opción.</p> }
+            </div>
+          }
+
+          <div class="spyb-pregunta">
+            <p id="spyb-tieneEvidencias">¿Se cuenta con evidencias? <span class="required-star">*</span></p>
+            <mat-radio-group formControlName="tieneEvidencias" aria-labelledby="spyb-tieneEvidencias" class="spyb-radios">
+              <mat-radio-button [value]="true">Sí</mat-radio-button>
+              <mat-radio-button [value]="false">No</mat-radio-button>
+            </mat-radio-group>
+            @if (form.get('tieneEvidencias')?.touched && form.get('tieneEvidencias')?.invalid) { <p class="spyb-error" role="alert">Elija una opción.</p> }
+          </div>
+
+          @if (form.get('tieneEvidencias')?.value === true) {
+            <div class="spyb-campo">
+              <label class="spyb-campo__etiqueta" for="spyb-tiposEvidencia">Tipo de evidencia <span class="required-star">*</span></label>
+              <mat-form-field appearance="outline">
+                <mat-select id="spyb-tiposEvidencia" formControlName="tiposEvidencia" multiple placeholder="Seleccione una o varias">
+                  @for (t of tiposEvidencia; track t.id) { <mat-option [value]="t.codigo">{{ t.nombre }}</mat-option> }
+                </mat-select>
+                <mat-error>Elija al menos un tipo de evidencia.</mat-error>
+              </mat-form-field>
+            </div>
+          }
+
+          <div class="spyb-pregunta">
+            <p id="spyb-camaras">¿Existe registro de cámaras de seguridad? <span class="required-star">*</span></p>
+            <mat-radio-group formControlName="camaras" aria-labelledby="spyb-camaras" class="spyb-radios">
+              @for (o of opcionesCamaras; track o.codigo) { <mat-radio-button [value]="o.codigo">{{ o.nombre }}</mat-radio-button> }
+            </mat-radio-group>
+            @if (form.get('camaras')?.touched && form.get('camaras')?.invalid) { <p class="spyb-error" role="alert">Elija una opción.</p> }
+          </div>
+        </fieldset>
+
+        <div class="spyb-archivos">
+          <p class="spyb-campo__etiqueta" id="spyb-archivos-titulo">Archivos de soporte (opcional)</p>
+          <p class="spyb-ayuda">Hasta {{ maxArchivos }} archivos de {{ maxMegas }} MB cada uno. No se guardan videos de cámaras en CASILDA: allí solo va la referencia.</p>
+          <input #archivoEntrada type="file" multiple class="visually-hidden" id="spyb-archivos" (change)="alElegirArchivos($event)" aria-labelledby="spyb-archivos-titulo" />
+          <button type="button" mat-stroked-button (click)="archivoEntrada.click()">
+            <mat-icon aria-hidden="true">attach_file</mat-icon> Adjuntar archivos
+          </button>
+          @if (errorArchivos) { <p class="spyb-error" role="alert">{{ errorArchivos }}</p> }
+          @if (archivos.length) {
+            <ul class="spyb-archivos__lista" aria-label="Archivos adjuntos">
+              @for (a of archivos; track $index) {
+                <li>
+                  {{ a.name }} ({{ (a.size / 1024 / 1024) | number: '1.1-1' }} MB)
+                  <button type="button" mat-icon-button [attr.aria-label]="'Quitar el archivo ' + a.name" (click)="quitarArchivo($index)">
+                    <mat-icon aria-hidden="true">close</mat-icon>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
 
         <div class="form-actions">
           <button mat-flat-button color="primary" class="submit-btn" [disabled]="form.invalid || guardando">

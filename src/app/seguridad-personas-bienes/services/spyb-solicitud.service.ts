@@ -2,12 +2,29 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, delay, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SpybSolicitudesAcompanamientoStore } from './spyb-solicitudes-acompanamiento.store';
 import {
   PersonaSearchDto,
   SolicitudAcompanamientoRequest,
   SolicitudAcompanamientoResponse,
   SolicitudService
 } from '../../services/solicitud.service';
+
+/** **[PENDIENTE Backend]** el DTO del servidor aún no declara estos tres campos. */
+export interface SolicitudSpybRequest extends Omit<SolicitudAcompanamientoRequest, 'datosRemitente'> {
+  /** Quien reporta: `cargoId` ya no se pide (lo reemplaza el vínculo o rol institucional). */
+  datosRemitente?: (Omit<NonNullable<SolicitudAcompanamientoRequest['datosRemitente']>, 'cargoId'> & {
+    cargoId?: number | null;
+    vinculoRolInstitucional: string;
+    vinculoRolInstitucionalOtro: string | null;
+    relacionesConLaSituacion: string[];
+    correo?: string | null;
+    telefono?: string | null;
+  }) | null;
+  canalVirtual?: 'CORREO' | 'WHATSAPP' | null;
+  contactoVirtualCorreo?: string | null;
+  contactoVirtualTelefono?: string | null;
+}
 
 const LATENCIA_MS = 300;
 
@@ -25,6 +42,7 @@ export const DOCUMENTO_SIMULADO = '1000000000';
 @Injectable({ providedIn: 'root' })
 export class SpybSolicitudService {
   private readonly solicitudes = inject(SolicitudService);
+  private readonly bandeja = inject(SpybSolicitudesAcompanamientoStore);
   private consecutivo = 0;
 
   get simulado(): boolean {
@@ -53,13 +71,23 @@ export class SpybSolicitudService {
     }).pipe(delay(LATENCIA_MS));
   }
 
-  crearAcompanamiento(request: SolicitudAcompanamientoRequest): Observable<SolicitudAcompanamientoResponse> {
-    if (!this.simulado) return this.solicitudes.crearAcompanamiento(request);
+  crearAcompanamiento(request: SolicitudSpybRequest): Observable<SolicitudAcompanamientoResponse> {
+    if (!this.simulado) return this.solicitudes.crearAcompanamiento(request as unknown as SolicitudAcompanamientoRequest);
 
     this.consecutivo += 1;
+    // La solicitud llega a la bandeja del analista y a la de la Central, con quien la registró.
+    const s = request.datosSolicitante;
+    const codigo = `SOL-DEMO-${this.consecutivo}`;
+    this.bandeja.agregar({
+      codigo,
+      tipo: request.tipoSolicitudId === 1 ? 'Directa' : 'Indirecta',
+      medio: request.medioSolicitudId === 1 ? 'Presencial' : 'Virtual',
+      solicitante: [s?.primerNombre, s?.segundoNombre, s?.primerApellido, s?.segundoApellido].filter(Boolean).join(' '),
+      documento: s?.numeroDocumento ?? ''
+    });
     return of({
       id: this.consecutivo,
-      codigo: `SOL-DEMO-${this.consecutivo}`,
+      codigo,
       tipoSolicitud: request.tipoSolicitudId === 1 ? 'Directa' : 'Indirecta',
       estado: 'Sin asignar',
       fechaCreacion: new Date().toISOString()

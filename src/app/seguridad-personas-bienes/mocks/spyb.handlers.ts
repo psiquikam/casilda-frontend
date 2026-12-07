@@ -1,6 +1,7 @@
 import { PeticionMockSpyb, RespuestaMockSpyb, RutaMockSpyb } from './spyb-mock-tipos';
 import { spybMockStore } from './spyb-mock-store';
 import {
+  CrearCasoDesdeRegistroRequest,
   CrearOrdenAcompanamientoRequest,
   CrearRegistroSeguridadRequest,
   CrearRemisionSeguridadRequest,
@@ -30,6 +31,9 @@ export const RUTAS_MOCK_SPYB: readonly RutaMockSpyb[] = [
         persona: cuerpo.persona,
         reportante: cuerpo.reportante,
         consentimientoRutaVioleta: cuerpo.consentimientoRutaVioleta,
+        contrapartes: cuerpo.contrapartes,
+        actuacion: cuerpo.actuacion,
+        observacionesCentral: cuerpo.observacionesCentral,
         usuarioCreacion: p.usuario
       });
       return {
@@ -62,6 +66,9 @@ export const RUTAS_MOCK_SPYB: readonly RutaMockSpyb[] = [
         persona: cuerpo.persona,
         reportante: cuerpo.reportante,
         consentimientoRutaVioleta: cuerpo.consentimientoRutaVioleta,
+        contrapartes: cuerpo.contrapartes,
+        actuacion: cuerpo.actuacion,
+        observacionesCentral: cuerpo.observacionesCentral,
         usuarioCreacion: cuerpo.reportante.cedula
       });
       return {
@@ -91,8 +98,10 @@ export const RUTAS_MOCK_SPYB: readonly RutaMockSpyb[] = [
     grupo: 'registros',
     metodo: 'GET',
     patron: /^\/registros$/,
-    manejador: (): RespuestaMockSpyb => {
-      const items = spybMockStore.getRegistros();
+    manejador: (p: PeticionMockSpyb): RespuestaMockSpyb => {
+      // `propios=true`: solo lo que registró quien consulta (la Central ve los reportes que ella genera).
+      const soloPropios = p.query.get('propios') === 'true';
+      const items = spybMockStore.getRegistros().filter((r) => !soloPropios || r.usuarioCreacion === p.usuario);
       return { estado: 200, cuerpo: { items, total: items.length } };
     }
   },
@@ -170,6 +179,64 @@ export const RUTAS_MOCK_SPYB: readonly RutaMockSpyb[] = [
       });
       if (!actualizado) return { estado: 404, cuerpo: { mensaje: 'Registro no encontrado' } };
       return { estado: 200, cuerpo: actualizado };
+    }
+  },
+  {
+    grupo: 'bandejaAnalista',
+    metodo: 'POST',
+    patron: /^\/registros\/(\d+)\/observaciones$/,
+    manejador: (p: PeticionMockSpyb): RespuestaMockSpyb => {
+      const id = Number(p.parametros[0]);
+      const texto = ((p.cuerpo as { texto?: string })?.texto ?? '').trim();
+      const origen = (p.cuerpo as { origen?: string })?.origen === 'CENTRAL' ? ('CENTRAL' as const) : ('ANALISTA' as const);
+      const registro = spybMockStore.getRegistroPorId(id);
+      if (!registro) return { estado: 404, cuerpo: { mensaje: 'Registro no encontrado' } };
+      if (texto.length < 3) return { estado: 400, cuerpo: { mensaje: 'Escriba la observación.' } };
+      const previas = registro.observaciones ?? [];
+      const observacion = {
+        id: previas.length + 1,
+        fecha: new Date().toISOString(),
+        autor: p.usuario,
+        origen,
+        texto
+      };
+      // Se agrega al final: nunca se sobrescribe una observación anterior.
+      const actualizado = spybMockStore.actualizarRegistro(id, { observaciones: [...previas, observacion] });
+      return { estado: 201, cuerpo: actualizado };
+    }
+  },
+  {
+    grupo: 'bandejaAnalista',
+    metodo: 'POST',
+    patron: /^\/registros\/(\d+)\/crear-caso$/,
+    manejador: (p: PeticionMockSpyb): RespuestaMockSpyb => {
+      const id = Number(p.parametros[0]);
+      const cuerpo = p.cuerpo as CrearCasoDesdeRegistroRequest;
+      const registro = spybMockStore.getRegistroPorId(id);
+      if (!registro) return { estado: 404, cuerpo: { mensaje: 'Registro no encontrado' } };
+      if (registro.idCaso) return { estado: 409, cuerpo: { mensaje: 'La actuación ya tiene un caso.' } };
+      if (cuerpo.esVbg && cuerpo.categorias.length === 0) return { estado: 400, cuerpo: { mensaje: 'Elija al menos una categoría de violencia.' } };
+      const idCaso = 900 + id;
+      const actualizado = spybMockStore.actualizarRegistro(id, {
+        estado: 'VINCULADO_CASO',
+        estadoNombre: 'Convertido en caso CASILDA',
+        idCaso,
+        codigoCaso: `CAS-2026-${String(idCaso).padStart(4, '0')}`,
+        clasificacionVbg: { esVbg: cuerpo.esVbg, categorias: cuerpo.esVbg ? cuerpo.categorias : [] },
+        criterioVinculacion: 'Caso creado por el analista tras clasificar el reporte.',
+        fechaVinculacion: new Date().toISOString(),
+        usuarioVinculacion: p.usuario
+      });
+      return { estado: 201, cuerpo: actualizado };
+    }
+  },
+  {
+    grupo: 'ordenes',
+    metodo: 'GET',
+    patron: /^\/informes-acompanamiento$/,
+    manejador: (p: PeticionMockSpyb): RespuestaMockSpyb => {
+      const idRegistro = p.query.get('idRegistro');
+      return { estado: 200, cuerpo: spybMockStore.getInformes(idRegistro ? Number(idRegistro) : undefined) };
     }
   },
   {
