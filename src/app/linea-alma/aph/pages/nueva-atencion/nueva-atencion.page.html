@@ -144,9 +144,9 @@
                   </div>
                   }
                   <div class="spyb-campo">
-                    <app-etiqueta-campo texto="Teléfono de contacto" para="nueva-sol-solTelefono" ayuda="Es el de quien solicita, no el de la persona afectada. Solo números. Es opcional." />
+                    <app-etiqueta-campo texto="Teléfono de contacto" para="nueva-sol-solTelefono" ayuda="Es el de quien solicita, no el de la persona afectada. Solo números, de 7 a 10 dígitos. Es opcional." />
                     <mat-form-field appearance="outline">
-                      <input matInput type="tel" inputmode="tel" id="nueva-sol-solTelefono" formControlName="solTelefono" placeholder="Ej: 3001234567" autocomplete="off" />
+                      <input matInput type="tel" inputmode="numeric" maxlength="10" id="nueva-sol-solTelefono" formControlName="solTelefono" placeholder="Ej: 3001234567" autocomplete="off" />
                       @if (errorCampo('solicitud', 'solTelefono', 'el teléfono'); as e) { <mat-error>{{ e }}</mat-error> }
                     </mat-form-field>
                   </div>

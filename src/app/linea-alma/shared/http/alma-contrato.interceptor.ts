@@ -23,7 +23,7 @@ import { separarNombre, unirNombre } from '../components/caracterizacion-form/ca
  * 4. **Ajustes post-revisión** (`contactoEfectivo`, `controlesVioleta`): mismo criterio para los campos
  *    del intento efectivo, el origen de las remisiones y el registro de cada control.
  */
-const PERSONA_NO_ADMITIDOS = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad'] as const;
+const PERSONA_NO_ADMITIDOS = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad', 'correoInstitucional'] as const;
 const SOLICITANTE_NO_ADMITIDOS = ['correo', 'parentescoOtro'] as const;
 
 type Objeto = Record<string, unknown>;

@@ -39,6 +39,9 @@
               <span class="panel__meta">{{ (d.fechaEnvio ?? d.fechaRegistro) | date: 'd MMM y, h:mm a' }} · {{ etiquetaEstadoInterna(d.estado) }}</span>
               <span>{{ d.motivo }}</span>
               @if (d.resultado) { <span><em>Resultado:</em> {{ d.resultado }}</span> }
+              @if (d.estado === 'CERRADA') {
+                <span class="panel__meta">Cerrada{{ d.fechaCierre ? ' el ' + (d.fechaCierre | date: 'd MMM y, h:mm a') : '' }}</span>
+              }
               @if (d.peligroInminente) {
                 <span class="panel__etiqueta"><mat-icon aria-hidden="true">priority_high</mat-icon> Peligro inminente: se activó sin consentimiento previo</span>
               }
@@ -49,6 +52,7 @@
                     <li>
                       <span class="panel__meta">{{ n.fechaHora | date: 'd MMM y, h:mm a' }} · {{ n.autor }}</span>
                       <span>{{ n.novedad }}</span>
+                      @if (n.observaciones) { <span><em>Observaciones:</em> {{ n.observaciones }}</span> }
                     </li>
                   }
                 </ul>
@@ -206,6 +210,9 @@
               <span class="panel__meta">Remitida el {{ r.fechaActivacion | date: 'd MMM y' }} · {{ estadosRuta[r.estado] }}</span>
               <span>{{ r.motivo }}</span>
               @if (r.resultado) { <span><em>Resultado:</em> {{ etiquetaResultado(r.resultado) }}</span> }
+              @if (r.estado === 'CERRADA') {
+                <span class="panel__meta">Cerrada{{ r.fechaCierre ? ' el ' + (r.fechaCierre | date: 'd MMM y, h:mm a') : '' }}</span>
+              }
               @if (r.peligroInminente) {
                 <span class="panel__etiqueta"><mat-icon aria-hidden="true">priority_high</mat-icon> Peligro inminente: se activó sin consentimiento previo</span>
               }
@@ -216,6 +223,7 @@
                     <li>
                       <span class="panel__meta">{{ n.fechaHora | date: 'd MMM y, h:mm a' }} · {{ n.autor }}</span>
                       <span>{{ n.novedad }}</span>
+                      @if (n.observaciones) { <span><em>Observaciones:</em> {{ n.observaciones }}</span> }
                     </li>
                   }
                 </ul>
@@ -235,13 +243,14 @@
                       </mat-select>
                     </mat-form-field>
                     <mat-form-field appearance="outline">
-                      <mat-label>Resultado</mat-label>
+                      <mat-label>Resultado{{ formRuta.controls.estado.value === 'CERRADA' ? ' (obligatorio para cerrar)' : '' }}</mat-label>
                       <mat-select formControlName="resultado">
                         <mat-option value="">Sin resultado todavía</mat-option>
                         @for (res of resultados(); track res.codigo) {
                           <mat-option [value]="res.codigo">{{ res.etiqueta }}</mat-option>
                         }
                       </mat-select>
+                      @if (formRuta.controls.estado.value === 'CERRADA') { <mat-hint>Elija cómo terminó la ruta. Al cerrarla ya no se agregan novedades.</mat-hint> }
                       @if (error('ruta', 'resultado', 'el resultado'); as e) { <mat-error>{{ e }}</mat-error> }
                     </mat-form-field>
                     <div class="panel__acciones">
@@ -345,6 +354,11 @@
       <textarea matInput formControlName="novedad" rows="3" autocomplete="off"></textarea>
       <mat-hint>Lo que la persona informó al comunicarse con ella para conocer cómo va la remisión.</mat-hint>
       @if (errorSeguimiento('novedad', 'la novedad'); as e) { <mat-error>{{ e }}</mat-error> }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Observaciones (opcional)</mat-label>
+      <textarea matInput formControlName="observaciones" rows="2" maxlength="500" autocomplete="off"></textarea>
+      <mat-hint>Cualquier dato adicional que sirva para el seguimiento. Puede dejarlo vacío.</mat-hint>
     </mat-form-field>
     <div class="panel__acciones">
       <button type="submit" class="boton boton--primario" [disabled]="enviando()">Registrar novedad</button>

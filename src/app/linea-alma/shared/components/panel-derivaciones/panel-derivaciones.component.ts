@@ -152,6 +152,7 @@ export class PanelDerivacionesComponent implements OnInit {
   /** Novedad con fecha y hora sobre una remisión ya registrada (interna o externa). */
   protected readonly formSeguimiento = this.fb.nonNullable.group({
     novedad: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(500)]],
+    observaciones: ['', Validators.maxLength(500)],
     fechaHora: [this.ahoraLocal(), Validators.required]
   });
   protected readonly seguimientoAbierto = signal<string | null>(null);
@@ -174,6 +175,12 @@ export class PanelDerivacionesComponent implements OnInit {
     this.cargar();
     // «No acepta» y «No aplica» solo dejan constancia: no exigen motivo ni consentimiento.
     this.formInterna.controls.destino.valueChanges.subscribe((codigo) => this.motivoOpcional(this.formInterna.controls.motivo, codigo));
+    // Cerrar una ruta exige resultado: el campo lo pide desde que se elige «Cerrada».
+    this.formRuta.controls.estado.valueChanges.subscribe((estado) => {
+      const resultado = this.formRuta.controls.resultado;
+      resultado.setValidators(estado === 'CERRADA' ? [Validators.required, Validators.maxLength(500)] : [Validators.maxLength(500)]);
+      resultado.updateValueAndValidity();
+    });
     this.formExterna.controls.entidad.valueChanges.subscribe((codigo) => {
       this.motivoOpcional(this.formExterna.controls.motivo, codigo);
       this.aplicarReglaEntidadOtra(codigo);
@@ -426,7 +433,7 @@ export class PanelDerivacionesComponent implements OnInit {
     this.seguimientoAbierto.set(id);
     this.rutaEnEdicion.set(null);
     this.hoyMaximo.set(new Date());
-    this.formSeguimiento.reset({ novedad: '', fechaHora: this.ahoraLocal() });
+    this.formSeguimiento.reset({ novedad: '', observaciones: '', fechaHora: this.ahoraLocal() });
   }
 
   protected abrirCierreInterna(id: string): void {
@@ -472,7 +479,8 @@ export class PanelDerivacionesComponent implements OnInit {
     }
     if (this.formSeguimiento.invalid) return;
     this.enviando.set(true);
-    const cuerpo = { novedad: v.novedad.trim(), fechaHora: momento.toISOString() };
+    const observaciones = v.observaciones.trim();
+    const cuerpo = { novedad: v.novedad.trim(), fechaHora: momento.toISOString(), ...(observaciones ? { observaciones } : {}) };
     const alExito = () => {
       this.seguimientoAbierto.set(null);
       this.tras('Novedad registrada.');
