@@ -9,7 +9,8 @@ import sys
 
 rootDir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Uso: python tools/compilar-manual-pdf.py [spyb|alma|contenidos]   (por defecto, spyb)
+# Uso: python tools/compilar-manual-pdf.py [spyb|alma|contenidos|atencion]   (por defecto, spyb)
+# Con `carpeta`, el manual vive completo en docs/<carpeta>/ (md, html, pdf e img/) y sus imágenes se citan como `img/...`.
 MODULOS = {
     'spyb': {
         'base': 'manual-usuario-seguridad-personas-y-bienes',
@@ -40,19 +41,31 @@ MODULOS = {
             ('contenidos-diagrama-01-estados.svg', 'Diagrama 1: Estados de una tarjeta'),
             ('contenidos-diagrama-02-flujo-datos.svg', 'Diagrama 2: De la edición a la portada')
         ]
+    },
+    'atencion': {
+        'carpeta': 'manual-equipo-atencion',
+        'base': 'manual-usuario-equipo-atencion',
+        'titulo': 'Manual de Usuario: Equipo de Atención',
+        'pie': 'Universidad de Antioquia · Sistema CASILDA · Módulo Equipo de Atención · Diciembre 2026',
+        'diagramas': [
+            ('atencion-diagrama-01-recorrido.svg', 'Diagrama 1: Recorrido de una solicitud'),
+            ('atencion-diagrama-02-estados.svg', 'Diagrama 2: Estados de una solicitud'),
+            ('atencion-diagrama-03-flujo-datos.svg', 'Diagrama 3: Cómo viaja la información')
+        ]
     }
 }
 modulo = sys.argv[1] if len(sys.argv) > 1 else 'spyb'
 if modulo not in MODULOS:
-    raise SystemExit('Módulo desconocido: use spyb, alma o contenidos')
+    raise SystemExit('Módulo desconocido: use spyb, alma, contenidos o atencion')
 cfg = MODULOS[modulo]
 tituloDoc = cfg['titulo']
 pieDoc = cfg['pie']
 
-mdPath = os.path.join(rootDir, 'docs', cfg['base'] + '.md')
-htmlPath = os.path.join(rootDir, 'docs', cfg['base'] + '.html')
-pdfPath = os.path.join(rootDir, 'docs', cfg['base'] + '.pdf')
-imgDir = os.path.join(rootDir, 'docs', 'img')
+docDir = os.path.join(rootDir, 'docs', cfg['carpeta']) if cfg.get('carpeta') else os.path.join(rootDir, 'docs')
+mdPath = os.path.join(docDir, cfg['base'] + '.md')
+htmlPath = os.path.join(docDir, cfg['base'] + '.html')
+pdfPath = os.path.join(docDir, cfg['base'] + '.pdf')
+imgDir = os.path.join(docDir, 'img')
 
 os.makedirs(imgDir, exist_ok=True)
 
@@ -115,7 +128,7 @@ def replaceMermaid(match):
 mdConDiagramas = mermaidPattern.sub(replaceMermaid, mdContent)
 
 # Guardar un archivo temporal pre-procesado para pasarlo por marked
-tempMdPath = os.path.join(rootDir, 'docs', 'manual-temp.md')
+tempMdPath = os.path.join(docDir, 'manual-temp.md')
 with open(tempMdPath, 'w', encoding='utf-8') as f:
     f.write(mdConDiagramas)
 
