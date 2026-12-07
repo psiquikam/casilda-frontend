@@ -15,6 +15,7 @@ export class BandejaPsicologiaService {
       semaforo: filtro.semaforo,
       estado: filtro.estado,
       documento: filtro.documento?.trim(),
+      tipo: filtro.tipo,
       page: filtro.page,
       size: filtro.size
     });

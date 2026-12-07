@@ -57,7 +57,16 @@ export const environment = {
       caracterizacionAmpliada: true,
       violencias: true,
       evaluacion: true,
-      remisionEspecialistas: true
+      remisionEspecialistas: true,
+      // Ajustes post-revisión de producto (2026-12, `contrato-ajustes-post-revision-2026-12.md`).
+      /** Intento de contacto efectivo: abre «Datos de la persona» y condiciona derivaciones y primer contacto. */
+      contactoEfectivo: true,
+      /** El código del caso se reserva al documentar violencias, antes de guardar el primer contacto. */
+      reservaCaso: true,
+      /** Cada control de seguimiento usa el Formulario Violeta; las remisiones guardan origen y no se duplican. */
+      controlesVioleta: true,
+      /** Los controles programados aparecen en la bandeja compartida y otra profesional puede tomarlos. */
+      seguimientosEnBandeja: true
     },
     mocks: {
       catalogos: true,

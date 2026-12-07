@@ -1,5 +1,5 @@
 import { AtencionAphDto } from '../shared/types/alma-dto';
-import { CasoDto, DetalleResolucionRecontactoDto, IntentoContactoDto, SeguimientoDto } from '../shared/types/alma-psicologia-dto';
+import { CasoDto, ContactoEfectivoDto, DetalleResolucionRecontactoDto, IntentoContactoDto, SeguimientoDto } from '../shared/types/alma-psicologia-dto';
 import { DecisionRecontacto, ItemCatalogo, protocoloDeIntento } from '../shared/types/alma.types';
 import { atencion } from './alma-mock-seed';
 
@@ -24,6 +24,11 @@ export interface NovedadMock {
   recontactoResuelto: DecisionRecontacto | null;
   /** Detalle de la resolución (≈ `resolucionrecontactopsicologia`). Solo existe si se resolvió desde Recontactos. */
   resolucion?: DetalleResolucionRecontactoDto | null;
+  /** Último contacto efectivo (bandera `contactoEfectivo`). */
+  contactoEfectivo?: ContactoEfectivoDto | null;
+  atencionIniciada?: boolean;
+  /** Código de caso reservado al documentar violencias (bandera `reservaCaso`). */
+  numeroCasoReservado?: string | null;
 }
 
 function items(...pares: [string, string][]): ItemCatalogo[] {
@@ -42,7 +47,9 @@ export const CATALOGOS_PSICOLOGIA: Record<string, ItemCatalogo[]> = {
     ['APAGADO', 'Teléfono apagado o fuera de servicio'],
     ['NUMERO_ERRADO', 'Número equivocado'],
     ['CONTESTA_OTRA_PERSONA', 'Contesta otra persona'],
-    ['PIDE_OTRO_HORARIO', 'Contesta y pide que se le llame en otro momento']
+    ['PIDE_OTRO_HORARIO', 'Contesta y pide que se le llame en otro momento'],
+    // Ajustes post-revisión: la persona contestó. Tiene su propio registro; no va en la lista de resultados fallidos.
+    ['CONTACTO_EFECTIVO', 'Contacto efectivo']
   ),
   'motivos-cierre-psicologia': items(
     ['OBJETIVOS_CUMPLIDOS', 'Se cumplieron los objetivos de la atención'],

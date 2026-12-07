@@ -19,6 +19,7 @@ import {
   LUGARES_OCURRENCIA,
   TRIAJES
 } from '../shared/types/alma.types';
+import { internaAbiertaHacia, rutaAbiertaHacia } from '../shared/remisiones/remisiones-abiertas';
 import { AlmaMockStore } from './alma-mock-store';
 import { PeticionMock, RespuestaMock, RutaMock, errorMock, ok, validacion } from './alma-mock-tipos';
 
@@ -337,6 +338,53 @@ function verificarContexto(s: AlmaMockStore, tipo: unknown, id: unknown): Respue
   return null;
 }
 
+/**
+ * Contextos que comparten remisiones (punto 9): el caso y todas sus atenciones vinculadas. Una
+ * atención sin caso solo se ve a sí misma.
+ */
+function contextosRelacionados(s: AlmaMockStore, tipo: string, id: string): Set<string> {
+  const numeroCaso = tipo === 'CASO' ? id : s.atenciones.get(id)?.numeroCaso ?? null;
+  const claves = new Set<string>([`${tipo}:${id}`]);
+  const caso = numeroCaso ? s.casos.get(numeroCaso) : undefined;
+  if (caso) {
+    claves.add(`CASO:${caso.numeroCaso}`);
+    for (const vinculada of caso.atenciones) claves.add(`ATENCION_APH:${vinculada.idAtencion}`);
+  }
+  return claves;
+}
+
+function enContextos<T extends { tipoContexto: string; idContexto: string }>(lista: readonly T[], claves: Set<string>): T[] {
+  return lista.filter((item) => claves.has(`${item.tipoContexto}:${item.idContexto}`));
+}
+
+/**
+ * Puntos 2 y 4: Psicología solo registra remisiones sobre una novedad pendiente cuando la tiene
+ * tomada y la atención ya inició. Las remisiones de APH no pasan por esta regla.
+ */
+function verificarInicioAtencion(s: AlmaMockStore, c: any, usuario: string): RespuestaMock | null {
+  if (!s.bloques.contactoEfectivo || c.perfilOrigen !== 'PSICOLOGIA' || c.tipoContexto !== 'ATENCION_APH') return null;
+  const atencion = s.atenciones.get(c.idContexto);
+  if (!atencion || atencion.estado !== 'PENDIENTE_PSICOLOGIA') return null;
+  const novedad = s.novedadDe(atencion.idAtencion);
+  if (novedad.tomadaPor !== usuario) {
+    return errorMock(422, 'NOVEDAD_NO_TOMADA', 'Tome la novedad antes de registrar acciones sobre ella.', { tomadaPor: novedad.tomadaPor });
+  }
+  if (!novedad.atencionIniciada) {
+    return errorMock(422, 'ATENCION_NO_INICIADA', 'Las remisiones se habilitan cuando la persona contesta y la atención inicia.');
+  }
+  return null;
+}
+
+/** Origen de la remisión que guarda el servidor. Sin banderas el recurso queda como siempre. */
+function origenRemision(s: AlmaMockStore, c: any, usuario: string): { autor?: string; perfilOrigen?: 'APH' | 'PSICOLOGIA' | null; numeroControl?: number | null } {
+  if (!s.bloques.contactoEfectivo && !s.bloques.controlesVioleta) return {};
+  return {
+    autor: usuario,
+    perfilOrigen: c.perfilOrigen === 'APH' || c.perfilOrigen === 'PSICOLOGIA' ? c.perfilOrigen : null,
+    ...(s.bloques.controlesVioleta ? { numeroControl: Number.isInteger(c.numeroControl) && c.numeroControl > 0 ? c.numeroControl : null } : {})
+  };
+}
+
 function consentimientoValido(c: any): boolean {
   return c?.otorgado === true && !!c?.fechaRegistro && (c?.medio === 'DIGITAL' || c?.medio === 'VERBAL');
 }
@@ -354,8 +402,16 @@ const crearDerivacionInterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMoc
   }
   if (!DESTINOS_SIN_DERIVACION.includes(c.destino) && !minimoNota(c.motivo, 5)) faltantes['motivo'] = 'Escriba el motivo de la derivación.';
   if (Object.keys(faltantes).length) return validacion(faltantes);
+  const sinInicio = verificarInicioAtencion(s, c, p.usuario);
+  if (sinInicio) return sinInicio;
   if (!DESTINOS_SIN_DERIVACION.includes(c.destino) && c.peligroInminente !== true && !consentimientoValido(c.consentimiento)) {
     return errorMock(422, 'CONSENTIMIENTO_REQUERIDO', 'No se puede derivar sin consentimiento informado.');
+  }
+  if (s.bloques.controlesVioleta) {
+    const abierta = internaAbiertaHacia(enContextos(s.derivaciones, contextosRelacionados(s, c.tipoContexto, c.idContexto)), c.destino);
+    if (abierta) {
+      return errorMock(409, 'REMISION_YA_ABIERTA', 'Ya hay una remisión abierta a ese destino.', { idRemision: abierta.idDerivacion, perfilOrigen: abierta.perfilOrigen ?? null });
+    }
   }
   const derivacion: DerivacionInternaDto = {
     idDerivacion: s.siguienteId('DER'),
@@ -368,7 +424,8 @@ const crearDerivacionInterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMoc
     peligroInminente: c.peligroInminente === true,
     consentimiento: c.consentimiento ?? null,
     resultado: null,
-    seguimientos: []
+    seguimientos: [],
+    ...origenRemision(s, c, p.usuario)
   };
   s.derivaciones.push(derivacion);
   const atencion = s.atenciones.get(c.idContexto);
@@ -382,6 +439,8 @@ const crearDerivacionInterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMoc
 const listarDerivacionesInternas = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const tipo = p.query.get('tipoContexto');
   const id = p.query.get('idContexto');
+  // Punto 9: el expediente ve también las remisiones de sus atenciones vinculadas (las de APH y las de la novedad).
+  if (s.bloques.controlesVioleta && tipo === 'CASO' && id) return ok(enContextos(s.derivaciones, contextosRelacionados(s, tipo, id)));
   return ok(s.derivaciones.filter((d) => d.tipoContexto === tipo && d.idContexto === id));
 };
 
@@ -404,8 +463,16 @@ const crearRutaExterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     faltantes['entidadOtra'] = 'Solo aplica cuando la entidad es «Otra».';
   }
   if (Object.keys(faltantes).length) return validacion(faltantes);
+  const sinInicio = verificarInicioAtencion(s, c, p.usuario);
+  if (sinInicio) return sinInicio;
   if (!DESTINOS_SIN_DERIVACION.includes(c.entidad) && c.peligroInminente !== true && !consentimientoValido(c.consentimiento)) {
     return errorMock(422, 'CONSENTIMIENTO_REQUERIDO', 'No se puede activar la ruta sin consentimiento informado.');
+  }
+  if (s.bloques.controlesVioleta) {
+    const abierta = rutaAbiertaHacia(enContextos(s.rutasExternas, contextosRelacionados(s, c.tipoContexto, c.idContexto)), c.entidad, entidadOtra || null);
+    if (abierta) {
+      return errorMock(409, 'REMISION_YA_ABIERTA', 'Ya hay una remisión abierta a esa entidad.', { idRemision: abierta.idRuta, perfilOrigen: abierta.perfilOrigen ?? null });
+    }
   }
   const ruta: RutaExternaDto = {
     idRuta: s.siguienteId('RUT'),
@@ -420,7 +487,8 @@ const crearRutaExterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     peligroInminente: c.peligroInminente === true,
     consentimiento: c.consentimiento ?? null,
     seguimientos: [],
-    ...(s.bloques.remisionEspecialistas ? { entidadOtra: c.entidad === ENTIDAD_EXTERNA_OTRA ? entidadOtra : null } : {})
+    ...(s.bloques.remisionEspecialistas ? { entidadOtra: c.entidad === ENTIDAD_EXTERNA_OTRA ? entidadOtra : null } : {}),
+    ...origenRemision(s, c, p.usuario)
   };
   s.rutasExternas.push(ruta);
   const atencion = s.atenciones.get(c.idContexto);
@@ -458,6 +526,7 @@ const actualizarRutaExterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMock
 const listarRutasExternas = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const tipo = p.query.get('tipoContexto');
   const id = p.query.get('idContexto');
+  if (s.bloques.controlesVioleta && tipo === 'CASO' && id) return ok(enContextos(s.rutasExternas, contextosRelacionados(s, tipo, id)));
   return ok(s.rutasExternas.filter((r) => r.tipoContexto === tipo && r.idContexto === id));
 };
 

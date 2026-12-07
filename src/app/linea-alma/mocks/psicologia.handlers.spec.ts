@@ -83,13 +83,29 @@ describe('manejadores mock de Psicología', () => {
   });
 
   describe('bandeja compartida (J-1.1, F1/F3)', () => {
-    it('lista solo novedades derivadas, pendientes por defecto, ordenadas por menor tiempo restante', () => {
-      const pagina = llamar('GET', '/bandeja/psicologia', undefined, 'estado=PENDIENTE_PSICOLOGIA&page=0&size=20').cuerpo as PaginaAlma<BandejaPsicologiaItemDto>;
+    it('lista solo novedades derivadas, pendientes por defecto: en plazo de la más próxima a vencer a la menos próxima y las vencidas después', () => {
+      const pagina = llamar('GET', '/bandeja/psicologia', undefined, 'estado=PENDIENTE_PSICOLOGIA&page=0&size=50').cuerpo as PaginaAlma<BandejaPsicologiaItemDto>;
       expect(pagina.total).toBeGreaterThanOrEqual(5);
       expect(pagina.items.every((i) => i.estado === 'PENDIENTE_PSICOLOGIA')).toBeTrue();
+      const ahora = Date.now();
       const vencimientos = pagina.items.map((i) => Date.parse(i.sla.venceEn));
-      expect(vencimientos).toEqual([...vencimientos].sort((a, b) => a - b));
-      expect(pagina.items[0].persona.numeroIdentificacion).toBe('1000000005'); // SLA vencido (Anexo B)
+      const enPlazo = vencimientos.filter((v) => v > ahora);
+      const vencidas = vencimientos.filter((v) => v <= ahora);
+      expect(vencimientos).toEqual([...enPlazo, ...vencidas]);
+      expect(enPlazo).toEqual([...enPlazo].sort((a, b) => a - b));
+      expect(vencidas).toEqual([...vencidas].sort((a, b) => b - a));
+      // El SLA vencido del Anexo B ya no encabeza la lista: queda después de todo lo que está en plazo.
+      expect(vencidas.length).toBeGreaterThanOrEqual(1);
+      expect(pagina.items[0].persona.numeroIdentificacion).not.toBe('1000000005');
+    });
+
+    it('las cerradas quedan al final y traen el motivo del cierre', () => {
+      const pagina = llamar('GET', '/bandeja/psicologia', undefined, 'page=0&size=100').cuerpo as PaginaAlma<BandejaPsicologiaItemDto>;
+      const estados = pagina.items.map((i) => i.estado);
+      const primeraCerrada = estados.indexOf('CERRADO');
+      expect(primeraCerrada).toBeGreaterThan(0);
+      expect(estados.slice(primeraCerrada).every((e) => e === 'CERRADO')).toBeTrue();
+      expect(pagina.items.filter((i) => i.estado === 'CERRADO').every((i) => !!i.motivoCierre)).toBeTrue();
     });
 
     it('cada ítem trae SLA con `ahoraServidor` reciente, intentos y marca de recontacto', () => {
