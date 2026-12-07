@@ -9,7 +9,7 @@ import sys
 
 rootDir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Uso: python tools/compilar-manual-pdf.py [spyb|alma]   (por defecto, spyb)
+# Uso: python tools/compilar-manual-pdf.py [spyb|alma|contenidos]   (por defecto, spyb)
 MODULOS = {
     'spyb': {
         'base': 'manual-usuario-seguridad-personas-y-bienes',
@@ -31,11 +31,20 @@ MODULOS = {
             ('alma-diagrama-03-psicologia.svg', 'Diagrama 3: Flujo en Psicología'),
             ('alma-diagrama-04-estados.svg', 'Diagrama 4: Estados de una atención')
         ]
+    },
+    'contenidos': {
+        'base': 'manual-usuario-gestion-contenidos',
+        'titulo': 'Manual de Usuario: Contenidos del inicio (gestor de contenidos)',
+        'pie': 'Universidad de Antioquia · Sistema CASILDA · Módulo Contenidos del inicio · Diciembre 2026',
+        'diagramas': [
+            ('contenidos-diagrama-01-estados.svg', 'Diagrama 1: Estados de una tarjeta'),
+            ('contenidos-diagrama-02-flujo-datos.svg', 'Diagrama 2: De la edición a la portada')
+        ]
     }
 }
 modulo = sys.argv[1] if len(sys.argv) > 1 else 'spyb'
 if modulo not in MODULOS:
-    raise SystemExit('Módulo desconocido: use spyb o alma')
+    raise SystemExit('Módulo desconocido: use spyb, alma o contenidos')
 cfg = MODULOS[modulo]
 tituloDoc = cfg['titulo']
 pieDoc = cfg['pie']
