@@ -4,7 +4,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { environment } from '../../../../../environments/environment';
+import { DialogoService } from '../../../../core/a11y/dialogo.service';
 import { NotificacionService } from '../../../../core/a11y/notificacion.service';
+import { bloqueActivo } from '../../../shared/bloques/bloques-alma';
 import { CatalogosAlmaService, etiquetasDe } from '../../../shared/catalogos/catalogos-alma.service';
 import { AlertaGestionSimultaneaComponent } from '../../../shared/components/alerta-gestion-simultanea/alerta-gestion-simultanea.component';
 import { AuditTrailComponent } from '../../../shared/components/audit-trail/audit-trail.component';
@@ -68,6 +70,7 @@ export class CasoPage implements OnInit {
   private readonly notificacion = inject(NotificacionService);
   private readonly notificaciones = inject(NotificacionesPsicologiaService);
   private readonly dialog = inject(MatDialog);
+  private readonly dialogo = inject(DialogoService);
   private readonly documento = inject(DOCUMENT);
   protected readonly permisos = inject(AlmaPermisosService);
 
@@ -94,12 +97,19 @@ export class CasoPage implements OnInit {
   protected readonly expedientePendiente = computed(() => this.recienCreado && this.error()?.tipo === 'no-encontrado');
   protected readonly descargandoPdf = signal(false);
   protected readonly versionAuditoria = signal(0);
+  /** El formulario de un control está abierto: sus remisiones se registran dentro de él. */
+  protected readonly controlAbierto = signal(false);
   protected readonly dimensiones = signal<ItemCatalogo[]>([]);
   protected readonly vinculos = signal<ItemCatalogo[]>([]);
   protected readonly motivosCierre = signal<ItemCatalogo[]>([]);
 
   protected readonly puedeEditar = computed(() => (this.caso()?.activo ?? false) && this.permisos.tiene('alma.psicologia.editar'));
   protected readonly puedeCerrar = computed(() => (this.caso()?.activo ?? false) && this.permisos.tiene('alma.psicologia.cerrar'));
+  /** Punto 8: el próximo control lo puede asumir otra profesional. El servidor dice si ya es de esta sesión. */
+  protected readonly puedeTomarControl = computed(() => {
+    const caso = this.caso();
+    return bloqueActivo('seguimientosEnBandeja') && this.puedeEditar() && !!caso?.proximoControl && caso.controlAMiCargo === false;
+  });
   protected readonly puedeExportarPdf = computed(() => this.permisos.tiene('alma.pdf.exportar'));
   protected readonly puedeVerAph = computed(() => this.permisos.tiene('alma.aph.consultar'));
   /** El registro del primer contacto trae datos clínicos y sensibles (Formulario Violeta, F6). */
@@ -145,6 +155,38 @@ export class CasoPage implements OnInit {
 
   protected tras409(): void {
     this.cargar();
+  }
+
+  protected tomarControl(): void {
+    const caso = this.caso();
+    if (!caso || !this.puedeTomarControl()) return;
+    this.dialogo
+      .confirmar({
+        titulo: 'Tomar el próximo control',
+        subtitulo: `Caso ${caso.numeroCaso}`,
+        mensaje: caso.profesional
+          ? `Hoy está a cargo de ${caso.profesional}. Si lo toma, usted queda como responsable del caso y el control pasa a su agenda. El cambio queda en el historial.`
+          : 'Usted queda como responsable del caso y el control pasa a su agenda. El cambio queda en el historial.',
+        textoConfirmar: 'Tomar el control',
+        iconoConfirmar: 'assignment_ind',
+        textoCancelar: 'Cancelar'
+      })
+      .subscribe({
+        next: (confirmado) => {
+          if (!confirmado) return;
+          this.bloqueo
+            .ejecutar((version) => this.servicio.tomarControl(this.numeroCaso, version))
+            .subscribe({
+              next: () => {
+                this.versionAuditoria.update((v) => v + 1);
+                this.notificaciones.refrescar();
+                this.notificacion.exito('El próximo control quedó a su cargo. Ya aparece en su agenda.');
+              },
+              error: (e: ErrorAlma) => this.notificacion.error(e.mensaje, e)
+            });
+        },
+        error: () => undefined
+      });
   }
 
   protected abrirCierre(): void {

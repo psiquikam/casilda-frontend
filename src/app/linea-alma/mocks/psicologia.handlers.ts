@@ -1,3 +1,4 @@
+import { ClaveOrdenBandeja, compararBandeja } from '../psicologia/dominio/orden-bandeja';
 import { semaforoDe } from '../shared/sla/sla';
 import { AtencionAphDto, CierreAtencionDto, NotaAtencionDto, PaginaAlma, PersonaAtencionDto } from '../shared/types/alma-dto';
 import {
@@ -12,6 +13,7 @@ import {
   NovedadPsicologiaDto,
   PresuntoAgresorDto,
   PrimerContactoLecturaDto,
+  RegistroControlLecturaDto,
   PrimerContactoRespuestaDto,
   RecontactoDto,
   ResolucionRecontactoRespuestaDto,
@@ -19,12 +21,14 @@ import {
 } from '../shared/types/alma-psicologia-dto';
 import {
   DECISIONES_RECONTACTO,
+  INICIOS_ATENCION,
   ESTADOS_BANDEJA_PSICOLOGIA,
   ESTADOS_CASO_ACTIVOS,
   INTENTOS_SIN_JUSTIFICACION,
   MAX_INTENTOS_CONTACTO,
   MOTIVO_CIERRE_NO_CONTACTO,
   PRIORIDAD_POR_TRIAJE,
+  RESULTADO_CONTACTO_EFECTIVO,
   RIESGOS_CLINICOS,
   TRIAJES,
   esNumeroCasoValido,
@@ -150,7 +154,40 @@ function aItemBandeja(s: AlmaMockStore, atencion: AtencionAphDto, usuario: strin
     tomadaPorMi: novedad.tomadaPor === usuario,
     recontacto: recontactoPendiente(s, atencion).length > 0,
     intentosRealizados: novedad.intentos.length,
-    sla: slaActualizado(s, atencion)!
+    sla: slaActualizado(s, atencion)!,
+    motivoCierre: atencion.cierre?.motivo ?? null,
+    ...(s.bloques.contactoEfectivo
+      ? { atencionConcertada: !novedad.atencionIniciada && novedad.contactoEfectivo?.inicioAtencion === 'CONCERTADA' ? novedad.contactoEfectivo.fechaConcertada : null }
+      : {})
+  };
+}
+
+/**
+ * Punto 8: el control programado de un caso activo, como fila de la bandeja compartida. Cualquier
+ * profesional lo ve y lo puede tomar; no solo quien lo agendó.
+ */
+function aItemControl(s: AlmaMockStore, caso: CasoDto, usuario: string): BandejaPsicologiaItemDto {
+  const origen = caso.atenciones[0];
+  return {
+    idAtencion: origen?.idAtencion ?? caso.numeroCaso,
+    version: caso.version,
+    persona: {
+      tipoIdentificacion: caso.persona.tipoIdentificacion,
+      numeroIdentificacion: caso.persona.numeroIdentificacion,
+      nombreCompleto: nombreCompleto(caso.persona)
+    },
+    triaje: caso.triajeAph ?? 'ALTO',
+    canalIngreso: origen?.canalIngreso ?? 'LLAMADA',
+    estado: 'EN_SEGUIMIENTO',
+    fechaDerivacion: caso.fechaApertura,
+    tomadaPor: caso.profesional,
+    tomadaPorMi: caso.profesional === usuario,
+    recontacto: false,
+    intentosRealizados: 0,
+    sla: { horasLimite: 0, venceEn: caso.proximoControl!, ahoraServidor: s.ahora().toISOString() },
+    motivoCierre: null,
+    tipo: 'SEGUIMIENTO',
+    control: { numeroCaso: caso.numeroCaso, numeroControl: caso.numeroSeguimientos + 2, proximoControl: caso.proximoControl! }
   };
 }
 
@@ -185,18 +222,24 @@ function aNovedadDto(s: AlmaMockStore, atencion: AtencionAphDto, usuario: string
     cierre: atencion.cierre,
     gestionSimultanea: atencion.gestionSimultanea || !!casoActivo?.gestionSimultanea,
     fechaCreacion: atencion.fechaCreacion,
-    fechaActualizacion: atencion.fechaActualizacion
+    fechaActualizacion: atencion.fechaActualizacion,
+    ...(s.bloques.contactoEfectivo ? { contactoEfectivo: novedad.contactoEfectivo ?? null, atencionIniciada: novedad.atencionIniciada === true } : {}),
+    ...(s.bloques.reservaCaso ? { numeroCasoReservado: novedad.numeroCasoReservado ?? null } : {})
   };
 }
 
 /** Expediente con las notas APH de las atenciones vinculadas intercaladas en la línea de tiempo. */
-function aCasoDto(s: AlmaMockStore, caso: CasoDto): CasoDto {
+function aCasoDto(s: AlmaMockStore, caso: CasoDto, usuario?: string): CasoDto {
   const notasAph: NotaAtencionDto[] = caso.atenciones.flatMap((v) => {
     const atencion = s.atenciones.get(v.idAtencion);
     return atencion ? atencion.notas.filter((n) => n.tipoOrigen === 'APH' || n.tipoOrigen === 'POST_CIERRE') : [];
   });
   const propias = caso.notas.filter((n) => !notasAph.some((a) => a.idNota === n.idNota));
-  return { ...caso, notas: [...propias, ...notasAph] };
+  return {
+    ...caso,
+    notas: [...propias, ...notasAph],
+    ...(s.bloques.seguimientosEnBandeja && usuario !== undefined ? { controlAMiCargo: caso.profesional === usuario } : {})
+  };
 }
 
 /** Comprueba que la sesión actual tenga tomada la novedad y que siga abierta. */
@@ -256,23 +299,37 @@ const listarBandeja = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const semaforo = p.query.get('semaforo') ?? '';
   const estado = p.query.get('estado') ?? '';
   const documento = (p.query.get('documento') ?? '').trim();
+  const tipo = p.query.get('tipo') ?? '';
+  const conControles = s.bloques.seguimientosEnBandeja;
   const page = Math.max(0, Number(p.query.get('page') ?? 0));
   const size = Math.min(100, Math.max(1, Number(p.query.get('size') ?? 20)));
+  if (tipo && (!conControles || (tipo !== 'NOVEDAD' && tipo !== 'SEGUIMIENTO'))) return validacion({ tipo: 'El tipo no es válido.' });
   if (triaje && !TRIAJES.includes(triaje as never)) return validacion({ triaje: 'El triaje no es válido.' });
   if (estado && !ESTADOS_BANDEJA_PSICOLOGIA.includes(estado as never)) return validacion({ estado: 'El estado no es válido para la bandeja.' });
 
-  const items = [...s.atenciones.values()]
-    .filter((a) => esNovedad(a) && ESTADOS_BANDEJA_PSICOLOGIA.includes(a.estado))
+  const ahoraMs = s.ahora().getTime();
+  const claveOrden = (item: BandejaPsicologiaItemDto): ClaveOrdenBandeja => ({
+    cerrado: item.tipo !== 'SEGUIMIENTO' && item.estado !== 'PENDIENTE_PSICOLOGIA',
+    limiteMs: Date.parse(item.sla.venceEn)
+  });
+  // Punto 8: los controles programados son trabajo pendiente de la cola. No tienen semáforo de primer contacto.
+  const controles: BandejaPsicologiaItemDto[] =
+    conControles && tipo !== 'NOVEDAD' && !semaforo && (!estado || estado === 'PENDIENTE_PSICOLOGIA')
+      ? [...s.casos.values()]
+          .filter((c) => ESTADOS_CASO_ACTIVOS.includes(c.estado) && !!c.proximoControl)
+          .filter((c) => (triaje ? c.triajeAph === triaje : true))
+          .filter((c) => (documento ? c.persona.numeroIdentificacion.includes(documento) : true))
+          .map((c) => aItemControl(s, c, p.usuario))
+      : [];
+  const novedades = [...s.atenciones.values()]
+    .filter((a) => tipo !== 'SEGUIMIENTO' && esNovedad(a) && ESTADOS_BANDEJA_PSICOLOGIA.includes(a.estado))
     .filter((a) => (estado ? a.estado === estado : true))
     .filter((a) => (triaje ? a.triaje === triaje : true))
     .filter((a) => (documento ? a.persona.numeroIdentificacion.includes(documento) : true))
-    .map((a) => aItemBandeja(s, a, p.usuario))
-    .filter((item) => (semaforo ? semaforoDe(item.sla) === semaforo : true))
-    // Menor tiempo restante primero; las cerradas al final.
-    .sort((a, b) => {
-      if (a.estado !== b.estado) return a.estado === 'PENDIENTE_PSICOLOGIA' ? -1 : 1;
-      return Date.parse(a.sla.venceEn) - Date.parse(b.sla.venceEn);
-    });
+    .map((a): BandejaPsicologiaItemDto => (conControles ? { ...aItemBandeja(s, a, p.usuario), tipo: 'NOVEDAD' } : aItemBandeja(s, a, p.usuario)))
+    .filter((item) => (semaforo ? semaforoDe(item.sla) === semaforo : true));
+  // En plazo (el más próximo a vencer primero), luego lo vencido y al final las cerradas. Novedades y controles se ordenan juntos.
+  const items = [...novedades, ...controles].sort((a, b) => compararBandeja(claveOrden(a), claveOrden(b), ahoraMs));
   const pagina: PaginaAlma<BandejaPsicologiaItemDto> = { items: items.slice(page * size, page * size + size), page, size, total: items.length };
   return ok(pagina);
 };
@@ -356,11 +413,24 @@ const crearIntento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   }
   const faltantes: Record<string, string> = {};
   const resultados = s.catalogos.get('resultados-intento') ?? [];
-  if (!resultados.some((r) => r.codigo === c.resultado)) faltantes['resultado'] = 'Seleccione el resultado del intento.';
+  // Puntos 2 y 4: el contacto efectivo es un intento más, con la decisión de cuándo inicia la atención.
+  const pideEfectivo = c.resultado === RESULTADO_CONTACTO_EFECTIVO;
+  const efectivo = s.bloques.contactoEfectivo && pideEfectivo;
+  if (!efectivo && (c.inicioAtencion != null || c.fechaConcertada != null)) faltantes['inicioAtencion'] = 'Campo no permitido.';
+  if (efectivo) {
+    if (!INICIOS_ATENCION.includes(c.inicioAtencion)) faltantes['inicioAtencion'] = 'Indique si la atención inicia ahora o se concierta para otra fecha.';
+    else if (c.inicioAtencion === 'CONCERTADA') {
+      if (!fechaValida(c.fechaConcertada)) faltantes['fechaConcertada'] = 'Indique la fecha y hora concertadas.';
+      else if (Date.parse(c.fechaConcertada) <= s.ahora().getTime()) faltantes['fechaConcertada'] = 'La fecha concertada debe ser futura.';
+    } else if (c.fechaConcertada != null) {
+      faltantes['fechaConcertada'] = 'Solo se indica cuando la atención se concierta para otra fecha.';
+    }
+  }
+  if ((pideEfectivo && !efectivo) || !resultados.some((r) => r.codigo === c.resultado)) faltantes['resultado'] = 'Seleccione el resultado del intento.';
   if (!fechaValida(c.fechaHora)) faltantes['fechaHora'] = 'Indique la fecha y hora del intento.';
   else if (Date.parse(c.fechaHora) > s.ahora().getTime() + TOLERANCIA_FUTURO_MS) faltantes['fechaHora'] = 'La fecha del intento no puede estar en el futuro.';
   if (!texto(c.nota, MIN_NOTA)) faltantes['nota'] = `Escriba la nota del intento (mínimo ${MIN_NOTA} caracteres).`;
-  if (numero > INTENTOS_SIN_JUSTIFICACION && !texto(c.justificacion, MIN_TEXTO_CLINICO)) {
+  if (!efectivo && numero > INTENTOS_SIN_JUSTIFICACION && !texto(c.justificacion, MIN_TEXTO_CLINICO)) {
     faltantes['justificacion'] = `A partir del intento ${INTENTOS_SIN_JUSTIFICACION + 1} se exige una justificación (mínimo ${MIN_TEXTO_CLINICO} caracteres).`;
   }
   if (Object.keys(faltantes).length) return validacion(faltantes);
@@ -372,14 +442,20 @@ const crearIntento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     fechaHora: new Date(c.fechaHora).toISOString(),
     resultado: c.resultado,
     nota: c.nota.trim(),
-    justificacion: numero > INTENTOS_SIN_JUSTIFICACION ? String(c.justificacion).trim() : null,
-    autor: p.usuario
+    justificacion: numero > INTENTOS_SIN_JUSTIFICACION && texto(c.justificacion, 1) ? String(c.justificacion).trim() : null,
+    autor: p.usuario,
+    ...(efectivo ? { inicioAtencion: c.inicioAtencion, fechaConcertada: c.inicioAtencion === 'CONCERTADA' ? new Date(c.fechaConcertada).toISOString() : null } : {})
   };
   novedad.intentos = [...novedad.intentos, intento];
 
   const cambios: Partial<AtencionAphDto> = {};
   let detalle = `Intento de contacto ${numero}/${MAX_INTENTOS_CONTACTO} (${c.resultado}).`;
-  if (numero === MAX_INTENTOS_CONTACTO) {
+  if (efectivo) {
+    // Un contacto efectivo nunca cierra la novedad por «No contacto», aunque sea el noveno intento.
+    novedad.contactoEfectivo = { fechaHora: intento.fechaHora, inicioAtencion: c.inicioAtencion, fechaConcertada: intento.fechaConcertada ?? null, autor: p.usuario };
+    novedad.atencionIniciada = c.inicioAtencion === 'AHORA';
+    detalle = c.inicioAtencion === 'AHORA' ? 'Contacto efectivo: la atención inicia en la llamada.' : 'Contacto efectivo: la atención se concertó para otra fecha.';
+  } else if (numero === MAX_INTENTOS_CONTACTO) {
     // RF-ALMA-PSI-002: con 9 intentos sin éxito el servidor cierra por «No contacto».
     const cierre: CierreAtencionDto = { motivo: MOTIVO_CIERRE_NO_CONTACTO, observacion: 'Cierre automático: se agotaron los 9 intentos de contacto.', fecha: s.ahora().toISOString() };
     cambios.estado = 'CERRADO';
@@ -387,8 +463,52 @@ const crearIntento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     detalle += ' Se agotó el protocolo: cierre automático por «No contacto».';
   }
   const nueva = guardarAtencion(s, atencion, cambios);
-  s.registrarAuditoria('ATENCION_APH', nueva.idAtencion, p.usuario, numero === MAX_INTENTOS_CONTACTO ? 'CAMBIO_ESTADO' : 'NOTA', detalle);
+  s.registrarAuditoria('ATENCION_APH', nueva.idAtencion, p.usuario, !efectivo && numero === MAX_INTENTOS_CONTACTO ? 'CAMBIO_ESTADO' : 'NOTA', detalle);
   return ok(aNovedadDto(s, nueva, p.usuario), 201);
+};
+
+/**
+ * `POST /psicologia/novedades/{id}/iniciar-atencion`: la atención concertada comienza. Exige un
+ * contacto efectivo previo; es idempotente si ya había iniciado.
+ */
+const iniciarAtencion = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
+  const atencion = buscarNovedad(s, p.parametros[0]);
+  if (esRespuesta(atencion)) return atencion;
+  if (!s.bloques.contactoEfectivo) return errorMock(404, 'NO_ENCONTRADO', 'El recurso no existe.');
+  const bloqueo = verificarGestion(s, atencion, p.usuario, (p.cuerpo ?? {}).version);
+  if (bloqueo) return bloqueo;
+  const novedad = s.novedadDe(atencion.idAtencion);
+  if (!novedad.contactoEfectivo) {
+    return errorMock(422, 'CONTACTO_EFECTIVO_REQUERIDO', 'Registre primero el contacto efectivo con la persona.');
+  }
+  if (novedad.atencionIniciada) return ok(aNovedadDto(s, atencion, p.usuario));
+  novedad.atencionIniciada = true;
+  const nueva = guardarAtencion(s, atencion, {});
+  s.registrarAuditoria('ATENCION_APH', nueva.idAtencion, p.usuario, 'ACTUALIZACION', 'Inició la atención concertada con la persona.');
+  return ok(aNovedadDto(s, nueva, p.usuario));
+};
+
+/**
+ * `POST /psicologia/novedades/{id}/reserva-caso` (punto 3): reserva el código `CAS-…` cuando se
+ * documentan violencias, antes de guardar el primer contacto. Es idempotente y **no sube la versión**
+ * de la novedad: el formulario abierto sigue siendo válido. El caso se crea al guardar, con ese número.
+ */
+const reservarCaso = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
+  const atencion = buscarNovedad(s, p.parametros[0]);
+  if (esRespuesta(atencion)) return atencion;
+  if (!s.bloques.reservaCaso) return errorMock(404, 'NO_ENCONTRADO', 'El recurso no existe.');
+  const bloqueo = verificarGestion(s, atencion, p.usuario, atencion.version);
+  if (bloqueo) return bloqueo;
+  const novedad = s.novedadDe(atencion.idAtencion);
+  if (novedad.numeroCasoReservado) return ok({ numeroCaso: novedad.numeroCasoReservado });
+  const casoActivo = s.casoActivoDe(atencion.persona.tipoIdentificacion, atencion.persona.numeroIdentificacion);
+  if (casoActivo && novedad.recontactoResuelto !== 'CASO_NUEVO') {
+    // RN-ALMA-06: mientras no se decida entre vincular y abrir un caso nuevo, no se gasta un consecutivo.
+    return errorMock(422, 'CASO_ACTIVO_EXISTENTE', 'La persona ya tiene un caso activo. El código se asigna cuando decida si vincula o abre un caso nuevo.', resumenCaso(casoActivo) as unknown as Record<string, unknown>);
+  }
+  novedad.numeroCasoReservado = s.siguienteNumeroCaso();
+  s.registrarAuditoria('ATENCION_APH', atencion.idAtencion, p.usuario, 'ACTUALIZACION', `Código de caso ${novedad.numeroCasoReservado} reservado al documentar violencias.`);
+  return ok({ numeroCaso: novedad.numeroCasoReservado }, 201);
 };
 
 // ───────────────────────── primer contacto efectivo (J-1.4) ─────────────────────────
@@ -416,6 +536,9 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const c = p.cuerpo ?? {};
   const bloqueo = verificarGestion(s, atencion, p.usuario, c.version);
   if (bloqueo) return bloqueo;
+  if (s.bloques.contactoEfectivo && !s.novedadDe(atencion.idAtencion).atencionIniciada) {
+    return errorMock(422, 'ATENCION_NO_INICIADA', 'Registre el contacto efectivo e inicie la atención antes de guardar el primer contacto.');
+  }
   if (c.consentimiento?.otorgado !== true || !fechaValida(c.consentimiento?.fechaRegistro)) {
     return errorMock(422, 'CONSENTIMIENTO_REQUERIDO', 'No se puede iniciar la atención psicológica sin consentimiento informado.');
   }
@@ -498,7 +621,8 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     s.registrarAuditoria('CASO', caso.numeroCaso, p.usuario, 'VINCULACION', `Atención ${atencion.idAtencion} vinculada tras confirmación explícita.`);
   } else {
     caso = {
-      numeroCaso: s.siguienteNumeroCaso(),
+      // Punto 3: si ya se reservó el código al documentar violencias, el caso nace con ese número.
+      numeroCaso: novedad.numeroCasoReservado ?? s.siguienteNumeroCaso(),
       version: 1,
       estado: 'ABIERTO',
       prioridad: atencion.triaje ? PRIORIDAD_POR_TRIAJE[atencion.triaje] : 'ALTA',
@@ -527,6 +651,8 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     s.registrarAuditoria('CASO', caso.numeroCaso, p.usuario, 'CREACION', `Caso creado en el primer contacto efectivo de ${atencion.idAtencion}.`);
   }
   novedad.recontactoResuelto = novedad.recontactoResuelto ?? (vinculado ? 'VINCULAR_A_CASO' : casoActivo ? 'CASO_NUEVO' : null);
+  // La reserva se consume al crear el caso y se descarta si la atención se vinculó a uno existente.
+  novedad.numeroCasoReservado = null;
   // La atención de APH no recibe la caracterización ampliada: esos datos son de Psicología y viven en el caso.
   const nueva = guardarAtencion(s, atencion, { persona: sinDatosAmpliados(persona), numeroCaso: caso.numeroCaso, estado: 'ABIERTO_ACTIVO' });
   s.registrarAuditoria('ATENCION_APH', nueva.idAtencion, p.usuario, 'CAMBIO_ESTADO', `Primer contacto efectivo. Caso ${caso.numeroCaso}. Estado: con caso abierto.`);
@@ -538,7 +664,7 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
 
 const obtenerCaso = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const caso = buscarCaso(s, p.parametros[0]);
-  return esRespuesta(caso) ? caso : ok(aCasoDto(s, caso));
+  return esRespuesta(caso) ? caso : ok(aCasoDto(s, caso, p.usuario));
 };
 
 const listarSeguimientos = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
@@ -551,6 +677,40 @@ function estadoAtencionesVinculadas(s: AlmaMockStore, caso: CasoDto, estado: Ate
     const atencion = s.atenciones.get(vinculada.idAtencion);
     if (atencion && atencion.estado !== 'CERRADO') guardarAtencion(s, atencion, { estado, ...(cierre ? { cierre } : {}) });
   }
+}
+
+/**
+ * Registro del control (punto 7): mismas reglas y lista cerrada del primer contacto. Los problemas
+ * quedan en `faltantes` con el prefijo `registro.`. Devuelve la foto que guarda el seguimiento.
+ */
+function validarRegistroControl(s: AlmaMockStore, valor: unknown, caso: CasoDto, faltantes: Record<string, string>): RegistroControlLecturaDto | null {
+  if (!valor || typeof valor !== 'object' || Array.isArray(valor)) {
+    faltantes['registro'] = 'El registro del control no tiene el formato esperado.';
+    return null;
+  }
+  const r = valor as Record<string, any>;
+  const propios: Record<string, string> = {};
+  for (const clave of ['version', 'consentimiento', 'acuerdos', 'proximoControl', 'vincularA']) {
+    if (clave in r) propios[clave] = 'Campo no permitido.';
+  }
+  if (!(RIESGOS_CLINICOS as readonly string[]).includes(r['valoracionRiesgo']?.nivel)) propios['valoracionRiesgo.nivel'] = 'Indique el nivel de riesgo valorado.';
+  if (!texto(r['valoracionRiesgo']?.descripcion, MIN_TEXTO_CLINICO)) propios['valoracionRiesgo.descripcion'] = `Describa la valoración (mínimo ${MIN_TEXTO_CLINICO} caracteres).`;
+  const catalogo = s.catalogos.get('dimensiones-salud-mental') ?? [];
+  const dimensiones: string[] = Array.isArray(r['dimensiones']) ? r['dimensiones'] : [];
+  if (dimensiones.some((d) => !catalogo.some((item) => item.codigo === d))) propios['dimensiones'] = 'Hay una dimensión que no existe en el catálogo.';
+  const agresor = validarAgresor(s, r['presuntoAgresor'], propios);
+  validarPrimerContactoVioleta(s, r, caso.persona, propios);
+  for (const [clave, mensaje] of Object.entries(propios)) faltantes[`registro.${clave}`] = mensaje;
+  if (Object.keys(propios).length) return null;
+  const bloques = bloquesVioleta(s, r);
+  return {
+    persona: { ...caso.persona, ...(r['persona'] ?? {}), tipoIdentificacion: caso.persona.tipoIdentificacion, numeroIdentificacion: caso.persona.numeroIdentificacion },
+    valoracionRiesgo: { nivel: r['valoracionRiesgo'].nivel, descripcion: String(r['valoracionRiesgo'].descripcion).trim() },
+    dimensiones,
+    presuntoAgresor: agresor,
+    ...bloques,
+    diagnosticoPrincipalNombre: s.diagnosticos.find((d) => d.codigo === bloques.evaluacion?.diagnosticoPrincipal)?.nombre ?? null
+  };
 }
 
 const crearSeguimiento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
@@ -570,6 +730,12 @@ const crearSeguimiento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   if (c.deseaContinuar === true) {
     if (!fechaValida(c.proximoControl)) faltantes['proximoControl'] = 'Programe la fecha y hora del próximo control.';
     else if (Date.parse(c.proximoControl) <= s.ahora().getTime()) faltantes['proximoControl'] = 'El próximo control debe ser una fecha futura.';
+  }
+  // Punto 7: con la bandera, el control puede traer su Formulario Violeta. Sin ella es un campo desconocido.
+  let registro: RegistroControlLecturaDto | null = null;
+  if (c.registro !== undefined && c.registro !== null) {
+    if (s.bloques.controlesVioleta) registro = validarRegistroControl(s, c.registro, caso, faltantes);
+    else faltantes['registro'] = 'Campo no permitido.';
   }
   if (Object.keys(faltantes).length) return validacion(faltantes);
 
@@ -591,9 +757,15 @@ const crearSeguimiento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
         ? { estado: 'ENVIADO', correo: caso.persona.correoPersonal, fechaEnvio: ahora }
         : { estado: 'SIN_CORREO', correo: null, fechaEnvio: null }
       : null,
-    autor: p.usuario
+    autor: p.usuario,
+    // Cada control guarda su propia foto: los registros anteriores y el del primer contacto no se tocan.
+    ...(registro ? { registro } : {})
   };
   const nuevo = guardarCaso(s, caso, {
+    // El expediente muestra lo vigente: lo último registrado en un control.
+    ...(registro
+      ? { persona: registro.persona as PersonaAtencionDto, valoracionRiesgo: registro.valoracionRiesgo, dimensiones: registro.dimensiones, presuntoAgresor: registro.presuntoAgresor }
+      : {}),
     estado: continua ? 'ACTIVO' : 'EN_CIERRE',
     numeroSeguimientos: caso.numeroSeguimientos + 1,
     proximoControl,
@@ -602,7 +774,29 @@ const crearSeguimiento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   });
   estadoAtencionesVinculadas(s, nuevo, 'EN_SEGUIMIENTO');
   s.registrarAuditoria('CASO', nuevo.numeroCaso, p.usuario, 'NOTA', `Seguimiento ${seguimiento.numeroSeguimiento} registrado. ${continua ? 'Próximo control programado.' : 'La persona no desea continuar.'}`);
-  return ok(aCasoDto(s, nuevo), 201);
+  return ok(aCasoDto(s, nuevo, p.usuario), 201);
+};
+
+/**
+ * `POST /casos/{n}/control/tomar` (punto 8): otra profesional asume el control programado. Cambia la
+ * responsable del caso con bloqueo optimista; el control pasa a su agenda. Idempotente si ya es suyo.
+ */
+const tomarControl = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
+  const caso = buscarCaso(s, p.parametros[0]);
+  if (esRespuesta(caso)) return caso;
+  if (!s.bloques.seguimientosEnBandeja) return errorMock(404, 'NO_ENCONTRADO', 'El recurso no existe.');
+  if (!ESTADOS_CASO_ACTIVOS.includes(caso.estado)) {
+    return errorMock(422, 'CASO_CERRADO', 'El caso está cerrado: no tiene controles por tomar.', { estado: caso.estado });
+  }
+  if (!caso.proximoControl) return errorMock(422, 'CONTROL_NO_PROGRAMADO', 'Este caso no tiene un control programado.');
+  if ((p.cuerpo ?? {}).version !== caso.version) {
+    return errorMock(409, 'CONFLICTO_VERSION', 'El caso cambió desde que lo abrió.', { versionActual: caso.version });
+  }
+  if (caso.profesional === p.usuario) return ok(aCasoDto(s, caso, p.usuario));
+  const anterior = caso.profesional;
+  const nuevo = guardarCaso(s, caso, { profesional: p.usuario });
+  s.registrarAuditoria('CASO', nuevo.numeroCaso, p.usuario, 'ACTUALIZACION', `Tomó el control ${nuevo.numeroSeguimientos + 2}${anterior ? `, que estaba a cargo de ${anterior}` : ''}.`);
+  return ok(aCasoDto(s, nuevo, p.usuario));
 };
 
 const cerrarCaso = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
@@ -622,7 +816,7 @@ const cerrarCaso = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const nuevo = guardarCaso(s, caso, { estado: 'CERRADO', proximoControl: null, cierre, pdfDisponible: true });
   estadoAtencionesVinculadas(s, nuevo, 'CERRADO', { motivo: c.motivo, observacion: cierre.observacion, fecha: ahora });
   s.registrarAuditoria('CASO', nuevo.numeroCaso, p.usuario, 'CAMBIO_ESTADO', `Caso cerrado (${c.motivo}).`);
-  return ok(aCasoDto(s, nuevo));
+  return ok(aCasoDto(s, nuevo, p.usuario));
 };
 
 /** Bloques del Formulario Violeta para el PDF de demostración. Un bloque sin datos no aparece. */
@@ -868,11 +1062,14 @@ export const RUTAS_MOCK_PSICOLOGIA: readonly RutaMock[] = [
   { metodo: 'PATCH', patron: /^\/psicologia\/novedades\/([\w-]+)\/persona$/, grupo: 'novedades', manejador: actualizarPersonaNovedad },
   { metodo: 'GET', patron: /^\/psicologia\/novedades\/([\w-]+)\/intentos$/, grupo: 'novedades', manejador: listarIntentos },
   { metodo: 'POST', patron: /^\/psicologia\/novedades\/([\w-]+)\/intentos$/, grupo: 'novedades', manejador: crearIntento },
+  { metodo: 'POST', patron: /^\/psicologia\/novedades\/([\w-]+)\/iniciar-atencion$/, grupo: 'novedades', manejador: iniciarAtencion },
+  { metodo: 'POST', patron: /^\/psicologia\/novedades\/([\w-]+)\/reserva-caso$/, grupo: 'novedades', manejador: reservarCaso },
   { metodo: 'POST', patron: /^\/psicologia\/novedades\/([\w-]+)\/primer-contacto$/, grupo: 'novedades', manejador: primerContacto },
   { metodo: 'GET', patron: /^\/diagnosticos$/, grupo: 'catalogos', manejador: buscarDiagnosticos },
   { metodo: 'GET', patron: /^\/casos\/([\w-]+)$/, grupo: 'casos', manejador: obtenerCaso },
   { metodo: 'GET', patron: /^\/casos\/([\w-]+)\/seguimientos$/, grupo: 'casos', manejador: listarSeguimientos },
   { metodo: 'POST', patron: /^\/casos\/([\w-]+)\/seguimientos$/, grupo: 'casos', manejador: crearSeguimiento },
+  { metodo: 'POST', patron: /^\/casos\/([\w-]+)\/control\/tomar$/, grupo: 'casos', manejador: tomarControl },
   { metodo: 'POST', patron: /^\/casos\/([\w-]+)\/cierre$/, grupo: 'casos', manejador: cerrarCaso },
   { metodo: 'GET', patron: /^\/casos\/([\w-]+)\/pdf$/, grupo: 'casos', manejador: descargarPdf },
   { metodo: 'GET', patron: /^\/psicologia\/agenda$/, grupo: 'agenda', manejador: agenda },

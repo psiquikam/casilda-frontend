@@ -1,7 +1,7 @@
 import { HttpEvent, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { AGRESOR_VIOLENCIAS, BLOQUES_ALMA, BloquesAlma, CAMPOS_PRIMER_CONTACTO_POR_BLOQUE, PERSONA_AMPLIADA } from '../bloques/bloques-alma';
+import { AGRESOR_VIOLENCIAS, BLOQUES_ALMA, BloquesAlma, CAMPOS_AJUSTES_POR_BLOQUE, CAMPOS_PRIMER_CONTACTO_POR_BLOQUE, PERSONA_AMPLIADA } from '../bloques/bloques-alma';
 import { separarNombre, unirNombre } from '../components/caracterizacion-form/caracterizacion-campos';
 
 /**
@@ -20,6 +20,8 @@ import { separarNombre, unirNombre } from '../components/caracterizacion-form/ca
  * 3. **Bloques del Formulario Violeta** (`environment.lineaAlma.bloques`): con la bandera de un bloque
  *    apagada, sus campos se retiran del cuerpo. Es una segunda barrera: la interfaz ya no los muestra ni
  *    los arma, pero un campo de más es un `400` y el registro clínico no se guarda.
+ * 4. **Ajustes post-revisión** (`contactoEfectivo`, `controlesVioleta`): mismo criterio para los campos
+ *    del intento efectivo, el origen de las remisiones y el registro de cada control.
  */
 const PERSONA_NO_ADMITIDOS = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad'] as const;
 const SOLICITANTE_NO_ADMITIDOS = ['correo', 'parentescoOtro'] as const;
@@ -65,6 +67,10 @@ export function aContratoServidor(cuerpo: unknown, extensiones: boolean, bloques
   }
   if (!bloques.evaluacion) for (const campo of CAMPOS_PRIMER_CONTACTO_POR_BLOQUE.evaluacion) delete salida[campo];
   if (!bloques.remisionEspecialistas) delete salida['entidadOtra'];
+  // Ajustes post-revisión (2026-12): cada campo nuevo viaja solo con su bandera.
+  if (!bloques.contactoEfectivo) for (const campo of CAMPOS_AJUSTES_POR_BLOQUE.contactoEfectivo) delete salida[campo];
+  if (!bloques.controlesVioleta) for (const campo of CAMPOS_AJUSTES_POR_BLOQUE.controlesVioleta) delete salida[campo];
+  if (!bloques.contactoEfectivo && !bloques.controlesVioleta) delete salida['perfilOrigen'];
 
   if (!extensiones) {
     delete salida['lugarOcurrencia'];

@@ -326,6 +326,13 @@ th.mat-mdc-header-cell,
     font-size: 0.8125rem;
     color: var(--color-text-secondary);
   }
+
+  /* La rejilla estira las celdas de una fila a la misma altura: el control se apoya en el fondo para
+     que las cajas queden alineadas aunque una etiqueta ocupe dos líneas. */
+  > .etiqueta-campo + *,
+  > .spyb-campo__etiqueta + * {
+    margin-top: auto;
+  }
 }
 
 /* Títulos de sección de los formularios del módulo, con aire arriba y abajo. */

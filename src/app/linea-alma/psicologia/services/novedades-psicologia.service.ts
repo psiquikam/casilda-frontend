@@ -7,7 +7,8 @@ import {
   IntentoContactoDto,
   NovedadPsicologiaDto,
   PrimerContactoRequestDto,
-  PrimerContactoRespuestaDto
+  PrimerContactoRespuestaDto,
+  ReservaCasoDto
 } from '../../shared/types/alma-psicologia-dto';
 import { ResumenIntentos, resumenIntentos } from '../dominio/protocolo-intentos';
 
@@ -64,6 +65,16 @@ export class NovedadesPsicologiaService {
    */
   actualizarPersona(idAtencion: string, version: number, persona: Partial<PersonaAtencionDto>): Observable<NovedadPsicologia> {
     return this.api.patch<NovedadPsicologiaDto>(`/psicologia/novedades/${idAtencion}/persona`, { version, persona }).pipe(map(aNovedad));
+  }
+
+  /** La atención concertada comienza: habilita el primer contacto y las derivaciones (bandera `contactoEfectivo`). */
+  iniciarAtencion(idAtencion: string, version: number): Observable<NovedadPsicologia> {
+    return this.api.post<NovedadPsicologiaDto>(`/psicologia/novedades/${idAtencion}/iniciar-atencion`, { version }).pipe(map(aNovedad));
+  }
+
+  /** Reserva el código del caso al documentar violencias (bandera `reservaCaso`). Repetirla devuelve el mismo código. */
+  reservarCaso(idAtencion: string): Observable<ReservaCasoDto> {
+    return this.api.post<ReservaCasoDto>(`/psicologia/novedades/${idAtencion}/reserva-caso`, {});
   }
 
   /** Primer contacto efectivo: consolida el caso y devuelve el `CAS-…` (RF-ALMA-PSI-003). */

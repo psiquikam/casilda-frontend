@@ -3,8 +3,14 @@
     <div>
       <h1 class="bandeja__titulo">Pendientes atención por psicología — Línea Alma</h1>
       <p class="bandeja__intro">
-        Novedades derivadas por APH, ordenadas por el plazo de primer contacto. La cola es compartida: tome la que va a gestionar y
-        libérela si no puede continuar.
+        @if (conControles) {
+          Novedades derivadas por APH y controles de seguimiento programados. Primero lo que está en plazo, de lo más próximo a vencer a lo
+          menos próximo; después lo que ya venció. La cola es compartida: tome lo que va a gestionar. Un control lo puede tomar cualquier
+          profesional, aunque lo haya agendado otra persona.
+        } @else {
+          Novedades derivadas por APH. Primero las que están en plazo, de la más próxima a vencer a la menos próxima; después las
+          que ya vencieron. La cola es compartida: tome la que va a gestionar y libérela si no puede continuar.
+        }
       </p>
     </div>
     <div class="bandeja__acciones">
@@ -31,6 +37,16 @@
   }
 
   <form class="bandeja__filtros alma-tarjeta" (ngSubmit)="filtrar()" aria-label="Filtros de la bandeja">
+    @if (conControles) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Tipo</mat-label>
+        <mat-select [ngModel]="tipo()" name="tipo" (ngModelChange)="tipo.set($event); filtrar()">
+          <mat-option value="">Todos</mat-option>
+          <mat-option value="NOVEDAD">Novedades</mat-option>
+          <mat-option value="SEGUIMIENTO">Controles de seguimiento</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Triaje</mat-label>
       <mat-select [ngModel]="triaje()" name="triaje" (ngModelChange)="triaje.set($event); filtrar()">
@@ -54,7 +70,7 @@
       <mat-select [ngModel]="estado()" name="estado" (ngModelChange)="estado.set($event); filtrar()">
         <mat-option value="">Todos</mat-option>
         @for (e of estados; track e) {
-          <mat-option [value]="e">{{ e === 'CERRADO' ? 'Cerrada por no contacto' : etiquetaEstado[e] }}</mat-option>
+          <mat-option [value]="e">{{ e === 'CERRADO' ? 'Cerrada' : etiquetaEstado[e] }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -84,29 +100,80 @@
       </div>
     </div>
   } @else if (vacio()) {
-    <p class="bandeja__vacio">No hay novedades con estos filtros. Cuando APH derive una atención aparecerá aquí.</p>
+    <p class="bandeja__vacio">
+      No hay {{ conControles ? 'pendientes' : 'novedades' }} con estos filtros. Cuando APH derive una atención{{ conControles ? ' o se programe un control' : '' }} aparecerá aquí.
+    </p>
   } @else {
     <p class="bandeja__meta">
-      {{ total() }} {{ total() === 1 ? 'novedad' : 'novedades' }} · se actualiza cada 30 segundos
+      @if (conControles) { {{ total() }} {{ total() === 1 ? 'pendiente' : 'pendientes' }} } @else { {{ total() }} {{ total() === 1 ? 'novedad' : 'novedades' }} }
+      · se actualiza cada 30 segundos
       @if (ultimaActualizacion(); as u) { (última vez {{ u | date: 'h:mm:ss a' }}) }
     </p>
     <div class="bandeja__tabla-contenedor alma-tarjeta">
-      <table class="bandeja__tabla" aria-label="Novedades pendientes de Psicología, de menor a mayor tiempo restante">
+      <table class="bandeja__tabla" aria-label="Pendientes de Psicología: primero lo que está en plazo, de lo más próximo a vencer a lo menos próximo; después lo vencido">
         <thead>
           <tr>
             <th scope="col">Código</th>
+            @if (conControles) { <th scope="col">Tipo</th> }
             <th scope="col">Persona</th>
             <th scope="col">Triaje</th>
             <th scope="col">Canal</th>
             <th scope="col">Derivada</th>
-            <th scope="col">Plazo de primer contacto</th>
+            <th scope="col">{{ conControles ? 'Plazo o fecha del control' : 'Plazo de primer contacto' }}</th>
             <th scope="col">Estado</th>
-            <th scope="col">Tomada por</th>
+            <th scope="col">{{ conControles ? 'A cargo' : 'Tomada por' }}</th>
             <th scope="col"><span class="visually-hidden">Acciones</span></th>
           </tr>
         </thead>
         <tbody>
-          @for (item of items(); track item.idAtencion) {
+          @for (item of items(); track clave(item)) {
+            @if (item.tipo === 'SEGUIMIENTO' && item.control; as control) {
+            <tr>
+              <th scope="row" class="bandeja__codigo">{{ control.numeroCaso }}</th>
+              <td>
+                <span class="bandeja__chip bandeja__chip--control">
+                  <mat-icon aria-hidden="true">event_repeat</mat-icon> Control {{ control.numeroControl }}
+                </span>
+              </td>
+              <td>
+                {{ item.persona.nombreCompleto }}
+                <span class="bandeja__sub">{{ item.persona.tipoIdentificacion }} {{ item.persona.numeroIdentificacion }}</span>
+              </td>
+              <td><span class="bandeja__chip" [class]="'bandeja__chip bandeja__chip--' + item.triaje.toLowerCase()">{{ etiquetaTriaje[item.triaje] }}</span></td>
+              <td><span class="bandeja__sub">No aplica</span></td>
+              <td><span class="bandeja__sub">Caso abierto el {{ item.fechaDerivacion | date: 'd MMM y' }}</span></td>
+              <td>
+                {{ control.proximoControl | date: 'd MMM, h:mm a' }}
+                @if (controlVencido(item)) {
+                  <span class="bandeja__sub">
+                    <mat-icon aria-hidden="true" class="bandeja__icono-sub">warning</mat-icon>
+                    Ya pasó: pendiente de registrar
+                  </span>
+                } @else {
+                  <span class="bandeja__sub">Control programado</span>
+                }
+              </td>
+              <td>En seguimiento</td>
+              <td>
+                @if (item.tomadaPor; as t) {
+                  {{ item.tomadaPorMi ? 'Usted' : t }}
+                } @else {
+                  <span class="bandeja__sub">Sin responsable</span>
+                }
+              </td>
+              <td>
+                @if (!item.tomadaPorMi && puedeTomar()) {
+                  <button type="button" class="boton boton--primario" [disabled]="tomando() !== null" (click)="tomarControl(item)">
+                    {{ tomando() === clave(item) ? 'Tomando…' : 'Tomar' }}
+                    <span class="visually-hidden"> el control {{ control.numeroControl }} del caso {{ control.numeroCaso }}</span>
+                  </button>
+                }
+                <a class="boton boton--secundario" [routerLink]="['/linea-alma/psicologia/casos', control.numeroCaso]">
+                  {{ item.tomadaPorMi ? 'Abrir el caso' : 'Ver' }} <span class="visually-hidden"> {{ control.numeroCaso }}</span>
+                </a>
+              </td>
+            </tr>
+            } @else {
             <tr>
               <th scope="row" class="bandeja__codigo">
                 {{ item.idAtencion }}
@@ -116,6 +183,11 @@
                   </span>
                 }
               </th>
+              @if (conControles) {
+                <td>
+                  <span class="bandeja__chip"><mat-icon aria-hidden="true">mark_email_unread</mat-icon> Novedad</span>
+                </td>
+              }
               <td>
                 {{ item.persona.nombreCompleto }}
                 <span class="bandeja__sub">{{ item.persona.tipoIdentificacion }} {{ item.persona.numeroIdentificacion }}</span>
@@ -131,8 +203,14 @@
                 }
               </td>
               <td>
-                {{ item.estado === 'CERRADO' ? 'Cerrada por no contacto' : etiquetaEstado[item.estado] }}
+                {{ etiquetaDeEstado(item) }}
                 <span class="bandeja__sub">Intentos {{ item.intentosRealizados }}/9</span>
+                @if (item.atencionConcertada; as concertada) {
+                  <span class="bandeja__sub">
+                    <mat-icon aria-hidden="true" class="bandeja__icono-sub">event_available</mat-icon>
+                    Atención concertada · {{ concertada | date: 'd MMM, h:mm a' }}
+                  </span>
+                }
               </td>
               <td>
                 @if (item.tomadaPor; as t) {
@@ -154,6 +232,7 @@
                 }
               </td>
             </tr>
+            }
           }
         </tbody>
       </table>

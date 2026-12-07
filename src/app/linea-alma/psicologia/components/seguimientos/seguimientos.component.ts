@@ -8,6 +8,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { NotificacionService } from '../../../../core/a11y/notificacion.service';
+import { bloqueActivo } from '../../../shared/bloques/bloques-alma';
+import { AlmaPermisosService } from '../../../shared/permisos/alma-permisos.service';
+import { numeroControlDe } from '../../dominio/registro-control';
+import { ControlSeguimientoComponent } from '../control-seguimiento/control-seguimiento.component';
+import { RegistroPrimerContactoComponent } from '../registro-primer-contacto/registro-primer-contacto.component';
 import { ErrorAlma } from '../../../shared/http/alma-error';
 import { aplicarErroresServidor, mensajeDeError } from '../../../shared/http/errores-servidor';
 import { EtiquetaCampoComponent } from '../../../shared/components/etiqueta-campo/etiqueta-campo.component';
@@ -31,10 +36,15 @@ type Continuar = '' | 'SI' | 'NO';
  * *Sí* programa el próximo control (fecha futura) y el servidor envía el recordatorio por correo,
  * cuyo estado se muestra; *No* ofrece la CTA de cierre. El contador `X/3` es informativo y **no
  * bloquea** al superar los 3 controles reglamentarios.
+ *
+ * **Ajustes post-revisión (2026-12, punto 7).** Con la bandera `controlesVioleta`, «Registrar
+ * control» abre `ControlSeguimientoComponent` (Formulario Violeta precargado) en lugar del formulario
+ * de cuatro campos, y cada control de la lista deja desplegar su registro. La numeración es una
+ * sola: el primer contacto es el control 1.
  */
 @Component({
   selector: 'app-seguimientos',
-  imports: [DatePipe, ReactiveFormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatRadioModule, MatSelectModule, EtiquetaCampoComponent, SelectorFechaComponent],
+  imports: [DatePipe, ReactiveFormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatRadioModule, MatSelectModule, EtiquetaCampoComponent, SelectorFechaComponent, ControlSeguimientoComponent, RegistroPrimerContactoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './seguimientos.component.html',
   styleUrl: './seguimientos.component.scss'
@@ -43,6 +53,7 @@ export class SeguimientosComponent {
   private readonly servicio = inject(CasosAlmaService);
   private readonly notificacion = inject(NotificacionService);
   private readonly fb = inject(FormBuilder);
+  private readonly permisos = inject(AlmaPermisosService);
 
   readonly caso = input.required<CasoAlma>();
   readonly soloLectura = input(false);
@@ -50,7 +61,13 @@ export class SeguimientosComponent {
   readonly conflicto = output<void>();
   /** La persona no desea continuar: la página ofrece el cierre. */
   readonly solicitarCierre = output<void>();
+  /** El formulario del control está abierto: la página oculta su panel de remisiones para no duplicarlo. */
+  readonly formularioControl = output<boolean>();
 
+  protected readonly controlesVioleta = bloqueActivo('controlesVioleta');
+  /** El registro de un control trae datos clínicos y sensibles. */
+  protected readonly verRegistro = computed(() => this.permisos.tiene('alma.notasClinicas.consultar'));
+  protected readonly numeroControl = numeroControlDe;
   protected readonly etiquetaRecordatorio = ETIQUETA_ESTADO_RECORDATORIO;
   protected readonly etiquetaTipo = ETIQUETA_TIPO_SEGUIMIENTO;
   protected readonly etiquetaRiesgo = ETIQUETA_RIESGO_CLINICO;
@@ -77,10 +94,18 @@ export class SeguimientosComponent {
   protected abrir(): void {
     this.form.reset({ nota: '', valoracionRiesgo: '', deseaContinuar: '', proximoControl: '' });
     this.formularioAbierto.set(true);
+    if (this.controlesVioleta) this.formularioControl.emit(true);
   }
 
   protected cancelar(): void {
     this.formularioAbierto.set(false);
+    if (this.controlesVioleta) this.formularioControl.emit(false);
+  }
+
+  /** El control con Formulario Violeta ya se guardó: él mismo avisó el resultado. */
+  protected controlGuardado(caso: CasoAlma): void {
+    this.cancelar();
+    this.actualizado.emit(caso);
   }
 
   protected error(control: 'nota' | 'valoracionRiesgo' | 'deseaContinuar' | 'proximoControl', etiqueta: string): string | null {
@@ -106,9 +131,9 @@ export class SeguimientosComponent {
         const ultimo = actualizado.seguimientos.at(-1);
         if (continua) {
           const recordatorio = ultimo?.recordatorio ? ` ${ETIQUETA_ESTADO_RECORDATORIO[ultimo.recordatorio.estado]}.` : '';
-          this.notificacion.exito(`Seguimiento ${actualizado.numeroSeguimientos} registrado. Próximo control programado.${recordatorio}`);
+          this.notificacion.exito(`Control ${numeroControlDe(actualizado.numeroSeguimientos)} registrado. Próximo control programado.${recordatorio}`);
         } else {
-          this.notificacion.info(`Seguimiento ${actualizado.numeroSeguimientos} registrado. La persona no desea continuar: puede cerrar el caso.`);
+          this.notificacion.info(`Control ${numeroControlDe(actualizado.numeroSeguimientos)} registrado. La persona no desea continuar: puede cerrar el caso.`);
         }
         this.actualizado.emit(actualizado);
         if (!continua) this.solicitarCierre.emit();

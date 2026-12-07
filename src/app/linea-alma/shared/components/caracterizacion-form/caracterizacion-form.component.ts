@@ -22,7 +22,9 @@ import {
   campoAplica,
   camposPara,
   caracterizacionAmpliadaPara,
-  edadDesde
+  edadDesde,
+  MAX_DIGITOS_TELEFONO,
+  mensajeTelefono
 } from './caracterizacion-campos';
 
 /**
@@ -106,7 +108,8 @@ import {
                   [type]="campo.tipo === 'correo' ? 'email' : campo.tipo === 'telefono' ? 'tel' : campo.tipo === 'fecha' ? 'date' : 'text'"
                   [attr.inputmode]="campo.tipo === 'telefono' ? 'tel' : null"
                   [attr.max]="campo.tipo === 'fecha' ? hoy : null"
-                  [attr.maxlength]="campo.tipo === 'fecha' ? null : (campo.maxLength ?? null)"
+                  [attr.maxlength]="campo.tipo === 'fecha' || campo.tipo === 'telefono' ? null : (campo.maxLength ?? null)"
+                  (input)="alEscribir(campo)"
                   [placeholder]="campo.placeholder ?? ''"
                   autocomplete="off"
                 />
@@ -192,7 +195,22 @@ export class CaracterizacionFormComponent implements OnInit {
     });
   }
 
+  /**
+   * El teléfono no se recorta al escribir: si se pasa del máximo, el campo se marca como tocado para
+   * que el aviso salga de inmediato y no solo al salir del campo.
+   */
+  protected alEscribir(campo: CampoCaracterizacion): void {
+    if (campo.tipo !== 'telefono') return;
+    const control = this.grupo().get(campo.control);
+    if (control && String(control.value ?? '').length > MAX_DIGITOS_TELEFONO) control.markAsTouched();
+  }
+
   protected error(campo: CampoCaracterizacion): string | null {
-    return mensajeDeError(this.grupo().get(campo.control), campo.etiqueta);
+    const control = this.grupo().get(campo.control);
+    const errores = control?.errors;
+    if (campo.tipo === 'telefono' && control && (control.touched || control.dirty) && errores && !errores['servidor'] && (errores['pattern'] || errores['maxlength'])) {
+      return mensajeTelefono(String(control.value ?? ''));
+    }
+    return mensajeDeError(control ?? null, campo.etiqueta);
   }
 }

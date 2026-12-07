@@ -47,11 +47,29 @@ export const CAMPOS_PRIMER_CONTACTO_POR_BLOQUE: Readonly<Record<'violencias' | '
   evaluacion: ['evaluacion']
 };
 
+/**
+ * Claves de primer nivel que aportan los ajustes post-revisión (2026-12). `perfilOrigen` de las
+ * remisiones lo habilita cualquiera de las dos banderas y se trata aparte en el interceptor.
+ */
+export const CAMPOS_AJUSTES_POR_BLOQUE: Readonly<Record<'contactoEfectivo' | 'controlesVioleta', readonly string[]>> = {
+  contactoEfectivo: ['inicioAtencion', 'fechaConcertada'],
+  controlesVioleta: ['numeroControl', 'registro']
+};
+
 /** Claves de `presuntoAgresor` que aporta el bloque de violencias. */
 export const AGRESOR_VIOLENCIAS = ['vinculoOtro', 'vinculoUdea'] as const;
 
 /** Todos los bloques apagados: el contrato de siempre. Es lo que rige en producción hasta que el backend los admita. */
 export const SIN_BLOQUES: BloquesAlma = Object.fromEntries(Object.keys(environment.lineaAlma.bloques).map((bloque) => [bloque, false])) as BloquesAlma;
+
+/** Solo los cuatro bloques del Formulario Violeta original (2026-12-04), sin los ajustes post-revisión. */
+export const BLOQUES_FORMULARIO_VIOLETA: BloquesAlma = {
+  ...SIN_BLOQUES,
+  caracterizacionAmpliada: true,
+  violencias: true,
+  evaluacion: true,
+  remisionEspecialistas: true
+};
 
 /** Todos los bloques encendidos (desarrollo y demostración). */
 export const TODOS_LOS_BLOQUES: BloquesAlma = Object.fromEntries(Object.keys(environment.lineaAlma.bloques).map((bloque) => [bloque, true])) as BloquesAlma;

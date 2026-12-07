@@ -24,9 +24,17 @@
       <div>
         <button type="button" class="boton boton--primario" (click)="abrir()">
           <mat-icon aria-hidden="true">add</mat-icon>
-          Registrar seguimiento
+          {{ controlesVioleta ? 'Registrar control' : 'Registrar seguimiento' }}
         </button>
       </div>
+    } @else if (controlesVioleta) {
+      <app-control-seguimiento
+        [caso]="caso()"
+        (actualizado)="controlGuardado($event)"
+        (conflicto)="conflicto.emit()"
+        (solicitarCierre)="solicitarCierre.emit()"
+        (cancelado)="cancelar()"
+      />
     } @else {
       <form class="seg__form" [formGroup]="form" (ngSubmit)="registrar()" novalidate aria-labelledby="seg-form-titulo">
         <h3 id="seg-form-titulo" class="seg__subtitulo">Control {{ contador().realizados + 1 }}</h3>
@@ -92,11 +100,11 @@
   @if (ordenados().length === 0) {
     <p class="seg__nota">Todavía no hay seguimientos. El primer contacto efectivo cuenta como el control 1.</p>
   } @else {
-    <ol class="seg__lista" aria-label="Seguimientos, del más reciente al más antiguo">
+    <ol class="seg__lista" aria-label="Controles de seguimiento, del más reciente al más antiguo">
       @for (s of ordenados(); track s.idSeguimiento) {
         <li class="seg__item">
           <p class="seg__item-cabecera">
-            <strong>Seguimiento {{ s.numeroSeguimiento }}</strong>
+            <strong>Control {{ numeroControl(s.numeroSeguimiento) }}</strong>
             <span>{{ etiquetaTipo[s.tipo] }}</span>
             <span>{{ s.fecha | date: 'd MMM y, h:mm a' }}</span>
             <span>{{ s.autor }}</span>
@@ -115,6 +123,12 @@
               La persona no deseaba continuar en ese momento.
             }
           </p>
+          @if (verRegistro() && s.registro; as registro) {
+            <details class="seg__registro">
+              <summary>Ver el registro del control {{ numeroControl(s.numeroSeguimiento) }}</summary>
+              <app-registro-primer-contacto [registro]="registro" [completo]="true" [conEncabezado]="false" />
+            </details>
+          }
         </li>
       }
     </ol>

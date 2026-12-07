@@ -4,6 +4,7 @@ import {
   LugarOcurrencia,
   MedioConsentimiento,
   OrigenRemision,
+  PerfilPanelRutas,
   TipoContexto,
   Triaje
 } from './alma.types';
@@ -159,6 +160,11 @@ export interface DerivacionInternaDto {
   resultado: string | null;
   /** Solo con `environment.lineaAlma.extensiones`: el backend real no lo devuelve. */
   seguimientos?: SeguimientoRemisionDto[];
+  /** Ajustes post-revisión (punto 9): quién la abrió. Solo con las banderas `contactoEfectivo` o `controlesVioleta`. */
+  autor?: string | null;
+  perfilOrigen?: PerfilPanelRutas | null;
+  /** Control en el que se registró: 1 es el primer contacto. Solo con la bandera `controlesVioleta`. */
+  numeroControl?: number | null;
 }
 
 /** Cuerpo de `PATCH /derivaciones/internas/{id}` para cerrarla con su resultado. */
@@ -185,6 +191,11 @@ export interface RutaExternaDto {
   seguimientos?: SeguimientoRemisionDto[];
   /** Formulario Violeta (§6.3): cuál entidad, cuando `entidad` es `OTRA`. */
   entidadOtra?: string | null;
+  /** Ajustes post-revisión (punto 9): quién la abrió. Solo con las banderas `contactoEfectivo` o `controlesVioleta`. */
+  autor?: string | null;
+  perfilOrigen?: PerfilPanelRutas | null;
+  /** Control en el que se registró: 1 es el primer contacto. Solo con la bandera `controlesVioleta`. */
+  numeroControl?: number | null;
 }
 
 /** Atención APH completa. Para el rol Psicología solo trae notas `APH` (RNF-ALMA-002). */
@@ -269,6 +280,9 @@ export interface DerivacionInternaCrearDto {
   motivo: string;
   peligroInminente?: boolean;
   consentimiento?: ConsentimientoDto | null;
+  /** Ajustes post-revisión: desde qué submódulo se registra y en qué control. Viajan con su bandera. */
+  perfilOrigen?: PerfilPanelRutas;
+  numeroControl?: number | null;
 }
 
 export interface RutaExternaCrearDto {
@@ -281,6 +295,9 @@ export interface RutaExternaCrearDto {
   consentimiento?: ConsentimientoDto | null;
   /** Formulario Violeta (§6.3): obligatorio (3 a 100) solo si `entidad` es `OTRA`. Viaja con la bandera `remisionEspecialistas`. */
   entidadOtra?: string | null;
+  /** Ajustes post-revisión: desde qué submódulo se registra y en qué control. Viajan con su bandera. */
+  perfilOrigen?: PerfilPanelRutas;
+  numeroControl?: number | null;
 }
 
 export interface RutaExternaActualizarDto {

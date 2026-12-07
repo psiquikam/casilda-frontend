@@ -14,6 +14,7 @@ import { CatalogosAlmaService, etiquetaDe } from '../../catalogos/catalogos-alma
 import { ErrorAlma } from '../../http/alma-error';
 import { aplicarErroresServidor, mensajeDeError } from '../../http/errores-servidor';
 import { environment } from '../../../../../environments/environment';
+import { OrigenRemision, etiquetaOrigenRemision, internaAbiertaHacia, rutaAbiertaHacia } from '../../remisiones/remisiones-abiertas';
 import { ConsentimientoDto, DerivacionInternaDto, EstadoRutaExterna, RutaExternaDto } from '../../types/alma-dto';
 import {
   BANDEJA_POR_DESTINO_INTERNO,
@@ -56,6 +57,11 @@ const ETIQUETA_ESTADO_RUTA: Record<EstadoRutaExterna, string> = {
  * por cada uno** (destinos del catálogo con `grupo = CONVENIO_BIENESTAR`; sin recurso ni endpoint
  * nuevos). Esos destinos nunca salen en el selector de instancias, así que APH no los ve. En la
  * ruta externa, «Otra» pide cuál. Los campos de gestión por remisión no hacen parte de esta fase.
+ *
+ * **Ajustes post-revisión (2026-12, punto 9).** Cada remisión muestra quién la abrió (APH, primer
+ * contacto o control N) y, con la bandera `controlesVioleta`, un destino que ya tiene una remisión
+ * abierta no se puede elegir otra vez: sobre la existente se agregan novedades. Las previas nunca se
+ * reemplazan. El servidor repite la regla con `409 REMISION_YA_ABIERTA`.
  */
 @Component({
   selector: 'app-panel-derivaciones',
@@ -92,6 +98,8 @@ export class PanelDerivacionesComponent implements OnInit {
   readonly perfil = input<PerfilPanelRutas>('PSICOLOGIA');
   /** Con `false` el título queda solo para lectores de pantalla (la página ya titula el paso). */
   readonly conTitulo = input(true);
+  /** Control en el que se registran las remisiones: 1 es el primer contacto. Viaja con la bandera `controlesVioleta`. */
+  readonly numeroControl = input<number | null>(null);
   /** Se emite con la lista actual tras crear o actualizar, para que el padre refresque su estado. */
   readonly cambio = output<{ internas: DerivacionInternaDto[]; externas: RutaExternaDto[] }>();
 
@@ -112,6 +120,8 @@ export class PanelDerivacionesComponent implements OnInit {
   protected readonly consentimientoLocal = signal<ConsentimientoDto | null>(null);
   protected readonly formularioAbierto = signal<'interna' | 'externa' | 'especialistas' | null>(null);
   private readonly bloqueEspecialistas = bloqueActivo('remisionEspecialistas');
+  private readonly bloqueControles = bloqueActivo('controlesVioleta');
+  private readonly conOrigen = bloqueActivo('contactoEfectivo') || this.bloqueControles;
   /** La sección de especialistas es solo de Psicología y va detrás de su bandera. */
   protected readonly conEspecialistas = computed(() => this.bloqueEspecialistas && this.perfil() === 'PSICOLOGIA');
   /** «¿Cuál?» en la ruta externa: mismo bloque de articulación. */
@@ -238,6 +248,41 @@ export class PanelDerivacionesComponent implements OnInit {
     return 'rutas-externas';
   }
 
+  /** Remisión interna abierta hacia ese destino (punto 9). Sin la bandera no se bloquea nada. */
+  protected internaYaAbierta(codigo: string): boolean {
+    return this.bloqueControles && !!internaAbiertaHacia(this.internas(), codigo);
+  }
+
+  /** «Otra» se distingue por su texto, así que no se bloquea en el selector: lo valida el servidor. */
+  protected rutaYaAbierta(codigo: string): boolean {
+    return this.bloqueControles && codigo !== ENTIDAD_EXTERNA_OTRA && !!rutaAbiertaHacia(this.externas(), codigo);
+  }
+
+  protected hayInstanciaAbierta(): boolean {
+    return this.instancias().some((d) => this.internaYaAbierta(d.codigo));
+  }
+
+  protected hayEspecialistaAbierto(): boolean {
+    return this.especialistas().some((d) => this.internaYaAbierta(d.codigo));
+  }
+
+  protected hayEntidadAbierta(): boolean {
+    return this.entidades().some((e) => this.rutaYaAbierta(e.codigo));
+  }
+
+  protected etiquetaOrigen(remision: OrigenRemision): string | null {
+    return etiquetaOrigenRemision(remision);
+  }
+
+  /** Origen que acompaña a cada remisión nueva. Cada campo viaja solo con su bandera. */
+  private origen(): { perfilOrigen?: PerfilPanelRutas; numeroControl?: number } {
+    const numeroControl = this.numeroControl();
+    return {
+      ...(this.conOrigen ? { perfilOrigen: this.perfil() } : {}),
+      ...(this.bloqueControles && numeroControl ? { numeroControl } : {})
+    };
+  }
+
   /** `true` para «No acepta / No toma ninguna decisión» y «No aplica». */
   protected sinDerivacion(codigo: string): boolean {
     return DESTINOS_SIN_DERIVACION.includes(codigo);
@@ -302,7 +347,8 @@ export class PanelDerivacionesComponent implements OnInit {
         destino: v.destino,
         motivo: v.motivo.trim() || 'Sin derivación',
         peligroInminente: peligro,
-        consentimiento: peligro || this.sinDerivacion(v.destino) ? null : this.consentimientoVigente()
+        consentimiento: peligro || this.sinDerivacion(v.destino) ? null : this.consentimientoVigente(),
+        ...this.origen()
       })
       .subscribe({
         next: () => this.tras('Remisión registrada.'),
@@ -326,7 +372,8 @@ export class PanelDerivacionesComponent implements OnInit {
         peligroInminente: peligro,
         consentimiento: peligro || this.sinDerivacion(v.entidad) ? null : this.consentimientoVigente(),
         // Solo viaja con la bandera: el backend rechaza campos que no conoce.
-        ...(this.conEntidadOtra ? { entidadOtra: v.entidad === ENTIDAD_EXTERNA_OTRA ? v.entidadOtra.trim() : null } : {})
+        ...(this.conEntidadOtra ? { entidadOtra: v.entidad === ENTIDAD_EXTERNA_OTRA ? v.entidadOtra.trim() : null } : {}),
+        ...this.origen()
       })
       .subscribe({
         next: () => this.tras('Remisión registrada.'),
@@ -348,7 +395,7 @@ export class PanelDerivacionesComponent implements OnInit {
     forkJoin(
       v.destinos.map((destino) =>
         this.servicio
-          .crearInterna({ tipoContexto: contexto.tipo, idContexto: contexto.id, destino, motivo: v.motivo.trim(), peligroInminente: false, consentimiento })
+          .crearInterna({ tipoContexto: contexto.tipo, idContexto: contexto.id, destino, motivo: v.motivo.trim(), peligroInminente: false, consentimiento, ...this.origen() })
           .pipe(
             map(() => ({ destino, error: null as ErrorAlma | null })),
             catchError((error: ErrorAlma) => of({ destino, error }))
@@ -497,6 +544,8 @@ export class PanelDerivacionesComponent implements OnInit {
     this.enviando.set(false);
     const sinCampo = aplicarErroresServidor(formulario, error);
     this.notificacion.error(sinCampo[0] ?? error.mensaje, error);
+    // Otra persona abrió una remisión a ese destino mientras tanto: se trae para agregarle la novedad.
+    if (error.codigo === 'REMISION_YA_ABIERTA') this.recargarListas();
   }
 
   /** Ahora en hora local (`YYYY-MM-DDTHH:mm`), redondeado hacia abajo al paso de la lista de horas. */

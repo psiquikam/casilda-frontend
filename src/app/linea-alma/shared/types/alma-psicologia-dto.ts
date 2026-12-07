@@ -4,6 +4,7 @@ import {
   EstadoAtencion,
   EstadoCaso,
   EstadoRecordatorio,
+  InicioAtencion,
   OrigenRemision,
   PrioridadCaso,
   ProtocoloIntento,
@@ -37,6 +38,17 @@ import {
 
 export type SemaforoSla = 'VERDE' | 'AMARILLO' | 'ROJO';
 
+/** Qué es cada fila de la bandeja compartida (ajustes post-revisión, punto 8; bandera `seguimientosEnBandeja`). */
+export type TipoBandejaPsicologia = 'NOVEDAD' | 'SEGUIMIENTO';
+
+/** Control de seguimiento programado que se muestra en la bandeja para que cualquier profesional lo tome. */
+export interface ControlBandejaDto {
+  numeroCaso: string;
+  /** El que corresponde registrar: el primer contacto es el control 1. */
+  numeroControl: number;
+  proximoControl: string;
+}
+
 export interface BandejaPsicologiaItemDto {
   idAtencion: string;
   version: number;
@@ -53,6 +65,16 @@ export interface BandejaPsicologiaItemDto {
   recontacto: boolean;
   intentosRealizados: number;
   sla: SlaDto;
+  /** Bandera `contactoEfectivo`: fecha de la atención concertada que aún no inicia. */
+  atencionConcertada?: string | null;
+  /** Motivo del cierre cuando la novedad está cerrada: no toda cerrada lo fue por «No contacto». */
+  motivoCierre?: string | null;
+  /**
+   * Bandera `seguimientosEnBandeja`. En un `SEGUIMIENTO`, `version` es la del caso, `tomadaPor` su
+   * responsable, `sla.venceEn` la fecha del control y `control` trae el resto.
+   */
+  tipo?: TipoBandejaPsicologia;
+  control?: ControlBandejaDto | null;
 }
 
 export interface FiltroBandejaPsicologia {
@@ -60,6 +82,8 @@ export interface FiltroBandejaPsicologia {
   semaforo?: SemaforoSla | '';
   estado?: EstadoAtencion | '';
   documento?: string;
+  /** Solo con la bandera `seguimientosEnBandeja`. */
+  tipo?: TipoBandejaPsicologia | '';
   page: number;
   size: number;
 }
@@ -85,6 +109,9 @@ export interface IntentoContactoDto {
   /** Obligatoria desde el cuarto intento (Q11). */
   justificacion: string | null;
   autor: string;
+  /** Solo con resultado `CONTACTO_EFECTIVO` (bandera `contactoEfectivo`). */
+  inicioAtencion?: InicioAtencion | null;
+  fechaConcertada?: string | null;
 }
 
 export interface IntentoContactoCrearDto {
@@ -93,6 +120,18 @@ export interface IntentoContactoCrearDto {
   resultado: string;
   nota: string;
   justificacion?: string | null;
+  /** Obligatorio con resultado `CONTACTO_EFECTIVO`: la atención inicia en la llamada o se concierta. */
+  inicioAtencion?: InicioAtencion | null;
+  /** Fecha y hora futuras de la atención concertada. Obligatoria con `inicioAtencion = CONCERTADA`. */
+  fechaConcertada?: string | null;
+}
+
+/** Último contacto efectivo registrado en la novedad (bandera `contactoEfectivo`). */
+export interface ContactoEfectivoDto {
+  fechaHora: string;
+  inicioAtencion: InicioAtencion;
+  fechaConcertada: string | null;
+  autor: string;
 }
 
 /** Caso activo de la persona, resumido para la novedad y el recontacto. Solo visible con `alma.notasClinicas.consultar`. */
@@ -136,6 +175,18 @@ export interface NovedadPsicologiaDto {
   gestionSimultanea: boolean;
   fechaCreacion: string;
   fechaActualizacion: string;
+  /**
+   * Bandera `contactoEfectivo`. Último contacto efectivo; `null` mientras nadie haya contestado. Abre
+   * «Datos de la persona».
+   */
+  contactoEfectivo?: ContactoEfectivoDto | null;
+  /**
+   * Bandera `contactoEfectivo`. La atención ya inició (en la llamada o al llegar la fecha concertada):
+   * habilita el primer contacto y las derivaciones de Psicología.
+   */
+  atencionIniciada?: boolean;
+  /** Bandera `reservaCaso`. Código de caso reservado al documentar violencias; el caso nace con él. */
+  numeroCasoReservado?: string | null;
 }
 
 // ───────────────────────── primer contacto y caso (J-1.4, J-2.1) ─────────────────────────
@@ -235,6 +286,18 @@ export type PrimerContactoLecturaDto = Omit<PrimerContactoRequestDto, 'version' 
   diagnosticoPrincipalNombre?: string | null;
 };
 
+/**
+ * Registro de un control de seguimiento (ajustes post-revisión, punto 7; bandera `controlesVioleta`):
+ * la misma forma del primer contacto, sin consentimiento, acuerdos ni próximo control. Cada control
+ * guarda el suyo; el servidor nunca modifica los anteriores.
+ */
+export type RegistroControlDto = Omit<PrimerContactoRequestDto, 'version' | 'vincularA' | 'consentimiento' | 'acuerdos' | 'proximoControl'>;
+
+export type RegistroControlLecturaDto = RegistroControlDto & {
+  /** Nombre del diagnóstico, para no tener que buscarlo aparte. */
+  diagnosticoPrincipalNombre?: string | null;
+};
+
 export interface AtencionVinculadaDto {
   idAtencion: string;
   fechaCreacion: string;
@@ -262,6 +325,8 @@ export interface SeguimientoDto {
   proximoControl: string | null;
   recordatorio: RecordatorioDto | null;
   autor: string;
+  /** Formulario Violeta del control. Solo con la bandera `controlesVioleta` y para quien puede ver notas clínicas. */
+  registro?: RegistroControlLecturaDto | null;
 }
 
 export interface SeguimientoCrearDto {
@@ -271,6 +336,8 @@ export interface SeguimientoCrearDto {
   valoracionRiesgo: RiesgoClinico;
   deseaContinuar: boolean;
   proximoControl?: string | null;
+  /** Formulario Violeta del control. Viaja solo con la bandera `controlesVioleta`. */
+  registro?: RegistroControlDto;
 }
 
 export interface CierreCasoDto {
@@ -316,6 +383,13 @@ export interface CasoDto {
   fechaActualizacion: string;
   /** Registro completo del primer contacto (Formulario Violeta, §6.4). Ausente en casos anteriores. */
   primerContacto?: PrimerContactoLecturaDto | null;
+  /** Bandera `seguimientosEnBandeja`: la sesión actual es la responsable del próximo control (lo calcula el servidor). */
+  controlAMiCargo?: boolean;
+}
+
+/** `POST /psicologia/novedades/{id}/reserva-caso` (bandera `reservaCaso`): el código que tendrá el caso al guardar. */
+export interface ReservaCasoDto {
+  numeroCaso: string;
 }
 
 export interface PrimerContactoRespuestaDto {

@@ -9,7 +9,8 @@ import {
   fechaNacimientoValida,
   separarNombre,
   unirNombre,
-  valoresCaracterizacion
+  valoresCaracterizacion,
+  mensajeTelefono
 } from './caracterizacion-campos';
 
 describe('caracterización de la persona', () => {
@@ -24,6 +25,20 @@ describe('caracterización de la persona', () => {
     expect(fechaNacimientoValida(new FormControl('1850-01-01'))).toEqual({ fechaInvalida: true });
     const manana = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
     expect(fechaNacimientoValida(new FormControl(manana))).toEqual({ fechaFutura: true });
+  });
+
+  it('el teléfono admite de 7 a 10 dígitos y avisa cuántos sobran', () => {
+    const telefono = crearGrupoCaracterizacion().controls.telefonoPrincipal;
+    for (const valido of ['6041234', '3001234567']) {
+      telefono.setValue(valido);
+      expect(telefono.valid).withContext(valido).toBeTrue();
+    }
+    for (const invalido of ['123456', '30012345678', '300 123 4567', '300abc4567']) {
+      telefono.setValue(invalido);
+      expect(telefono.valid).withContext(invalido).toBeFalse();
+    }
+    expect(mensajeTelefono('30012345678')).toBe('El número tiene 11 dígitos y el máximo es 10. Revíselo.');
+    expect(mensajeTelefono('123456')).toBe('Escriba solo números, de 7 a 10 dígitos.');
   });
 
   it('construirPersona deja en null lo que está vacío y valoresCaracterizacion devuelve el camino inverso', () => {

@@ -47,6 +47,12 @@
           <mat-icon aria-hidden="true">{{ c.estado === 'CERRADO' ? 'lock' : 'flag' }}</mat-icon> {{ etiquetaEstado[c.estado] }}
         </span>
         <span class="caso__chip">Prioridad {{ etiquetaPrioridad[c.prioridad] }}</span>
+        @if (puedeTomarControl()) {
+          <button type="button" class="boton boton--secundario" [disabled]="bloqueo.ocupado()" (click)="tomarControl()">
+            <mat-icon aria-hidden="true">assignment_ind</mat-icon>
+            Tomar el próximo control
+          </button>
+        }
         @if (puedeExportarPdf()) {
           <button type="button" class="boton boton--secundario" [disabled]="descargandoPdf() || !c.pdfDisponible" (click)="descargarPdf()">
             <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
@@ -169,7 +175,7 @@
     </section>
 
     <section class="caso__bloque alma-tarjeta" aria-labelledby="seg-titulo">
-      <app-seguimientos [caso]="c" [soloLectura]="!puedeEditar()" (actualizado)="actualizado($event)" (conflicto)="tras409()" (solicitarCierre)="puedeCerrar() && abrirCierre()" />
+      <app-seguimientos [caso]="c" [soloLectura]="!puedeEditar()" (actualizado)="actualizado($event)" (conflicto)="tras409()" (solicitarCierre)="puedeCerrar() && abrirCierre()" (formularioControl)="controlAbierto.set($event)" />
     </section>
 
     <section class="caso__bloque alma-tarjeta" aria-labelledby="caso-notas">
@@ -177,10 +183,13 @@
       <app-notas-timeline [notas]="c.notas" [tiposVisibles]="tiposNota" />
     </section>
 
+    <!-- Con el control abierto, las remisiones se registran en su paso «Remisiones» (punto 6). -->
+    @if (!(controlAbierto() && puedeEditar())) {
     <section class="caso__bloque alma-tarjeta" aria-labelledby="caso-rutas">
       <h2 id="caso-rutas" class="visually-hidden">Derivaciones y rutas del caso</h2>
       <app-panel-derivaciones perfil="PSICOLOGIA" [contexto]="contexto()" [consentimiento]="c.consentimiento" [soloLectura]="!puedeEditar()" (cambio)="versionAuditoria.set(versionAuditoria() + 1)" />
     </section>
+    }
 
     <section class="caso__bloque alma-tarjeta" aria-labelledby="audit-titulo">
       <app-audit-trail [contexto]="contexto()" [version]="versionAuditoria()" />

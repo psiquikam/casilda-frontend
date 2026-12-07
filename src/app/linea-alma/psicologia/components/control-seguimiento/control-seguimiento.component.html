@@ -1,0 +1,218 @@
+<section class="pc" aria-labelledby="ctl-titulo">
+  <header class="pc__cabecera">
+    <div>
+      <h3 id="ctl-titulo" class="pc__titulo">Control {{ numeroControl() }}</h3>
+      <p class="pc__intro">
+        El formulario trae lo último registrado en el caso. Actualice lo que cambió: este control guarda su propio registro y no modifica los
+        anteriores.
+      </p>
+    </div>
+    <div class="pc__acciones">
+      <button type="button" class="boton boton--secundario" (click)="guardarBorrador()">
+        <mat-icon aria-hidden="true">save</mat-icon>
+        Guardar borrador
+      </button>
+      <button type="button" class="boton boton--secundario" [disabled]="enviando()" (click)="cancelar()">Cerrar el formulario</button>
+    </div>
+  </header>
+
+  @if (borradorRestauradoEn(); as fecha) {
+    <p class="casilda-alerta" role="status">
+      <mat-icon aria-hidden="true">history</mat-icon>
+      <span>
+        Retomamos el borrador guardado el {{ fecha | date: 'd MMM, h:mm a' }}.
+        <button type="button" class="pc__enlace" (click)="descartarBorrador()">Descartar borrador</button>
+      </span>
+    </p>
+  }
+
+  <app-resumen-errores [errores]="erroresResumen()" />
+
+  <mat-stepper class="pc__stepper" [selectedIndex]="paso()" (selectionChange)="irA($event.selectedIndex)" [linear]="false" labelPosition="bottom">
+    <mat-step label="Caracterización">
+      <div class="pc__paso">
+        <p>Confirme con la persona si cambió algún dato.</p>
+        <app-caracterizacion-form [grupo]="caracterizacion" prefijoId="ctl-car" perfil="PSICOLOGIA" />
+        <div class="pc__botones">
+          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+        </div>
+      </div>
+    </mat-step>
+
+    <mat-step label="Valoración de riesgo">
+      <div class="pc__paso" [formGroup]="valoracion">
+        <div class="pc__triaje" role="note">
+          <mat-icon aria-hidden="true">lock</mat-icon>
+          <span>
+            Triaje registrado por APH:
+            @if (caso().triajeAph; as t) { <strong>{{ etiquetaTriaje[t] }}</strong> } @else { <strong>no realizado</strong> }.
+          </span>
+        </div>
+        <fieldset class="pc__fieldset">
+          <legend>Nivel de riesgo valorado en este control</legend>
+          <mat-radio-group formControlName="nivel" id="ctl-val-nivel" aria-label="Nivel de riesgo valorado en este control">
+            @for (r of riesgos; track r) {
+              <mat-radio-button [value]="r">{{ etiquetaRiesgo[r] }}</mat-radio-button>
+            }
+          </mat-radio-group>
+          @if (error('valoracion', 'nivel', 'El nivel de riesgo'); as e) { <p class="pc__error" role="alert">{{ e }}</p> }
+        </fieldset>
+        <mat-form-field appearance="outline">
+          <mat-label>Valoración clínica</mat-label>
+          <textarea matInput id="ctl-val-descripcion" formControlName="descripcion" rows="5" [attr.maxlength]="maximoTextoClinico" autocomplete="off"></textarea>
+          <mat-hint>Factores de riesgo y de protección observados, en lenguaje neutro.</mat-hint>
+          @if (error('valoracion', 'descripcion', 'La valoración'); as e) { <mat-error>{{ e }}</mat-error> }
+        </mat-form-field>
+        <div class="pc__botones">
+          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+        </div>
+      </div>
+    </mat-step>
+
+    <mat-step [label]="etiquetaComponentes">
+      <div class="pc__paso">
+        <fieldset class="pc__fieldset">
+          <legend>{{ bloqueViolencias ? 'Componentes de atención' : 'Clasificación por dimensiones de salud mental' }}</legend>
+          <p class="pc__nota">Marque lo que se abordó en este control.</p>
+          @if (errorCatalogos()) {
+            <div class="casilda-alerta casilda-alerta--peligro" role="alert">
+              <mat-icon aria-hidden="true">error_outline</mat-icon>
+              <div>
+                <p>No pudimos cargar el listado.</p>
+                <button type="button" class="boton boton--secundario" (click)="cargarCatalogos()">Intentar de nuevo</button>
+              </div>
+            </div>
+          }
+          <div class="pc__dimensiones">
+            @for (d of dimensionesCatalogo(); track d.codigo) {
+              <mat-checkbox [checked]="tieneDimension(d.codigo)" (change)="alternarDimension(d.codigo, $event.checked)">{{ d.etiqueta }}</mat-checkbox>
+            }
+          </div>
+        </fieldset>
+        <div class="pc__botones">
+          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+        </div>
+      </div>
+    </mat-step>
+
+    @if (visible('violencias')) {
+      <mat-step label="Violencias">
+        <div class="pc__paso">
+          <app-tipologia-violencias [valor]="tipologia()" (valorChange)="cambiarTipologia($event)" [error]="errorViolencias()" prefijoId="ctl-vio" />
+          <div class="pc__botones">
+            <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+            <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+          </div>
+        </div>
+      </mat-step>
+    }
+
+    @if (visible('contexto')) {
+      <mat-step label="Contexto de los hechos">
+        <div class="pc__paso">
+          <p class="pc__nota">Opcional. Registre solo lo que la persona quiera contar.</p>
+          <app-contexto-hechos [grupo]="contexto" prefijoId="ctl-ctx" />
+          <div class="pc__botones">
+            <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+            <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+          </div>
+        </div>
+      </mat-step>
+    }
+
+    @if (visible('agresor')) {
+      <mat-step [label]="etiquetaAgresor">
+        <div class="pc__paso">
+          <p class="pc__nota">Opcional. Registre solo lo que la persona quiera contar; ningún campo bloquea el guardado.</p>
+          <app-presunto-ofensor [grupo]="agresor" prefijoId="ctl-agr" />
+          <div class="pc__botones">
+            <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+            <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+          </div>
+        </div>
+      </mat-step>
+    }
+
+    @if (visible('evaluacion')) {
+      <mat-step label="Evaluación">
+        <div class="pc__paso">
+          <p class="pc__nota">Opcional. El diagnóstico se elige del catálogo; si lo registra, indique el tipo.</p>
+          <app-evaluacion [grupo]="evaluacion" prefijoId="ctl-eva" />
+          <div class="pc__botones">
+            <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+            <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+          </div>
+        </div>
+      </mat-step>
+    }
+
+    <!-- Punto 6: las remisiones se registran antes de agendar el próximo control -->
+    <mat-step label="Remisiones">
+      <div class="pc__paso">
+        <p class="pc__nota">
+          Registre las remisiones acordadas en este control, antes de programar el siguiente. Se suman a las que ya tiene el caso: las anteriores
+          no se reemplazan y, si un destino ya tiene una abierta, agregue una novedad sobre ella.
+        </p>
+        <app-panel-derivaciones
+          perfil="PSICOLOGIA"
+          [contexto]="contextoRemisiones()"
+          [consentimiento]="caso().consentimiento"
+          [numeroControl]="numeroControl()"
+          [conTitulo]="false"
+        />
+        <div class="pc__botones">
+          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+          <button type="button" class="boton boton--primario" (click)="mover(1)">Siguiente</button>
+        </div>
+      </div>
+    </mat-step>
+
+    <mat-step label="Nota y próximo control">
+      <div class="pc__paso" [formGroup]="plan">
+        <mat-form-field appearance="outline">
+          <mat-label>Nota del control</mat-label>
+          <textarea matInput id="ctl-plan-nota" formControlName="nota" rows="4" [attr.maxlength]="maximoNota" autocomplete="off"></textarea>
+          <mat-hint>Cómo está la persona, qué se trabajó y qué se acordó. Entre 5 y 3000 caracteres.</mat-hint>
+          @if (error('plan', 'nota', 'La nota'); as e) { <mat-error>{{ e }}</mat-error> }
+        </mat-form-field>
+
+        <fieldset class="pc__fieldset" id="ctl-plan-deseaContinuar" tabindex="-1">
+          <legend>¿La persona desea continuar con el seguimiento?</legend>
+          <mat-radio-group formControlName="deseaContinuar" aria-label="¿La persona desea continuar con el seguimiento?">
+            <mat-radio-button value="SI">Sí, programar el próximo control</mat-radio-button>
+            <mat-radio-button value="NO">No, por ahora no desea continuar</mat-radio-button>
+          </mat-radio-group>
+          @if (error('plan', 'deseaContinuar', 'La respuesta'); as e) { <p class="pc__error" role="alert">{{ e }}</p> }
+        </fieldset>
+
+        @if (continua()) {
+          <app-selector-fecha
+            class="pc__fecha"
+            formControlName="proximoControl"
+            idCampo="ctl-plan-proximoControl"
+            etiqueta="Fecha del próximo control"
+            etiquetaHora="Hora"
+            ayuda="Queda visible en la bandeja de Psicología y en la agenda. El sistema envía el recordatorio por correo si la persona tiene uno registrado."
+            [obligatorio]="true"
+            [min]="hoy"
+            [error]="error('plan', 'proximoControl', 'El próximo control')"
+          />
+        } @else if (noContinua()) {
+          <p class="casilda-alerta" role="status">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            <span>Al guardar, se le ofrecerá cerrar el caso con un motivo del catálogo. Si la persona vuelve a comunicarse, el expediente puede seguir registrando controles.</span>
+          </p>
+        }
+
+        <div class="pc__botones">
+          <button type="button" class="boton boton--secundario" (click)="mover(-1)">Anterior</button>
+          <button type="button" class="boton boton--primario" [disabled]="enviando()" (click)="guardar()">
+            {{ enviando() ? 'Guardando…' : 'Guardar el control ' + numeroControl() }}
+          </button>
+        </div>
+      </div>
+    </mat-step>
+  </mat-stepper>
+</section>
