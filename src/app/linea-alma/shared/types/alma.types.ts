@@ -192,6 +192,21 @@ export function protocoloDeIntento(numero: number): ProtocoloIntento {
 /** Motivo con el que el servidor cierra una novedad al agotar los intentos. */
 export const MOTIVO_CIERRE_NO_CONTACTO = 'NO_CONTACTO';
 
+/**
+ * Resultado de intento que significa que la persona contestó (ajustes post-revisión, puntos 2 y 4).
+ * No se ofrece en la lista de resultados fallidos: tiene su propio registro, con la decisión de
+ * iniciar la atención en la misma llamada o concertarla para otra fecha.
+ */
+export const RESULTADO_CONTACTO_EFECTIVO = 'CONTACTO_EFECTIVO';
+
+export const INICIOS_ATENCION = ['AHORA', 'CONCERTADA'] as const;
+export type InicioAtencion = (typeof INICIOS_ATENCION)[number];
+
+export const ETIQUETA_INICIO_ATENCION: Record<InicioAtencion, string> = {
+  AHORA: 'La atención inicia en esta llamada',
+  CONCERTADA: 'Se concierta la atención para otra fecha'
+};
+
 // ───────────────────────── seguimientos (RN-ALMA-05) ─────────────────────────
 
 /** Controles reglamentarios: 1 atención inicial + 2 seguimientos. El contador es informativo y **no bloquea**. */

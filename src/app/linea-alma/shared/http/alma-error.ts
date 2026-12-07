@@ -53,6 +53,11 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   RECONTACTO_PENDIENTE:
     'La persona tiene casos anteriores. Antes de guardar el primer contacto, resuelva el recontacto o confirme que se abre un caso nuevo.',
   RESOLUCION_NO_ENCONTRADA: 'Esta novedad no tiene una decisión de recontacto registrada.',
+  // Ajustes post-revisión (2026-12).
+  ATENCION_NO_INICIADA: 'Esto se habilita cuando la persona contesta y la atención inicia. Registre primero el contacto efectivo.',
+  CONTACTO_EFECTIVO_REQUERIDO: 'Registre primero el contacto efectivo con la persona.',
+  REMISION_YA_ABIERTA: 'Ya hay una remisión abierta a ese destino. Agregue una novedad a la existente en lugar de crear otra.',
+  CONTROL_NO_PROGRAMADO: 'Este caso no tiene un control programado.',
   PDF_NO_DISPONIBLE: 'El PDF del caso todavía no está disponible. Intente de nuevo en unos minutos.'
 };
 

@@ -25,10 +25,12 @@
           Registrar intento {{ siguiente() }} de {{ maximo }}
         </button>
       }
-      <button type="button" class="boton boton--primario" (click)="contactoEfectivo.emit()">
-        <mat-icon aria-hidden="true">check_circle</mat-icon>
-        La persona contestó: registrar contacto efectivo
-      </button>
+      @if (!efectivoAbierto()) {
+        <button type="button" class="boton boton--primario" (click)="personaContesto()">
+          <mat-icon aria-hidden="true">check_circle</mat-icon>
+          La persona contestó: registrar contacto efectivo
+        </button>
+      }
     </div>
   } @else if (bloqueo().motivo; as motivo) {
     @if (!novedad().cerradaPorNoContacto) {
@@ -69,7 +71,7 @@
         <mat-form-field appearance="outline">
           <mat-label>Resultado</mat-label>
           <mat-select id="int-resultado" formControlName="resultado">
-            @for (r of resultados(); track r.codigo) {
+            @for (r of resultadosFallidos(); track r.codigo) {
               <mat-option [value]="r.codigo">{{ r.etiqueta }}</mat-option>
             }
           </mat-select>
@@ -106,6 +108,62 @@
     </form>
   }
 
+  @if (efectivoAbierto() && puedeRegistrar()) {
+    <form class="int__form" [formGroup]="formEfectivo" (ngSubmit)="registrarEfectivo()" novalidate aria-labelledby="int-efectivo-titulo">
+      <h3 id="int-efectivo-titulo" class="int__subtitulo">Contacto efectivo · intento {{ siguiente() }}</h3>
+      <p class="int__nota">
+        Queda en el historial de intentos. Al guardarlo se abren los datos de la persona; el primer contacto y las remisiones se
+        habilitan cuando la atención inicia.
+      </p>
+
+      <app-selector-fecha
+        formControlName="fechaHora"
+        idCampo="int-efe-fechaHora"
+        etiqueta="Fecha del contacto"
+        etiquetaHora="Hora del contacto"
+        ayuda="Elija el día y la hora. No puede ser una fecha futura."
+        [obligatorio]="true"
+        [max]="hoy()"
+        [error]="errorEfectivo('fechaHora', 'La fecha y hora')"
+      />
+
+      <mat-form-field appearance="outline">
+        <mat-label>Nota del contacto</mat-label>
+        <textarea matInput id="int-efe-nota" formControlName="nota" rows="3" autocomplete="off"></textarea>
+        <mat-hint>Qué se habló y qué se acordó en la llamada.</mat-hint>
+        @if (errorEfectivo('nota', 'La nota'); as e) { <mat-error>{{ e }}</mat-error> }
+      </mat-form-field>
+
+      <fieldset class="int__grupo">
+        <legend id="int-efe-inicio-etiqueta">¿Cuándo inicia la atención? <span class="required-star" aria-hidden="true">*</span><span class="visually-hidden"> (obligatorio)</span></legend>
+        <mat-radio-group id="int-efe-inicioAtencion" formControlName="inicioAtencion" aria-labelledby="int-efe-inicio-etiqueta" class="int__opciones">
+          @for (opcion of inicios; track opcion) {
+            <mat-radio-button [value]="opcion">{{ etiquetaInicio[opcion] }}</mat-radio-button>
+          }
+        </mat-radio-group>
+        @if (errorEfectivo('inicioAtencion', 'Esta respuesta'); as e) { <p class="int__error" role="alert">{{ e }}</p> }
+      </fieldset>
+
+      @if (concertada()) {
+        <app-selector-fecha
+          formControlName="fechaConcertada"
+          idCampo="int-efe-fechaConcertada"
+          etiqueta="Fecha concertada"
+          etiquetaHora="Hora concertada"
+          ayuda="Día y hora acordados con la persona para la atención."
+          [obligatorio]="true"
+          [min]="hoy()"
+          [error]="errorEfectivo('fechaConcertada', 'La fecha concertada')"
+        />
+      }
+
+      <div class="int__botones">
+        <button type="submit" class="boton boton--primario" [disabled]="enviando()">{{ enviando() ? 'Guardando…' : 'Guardar contacto efectivo' }}</button>
+        <button type="button" class="boton boton--secundario" [disabled]="enviando()" (click)="cancelarEfectivo()">Cancelar</button>
+      </div>
+    </form>
+  }
+
   @if (intentosOrdenados().length === 0) {
     <p class="int__nota">Todavía no hay intentos registrados.</p>
   } @else {
@@ -118,7 +176,12 @@
             <span>{{ i.fechaHora | date: 'EEEE d MMM y, h:mm a' }}</span>
             <span>{{ i.autor }}</span>
           </p>
-          <p class="int__item-resultado">Resultado: <strong>{{ etiquetaResultado(i.resultado) }}</strong></p>
+          <p class="int__item-resultado">
+            Resultado: <strong>{{ etiquetaResultado(i.resultado) }}</strong>
+            @if (i.resultado === codigoEfectivo && i.inicioAtencion; as inicio) {
+              · {{ etiquetaInicio[inicio] }}@if (i.fechaConcertada; as f) { ({{ f | date: 'EEEE d MMM y, h:mm a' }}) }
+            }
+          </p>
           <p class="int__item-texto">{{ i.nota }}</p>
           @if (i.justificacion) {
             <p class="int__item-texto"><em>Justificación:</em> {{ i.justificacion }}</p>

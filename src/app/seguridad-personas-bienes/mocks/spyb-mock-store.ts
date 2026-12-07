@@ -107,6 +107,10 @@ class SpybMockStore {
   }
 
   // --- INFORMES ---
+  getInformes(idRegistro?: number): InformeAcompanamiento[] {
+    return this.informes.filter((i) => idRegistro === undefined || i.idRegistroSeguridad === idRegistro);
+  }
+
   agregarInforme(informe: Omit<InformeAcompanamiento, 'id' | 'fechaCreacion'>): InformeAcompanamiento {
     const id = this.informes.length + 1;
     const nuevo: InformeAcompanamiento = {

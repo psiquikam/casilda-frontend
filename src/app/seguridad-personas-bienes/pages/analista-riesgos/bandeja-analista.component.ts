@@ -26,6 +26,7 @@ import { ModalVincularCasoComponent } from '../../components/modal-vincular-caso
 import { ModalSolicitarSubsanacionComponent } from '../../components/modal-solicitar-subsanacion.component';
 import { ModalNuevaOrdenComponent } from '../../components/modal-nueva-orden.component';
 import { ModalSolicitudCamaraComponent } from '../../components/modal-solicitud-camara.component';
+import { ModalCustodiaCamaraComponent } from '../../components/modal-custodia-camara.component';
 import { ModalRemisionSpybComponent } from '../../components/modal-remision-spyb.component';
 import {
   ConteosBandejaAnalista,
@@ -36,6 +37,8 @@ import {
   SolicitudEvidenciaCamara
 } from '../../models/spyb.models';
 
+import { SolicitudesAcompanamientoSpybComponent } from '../../components/solicitudes-acompanamiento-spyb.component';
+import { SpybSolicitudesAcompanamientoStore } from '../../services/spyb-solicitudes-acompanamiento.store';
 import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
 
 @Component({
@@ -43,6 +46,7 @@ import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
   standalone: true,
   imports: [
     SpybAvisoDemoComponent,
+    SolicitudesAcompanamientoSpybComponent,
     CommonModule,
     RouterModule,
     FormsModule,
@@ -73,6 +77,7 @@ export class BandejaAnalistaComponent implements OnInit {
   private readonly remisionesService = inject(SpybRemisionesService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  protected readonly solicitudesStore = inject(SpybSolicitudesAcompanamientoStore);
 
 
   // Conteos reactivos mediante Signals
@@ -131,7 +136,9 @@ export class BandejaAnalistaComponent implements OnInit {
       3: 'ACOMPANAMIENTOS',
       4: 'CAMARAS',
       5: 'REMISIONES',
-      6: 'UAD'
+      6: 'UAD',
+      7: 'SOLICITUDES',
+      8: 'TODOS'
     };
     this.pestanaActiva = mapa[indice] || 'NUEVOS';
     this.cargarDatosPestana(this.pestanaActiva);
@@ -139,7 +146,9 @@ export class BandejaAnalistaComponent implements OnInit {
 
   cargarDatosPestana(pestana: string): void {
     this.cargando = true;
-    if (pestana === 'ACOMPANAMIENTOS') {
+    if (pestana === 'SOLICITUDES') {
+      this.cargando = false;
+    } else if (pestana === 'ACOMPANAMIENTOS') {
       this.acompService.listarOrdenes().subscribe({
         next: (items) => { this.ordenes = items; this.cargando = false; },
         error: () => (this.cargando = false)
@@ -221,6 +230,16 @@ export class BandejaAnalistaComponent implements OnInit {
         if (this.pestanaActiva === 'ACOMPANAMIENTOS') {
           this.cargarDatosPestana('ACOMPANAMIENTOS');
         }
+      }
+    });
+  }
+
+  abrirCustodia(evidencia: SolicitudEvidenciaCamara): void {
+    const ref = this.dialog.open(ModalCustodiaCamaraComponent, { width: '560px', data: { evidencia } });
+    ref.afterClosed().subscribe((res) => {
+      if (res) {
+        this.snackBar.open(`Custodia de ${res.codigoSolicitud} actualizada`, 'Aceptar', { duration: 4000 });
+        this.cargarDatosPestana('CAMARAS');
       }
     });
   }

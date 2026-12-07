@@ -95,6 +95,13 @@
   color: var(--color-text-secondary);
 }
 
+.bandeja__icono-sub {
+  width: 1em;
+  height: 1em;
+  font-size: 1em;
+  vertical-align: text-bottom;
+}
+
 .bandeja__chip {
   display: inline-flex;
   align-items: center;
@@ -125,6 +132,11 @@
   &--bajo {
     border-color: var(--color-primary-border);
     background: var(--color-primary-tint);
+  }
+
+  &--control {
+    border-color: var(--color-comp-purple-border);
+    background: var(--color-comp-purple-light);
   }
 
   &--recontacto {

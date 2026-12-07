@@ -9,23 +9,27 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { environment } from '../../../../../environments/environment';
+import { DialogoService } from '../../../../core/a11y/dialogo.service';
 import { NotificacionService } from '../../../../core/a11y/notificacion.service';
+import { bloqueActivo } from '../../../shared/bloques/bloques-alma';
 import { SlaBadgeComponent } from '../../../shared/components/sla-badge/sla-badge.component';
 import { ErrorAlma } from '../../../shared/http/alma-error';
 import { AlmaPermisosService } from '../../../shared/permisos/alma-permisos.service';
 import { RelojServidorService } from '../../../shared/sla/reloj-servidor.service';
 import { ETIQUETA_SEMAFORO } from '../../../shared/sla/sla';
-import { BandejaPsicologiaItemDto, SemaforoSla } from '../../../shared/types/alma-psicologia-dto';
+import { BandejaPsicologiaItemDto, SemaforoSla, TipoBandejaPsicologia } from '../../../shared/types/alma-psicologia-dto';
 import {
   ESTADOS_BANDEJA_PSICOLOGIA,
   ETIQUETA_CANAL_INGRESO,
   ETIQUETA_ESTADO_ATENCION,
   ETIQUETA_TRIAJE,
   EstadoAtencion,
+  MOTIVO_CIERRE_NO_CONTACTO,
   TRIAJES,
   Triaje
 } from '../../../shared/types/alma.types';
 import { BandejaPsicologiaService } from '../../services/bandeja-psicologia.service';
+import { CasosAlmaService } from '../../services/casos-alma.service';
 import { NotificacionesPsicologiaService } from '../../services/notificaciones-psicologia.service';
 import { NovedadesPsicologiaService } from '../../services/novedades-psicologia.service';
 
@@ -36,8 +40,13 @@ const SEMAFOROS: readonly SemaforoSla[] = ['ROJO', 'AMARILLO', 'VERDE'];
  * Bandeja compartida de Psicología — `/linea-alma/psicologia/bandeja` (J-1.1, J-1.2;
  * `RF-ALMA-PSI-001`, `RF-ALMA-002`, `RN-ALMA-01`, `RNF-ALMA-001`).
  *
- * Cola **sin asignación individual**: el servidor la ordena por menor tiempo restante y entrega
- * `venceEn`/`ahoraServidor` (F3); `SlaBadge` descuenta sin recargar. Filtros por triaje,
+ * Cola **sin asignación individual**: el servidor la ordena (primero lo que está en plazo, de lo
+ * más próximo a vencer a lo menos próximo; después lo vencido; al final lo cerrado) y entrega
+ * `venceEn`/`ahoraServidor` (F3); `SlaBadge` descuenta sin recargar.
+ *
+ * **Ajustes post-revisión (2026-12, punto 8; bandera `seguimientosEnBandeja`).** La cola incluye los
+ * **controles de seguimiento programados**: los ve todo el equipo y cualquiera puede tomar uno, con
+ * lo que pasa a ser su responsable y aparece en su agenda. Filtros por triaje,
  * semáforo, estado y documento; paginación; refresco periódico a través de
  * `NotificacionesPsicologiaService` (Q7). **Tomar** envía la `version` leída: si otra profesional
  * se adelantó, el servidor responde 409 `NOVEDAD_YA_TOMADA`, se avisa y se refresca la lista.
@@ -52,6 +61,8 @@ const SEMAFOROS: readonly SemaforoSla[] = ['ROJO', 'AMARILLO', 'VERDE'];
 export class BandejaPsicologiaPage implements OnInit {
   private readonly servicio = inject(BandejaPsicologiaService);
   private readonly novedades = inject(NovedadesPsicologiaService);
+  private readonly casos = inject(CasosAlmaService);
+  private readonly dialogo = inject(DialogoService);
   private readonly notificacion = inject(NotificacionService);
   private readonly reloj = inject(RelojServidorService);
   private readonly router = inject(Router);
@@ -64,6 +75,9 @@ export class BandejaPsicologiaPage implements OnInit {
   protected readonly semaforo = signal<SemaforoSla | ''>('');
   protected readonly estado = signal<EstadoAtencion | ''>('PENDIENTE_PSICOLOGIA');
   protected readonly documento = signal('');
+  /** Punto 8: la bandeja mezcla novedades y controles programados. */
+  protected readonly conControles = bloqueActivo('seguimientosEnBandeja');
+  protected readonly tipo = signal<TipoBandejaPsicologia | ''>('');
   protected readonly pagina = signal(0);
   protected readonly cargando = signal(true);
   protected readonly error = signal(false);
@@ -97,6 +111,12 @@ export class BandejaPsicologiaPage implements OnInit {
     });
   }
 
+  /** Una novedad cerrada solo se rotula «por no contacto» cuando ese fue el motivo. */
+  protected etiquetaDeEstado(item: BandejaPsicologiaItemDto): string {
+    if (item.estado !== 'CERRADO') return this.etiquetaEstado[item.estado];
+    return item.motivoCierre === MOTIVO_CIERRE_NO_CONTACTO ? 'Cerrada por no contacto' : 'Cerrada';
+  }
+
   protected filtrar(): void {
     this.pagina.set(0);
     this.cargar();
@@ -107,6 +127,7 @@ export class BandejaPsicologiaPage implements OnInit {
     this.semaforo.set('');
     this.estado.set('PENDIENTE_PSICOLOGIA');
     this.documento.set('');
+    this.tipo.set('');
     this.filtrar();
   }
 
@@ -119,7 +140,7 @@ export class BandejaPsicologiaPage implements OnInit {
     if (!silencioso) this.cargando.set(true);
     this.error.set(false);
     this.servicio
-      .listar({ triaje: this.triaje(), semaforo: this.semaforo(), estado: this.estado(), documento: this.documento(), page: this.pagina(), size: TAMANO_PAGINA })
+      .listar({ triaje: this.triaje(), semaforo: this.semaforo(), estado: this.estado(), documento: this.documento(), tipo: this.tipo(), page: this.pagina(), size: TAMANO_PAGINA })
       .subscribe({
         next: (pagina) => {
           this.items.set(pagina.items);
@@ -136,6 +157,58 @@ export class BandejaPsicologiaPage implements OnInit {
           this.notificacion.error(e.mensaje, e);
         }
       });
+  }
+
+  /** Identidad de la fila: un control se reconoce por su caso; una novedad, por su atención. */
+  protected clave(item: BandejaPsicologiaItemDto): string {
+    return item.tipo === 'SEGUIMIENTO' && item.control ? `control:${item.control.numeroCaso}` : item.idAtencion;
+  }
+
+  /** El control ya pasó y nadie lo ha registrado. */
+  protected controlVencido(item: BandejaPsicologiaItemDto): boolean {
+    return Date.parse(item.sla.venceEn) <= Date.parse(item.sla.ahoraServidor);
+  }
+
+  /** Punto 8: cualquier profesional puede asumir un control programado. Si tiene responsable, se confirma antes. */
+  protected tomarControl(item: BandejaPsicologiaItemDto): void {
+    const control = item.control;
+    if (!control) return;
+    if (!item.tomadaPor) {
+      this.asumirControl(item);
+      return;
+    }
+    this.dialogo
+      .confirmar({
+        titulo: 'Tomar el control',
+        subtitulo: `Caso ${control.numeroCaso} · control ${control.numeroControl}`,
+        mensaje: `Hoy está a cargo de ${item.tomadaPor}. Si lo toma, usted queda como responsable del caso y el control pasa a su agenda. El cambio queda en el historial.`,
+        textoConfirmar: 'Tomar el control',
+        iconoConfirmar: 'assignment_ind',
+        textoCancelar: 'Cancelar'
+      })
+      .subscribe({
+        next: (confirmado) => confirmado && this.asumirControl(item),
+        error: () => undefined
+      });
+  }
+
+  private asumirControl(item: BandejaPsicologiaItemDto): void {
+    const control = item.control;
+    if (!control) return;
+    this.tomando.set(this.clave(item));
+    this.casos.tomarControl(control.numeroCaso, item.version).subscribe({
+      next: (caso) => {
+        this.tomando.set(null);
+        this.notificacion.exito(`Tomó el control ${control.numeroControl} del caso ${caso.numeroCaso}. Ya aparece en su agenda.`);
+        this.notificaciones.refrescar();
+        void this.router.navigate(['/linea-alma/psicologia/casos', caso.numeroCaso]);
+      },
+      error: (e: ErrorAlma) => {
+        this.tomando.set(null);
+        this.notificacion.error(e.mensaje, e);
+        if (e.tipo === 'conflicto') this.cargar();
+      }
+    });
   }
 
   /** Bloqueo optimista (RNF-ALMA-001): se envía la `version` leída en la lista. */

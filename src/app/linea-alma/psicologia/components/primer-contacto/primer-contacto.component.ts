@@ -7,7 +7,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
-import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
 import { DialogoService } from '../../../../core/a11y/dialogo.service';
 import { DescripcionCampos, ErrorFormulario, recolectarErrores } from '../../../../core/a11y/errores-formulario';
@@ -22,35 +21,30 @@ import {
   camposPara,
   construirPersona,
   crearGrupoCaracterizacion,
-  unirNombre,
   valoresCaracterizacion
 } from '../../../shared/components/caracterizacion-form/caracterizacion-campos';
-import { EtiquetaCampoComponent } from '../../../shared/components/etiqueta-campo/etiqueta-campo.component';
 import { SelectorFechaComponent } from '../../../shared/components/selector-fecha/selector-fecha.component';
-import { SpybSoloLetrasDirective } from '../../../../seguridad-personas-bienes/shared/spyb-restricciones.directive';
-import { REGEX_LETRAS, noSoloEspacios } from '../../../../seguridad-personas-bienes/shared/spyb-validadores';
 import { ConsentimientoInformadoComponent } from '../../../shared/components/consentimiento-informado/consentimiento-informado.component';
+import { PanelDerivacionesComponent } from '../../../shared/components/panel-derivaciones/panel-derivaciones.component';
 import { ErrorAlma } from '../../../shared/http/alma-error';
 import { aplicarErroresServidor, mensajeDeError } from '../../../shared/http/errores-servidor';
 import { ConsentimientoDto } from '../../../shared/types/alma-dto';
 import { CasoActivoResumenDto, PresuntoAgresorDto, PrimerContactoRequestDto, PrimerContactoRespuestaDto } from '../../../shared/types/alma-psicologia-dto';
-import { ETIQUETA_RIESGO_CLINICO, ETIQUETA_TRIAJE, ItemCatalogo, RIESGOS_CLINICOS, RiesgoClinico } from '../../../shared/types/alma.types';
+import { ContextoAlma, ETIQUETA_RIESGO_CLINICO, ETIQUETA_TRIAJE, ItemCatalogo, RIESGOS_CLINICOS, RiesgoClinico } from '../../../shared/types/alma.types';
 import { environment } from '../../../../../environments/environment';
 import { fechaFuturaValidator } from '../../dominio/seguimientos';
 import { ErrorTipologia, TIPOLOGIA_VACIA, ValorTipologia, errorTipologia } from '../../dominio/violencias';
 import { NovedadPsicologia, NovedadesPsicologiaService } from '../../services/novedades-psicologia.service';
 import { CAMPOS_CONTEXTO_HECHOS, ContextoHechosComponent, construirContextoHechos, crearGrupoContextoHechos } from '../contexto-hechos/contexto-hechos.component';
 import { CAMPOS_EVALUACION, EvaluacionComponent, construirEvaluacion, crearGrupoEvaluacion } from '../evaluacion/evaluacion.component';
+import { CAMPOS_PRESUNTO_OFENSOR, PresuntoOfensorComponent, construirPresuntoOfensor, crearGrupoPresuntoOfensor } from '../presunto-ofensor/presunto-ofensor.component';
 import { TipologiaViolenciasComponent } from '../tipologia-violencias/tipologia-violencias.component';
 
 type Convivencia = '' | 'SI' | 'NO';
 type DecisionCaso = 'VINCULAR' | 'CASO_NUEVO';
 
 /** Pasos del primer contacto. Cuáles se muestran depende de las banderas y de la pregunta sobre violencias. */
-export type PasoPrimerContacto = 'consentimiento' | 'caracterizacion' | 'valoracion' | 'componentes' | 'violencias' | 'contexto' | 'agresor' | 'evaluacion' | 'plan';
-
-/** Vínculo con la víctima que abre el texto «¿Cuál?». */
-const VINCULO_OTRO = 'OTRO';
+export type PasoPrimerContacto = 'consentimiento' | 'caracterizacion' | 'valoracion' | 'componentes' | 'violencias' | 'contexto' | 'agresor' | 'evaluacion' | 'remisiones' | 'plan';
 
 /** Prefijo del `id` de los campos de cada paso: con él el resumen de errores sabe a qué paso saltar. */
 const PASO_POR_PREFIJO: readonly (readonly [string, PasoPrimerContacto])[] = [
@@ -106,17 +100,6 @@ const CAMPOS_CARACTERIZACION: DescripcionCampos = {
   correoPersonal: { etiqueta: 'Correo personal' },
   telefonoPrincipal: { etiqueta: 'Teléfono principal' }
 };
-const CAMPOS_AGRESOR: DescripcionCampos = {
-  primerNombre: { etiqueta: 'Primer nombre del presunto ofensor' },
-  segundoNombre: { etiqueta: 'Segundo nombre del presunto ofensor' },
-  primerApellido: { etiqueta: 'Primer apellido del presunto ofensor' },
-  segundoApellido: { etiqueta: 'Segundo apellido del presunto ofensor' },
-  vinculoOtro: {
-    etiqueta: '¿Cuál vínculo?',
-    mensajes: { required: 'Indique cuál es el vínculo.', soloEspacios: 'Indique cuál es el vínculo.', minlength: 'Escriba al menos 3 caracteres.', maxlength: 'El máximo es de 100 caracteres.' }
-  },
-  observaciones: { etiqueta: 'Observaciones del presunto ofensor' }
-};
 
 /**
  * Primer contacto efectivo y creación del caso (J-1.4; `RF-ALMA-PSI-003`, `RF-ALMA-001`,
@@ -150,12 +133,11 @@ const CAMPOS_AGRESOR: DescripcionCampos = {
     MatIconModule,
     MatInputModule,
     MatRadioModule,
-    MatSelectModule,
     MatStepperModule,
     CaracterizacionFormComponent,
-    EtiquetaCampoComponent,
-    SpybSoloLetrasDirective,
+    PresuntoOfensorComponent,
     ConsentimientoInformadoComponent,
+    PanelDerivacionesComponent,
     ResumenErroresComponent,
     SelectorFechaComponent,
     TipologiaViolenciasComponent,
@@ -188,8 +170,6 @@ export class PrimerContactoComponent implements OnInit {
   protected readonly erroresResumen = signal<ErrorFormulario[]>([]);
   protected readonly consentimiento = signal<ConsentimientoDto | null>(null);
   protected readonly dimensionesCatalogo = signal<ItemCatalogo[]>([]);
-  protected readonly vinculosCatalogo = signal<ItemCatalogo[]>([]);
-  protected readonly vinculosUdeaCatalogo = signal<ItemCatalogo[]>([]);
 
   // Bloques del Formulario Violeta (banderas del entorno).
   protected readonly bloqueAmpliada = bloqueActivo('caracterizacionAmpliada');
@@ -198,9 +178,12 @@ export class PrimerContactoComponent implements OnInit {
   protected readonly etiquetaComponentes = this.bloqueViolencias ? 'Componentes de atención' : 'Dimensiones';
   protected readonly etiquetaAgresor = this.bloqueViolencias ? 'Presunto ofensor' : 'Presunto agresor';
   protected readonly etiquetaPlan = this.bloqueEvaluacion ? 'Plan, acuerdos y control' : 'Acuerdos y control';
+  /** Punto 3: el código del caso se reserva al documentar violencias y se muestra en la cabecera. */
+  protected readonly bloqueReserva = bloqueActivo('reservaCaso');
+  protected readonly numeroCasoReservado = signal<string | null>(null);
+  private reservando = false;
   protected readonly tipologia = signal<ValorTipologia>(TIPOLOGIA_VACIA);
   protected readonly errorViolencias = signal<ErrorTipologia | null>(null);
-  protected readonly vinculoEsOtro = signal(false);
   private tipologiaTocada = false;
   protected readonly errorCatalogos = signal(false);
   protected readonly borradorRestauradoEn = signal<string | null>(null);
@@ -223,18 +206,8 @@ export class PrimerContactoComponent implements OnInit {
     descripcion: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(MAX_TEXTO_CLINICO)]]
   });
   protected readonly dimensiones = new FormControl<string[]>([], { nonNullable: true });
-  protected readonly agresor = this.fb.nonNullable.group({
-    primerNombre: ['', [Validators.maxLength(60), Validators.pattern(REGEX_LETRAS)]],
-    segundoNombre: ['', [Validators.maxLength(60), Validators.pattern(REGEX_LETRAS)]],
-    primerApellido: ['', [Validators.maxLength(60), Validators.pattern(REGEX_LETRAS)]],
-    segundoApellido: ['', [Validators.maxLength(60), Validators.pattern(REGEX_LETRAS)]],
-    vinculo: [''],
-    // Formulario Violeta: «¿Cuál?» (obligatorio solo si el vínculo es «Otro») y vínculo con la UdeA.
-    vinculoOtro: ['', Validators.maxLength(100)],
-    vinculoUdea: [''],
-    convivencia: ['' as Convivencia],
-    observaciones: ['', Validators.maxLength(1000)]
-  });
+  /** El grupo, la regla de «¿Cuál?» y los catálogos viven en `PresuntoOfensorComponent`: lo comparten los controles. */
+  protected readonly agresor = crearGrupoPresuntoOfensor();
   protected readonly acuerdos = this.fb.nonNullable.group({
     acuerdos: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(MAX_TEXTO_CLINICO)]],
     proximoControl: ['', [Validators.required, fechaFuturaValidator()]]
@@ -247,7 +220,16 @@ export class PrimerContactoComponent implements OnInit {
   protected readonly pasos = computed<PasoPrimerContacto[]>(() => {
     const violencias: PasoPrimerContacto[] = !this.bloqueViolencias ? ['agresor'] : this.relacionadaConViolencias() ? ['violencias', 'contexto', 'agresor'] : ['violencias'];
     const evaluacion: PasoPrimerContacto[] = this.bloqueEvaluacion ? ['evaluacion'] : [];
-    return ['consentimiento', 'caracterizacion', 'valoracion', 'componentes', ...violencias, ...evaluacion, 'plan'];
+    // Punto 6: las remisiones se registran antes de programar el próximo control.
+    return ['consentimiento', 'caracterizacion', 'valoracion', 'componentes', ...violencias, ...evaluacion, 'remisiones', 'plan'];
+  });
+
+  /** Las remisiones del primer contacto quedan sobre la atención: el expediente las recoge al crearse el caso. */
+  protected readonly contextoRemisiones = computed<ContextoAlma>(() => ({ tipo: 'ATENCION_APH', id: this.novedad().idAtencion }));
+  /** El consentimiento verbal recién registrado vale para remitir; si aún no se registró, el de APH. */
+  protected readonly consentimientoRemisiones = computed(() => {
+    const propio = this.consentimiento();
+    return propio?.otorgado ? propio : this.novedad().consentimientoAph ?? null;
   });
 
   protected readonly casoActivo = computed(() => this.casoDetectado() ?? this.novedad().casoActivo);
@@ -256,7 +238,7 @@ export class PrimerContactoComponent implements OnInit {
 
   ngOnInit(): void {
     this.borrador = crearBorrador<BorradorPrimerContacto>(`primer-contacto:${this.novedad().idAtencion}`);
-    this.agresor.controls.vinculo.valueChanges.subscribe((vinculo) => this.aplicarReglaVinculoOtro(vinculo));
+    this.numeroCasoReservado.set(this.novedad().numeroCasoReservado ?? null);
     this.prellenarCaracterizacion();
     this.restaurarBorrador();
     this.cargarCatalogos();
@@ -288,23 +270,35 @@ export class PrimerContactoComponent implements OnInit {
         this.errorCatalogos.set(true);
       }
     });
-    this.catalogos.obtener('vinculos-agresor').subscribe({
-      next: (items) => this.vinculosCatalogo.set(items),
-      // El vínculo es opcional: sin catálogo queda «Sin dato» y no bloquea.
-      error: () => undefined
-    });
-    if (this.bloqueViolencias) {
-      this.catalogos.obtener('vinculos-agresor-udea').subscribe({
-        next: (items) => this.vinculosUdeaCatalogo.set(items),
-        error: () => undefined
-      });
-    }
   }
 
   /** Cambio de paso desde la cabecera del stepper (por posición). */
   protected irA(paso: number): void {
+    const anterior = this.pasos()[this.paso()];
     this.guardarBorrador(false);
     this.paso.set(paso);
+    if (anterior === 'violencias') this.reservarCasoSiCorresponde();
+  }
+
+  /**
+   * Punto 3: al salir del paso «Violencias» con respuesta «Sí» se pide el código del caso. Si la
+   * persona ya tiene un caso activo no se reserva: primero hay que decidir entre vincular y abrir
+   * uno nuevo. Si la reserva falla no se interrumpe el registro; el código llega al guardar.
+   */
+  private reservarCasoSiCorresponde(): void {
+    if (!this.bloqueReserva || this.soloLectura() || this.reservando || this.numeroCasoReservado()) return;
+    if (!this.relacionadaConViolencias() || this.casoActivo()) return;
+    this.reservando = true;
+    this.servicio.reservarCaso(this.novedad().idAtencion).subscribe({
+      next: ({ numeroCaso }) => {
+        this.reservando = false;
+        this.numeroCasoReservado.set(numeroCaso);
+        this.notificacion.info(`Código de caso asignado: ${numeroCaso}. El caso queda creado al guardar el primer contacto.`);
+      },
+      error: () => {
+        this.reservando = false;
+      }
+    });
   }
 
   /** «Anterior» y «Siguiente»: se mueve por los pasos visibles, sean seis o nueve. */
@@ -333,15 +327,6 @@ export class PrimerContactoComponent implements OnInit {
     }
   }
 
-  private aplicarReglaVinculoOtro(vinculo: string): void {
-    const esOtro = this.bloqueViolencias && vinculo === VINCULO_OTRO;
-    const control = this.agresor.controls.vinculoOtro;
-    control.setValidators(esOtro ? [Validators.required, noSoloEspacios, Validators.minLength(3), Validators.maxLength(100)] : [Validators.maxLength(100)]);
-    if (!esOtro && control.value) control.setValue('', { emitEvent: false });
-    control.updateValueAndValidity({ emitEvent: false });
-    this.vinculoEsOtro.set(esOtro);
-  }
-
   protected alternarDimension(codigo: string, marcada: boolean): void {
     const actual = this.dimensiones.value;
     this.dimensiones.setValue(marcada ? [...new Set([...actual, codigo])] : actual.filter((c) => c !== codigo));
@@ -352,8 +337,8 @@ export class PrimerContactoComponent implements OnInit {
     return this.dimensiones.value.includes(codigo);
   }
 
-  protected error(grupo: 'valoracion' | 'agresor' | 'acuerdos', control: string, etiqueta: string): string | null {
-    const formulario: FormGroup = grupo === 'valoracion' ? this.valoracion : grupo === 'agresor' ? this.agresor : this.acuerdos;
+  protected error(grupo: 'valoracion' | 'acuerdos', control: string, etiqueta: string): string | null {
+    const formulario: FormGroup = grupo === 'valoracion' ? this.valoracion : this.acuerdos;
     const c = formulario.get(control);
     if (c?.errors?.['fechaPasada'] && (c.touched || c.dirty)) return String(c.errors['fechaPasada']);
     return mensajeDeError(c, etiqueta);
@@ -490,7 +475,7 @@ export class PrimerContactoComponent implements OnInit {
         this.contexto.markAllAsTouched();
         this.agresor.markAllAsTouched();
         errores.push(...recolectarErrores(this.contexto, CAMPOS_CONTEXTO_HECHOS, 'pc-ctx'));
-        errores.push(...recolectarErrores(this.agresor, CAMPOS_AGRESOR, 'pc-agr'));
+        errores.push(...recolectarErrores(this.agresor, CAMPOS_PRESUNTO_OFENSOR, 'pc-agr'));
       }
     }
     if (this.bloqueEvaluacion) {
@@ -542,21 +527,7 @@ export class PrimerContactoComponent implements OnInit {
   private construirAgresor(): PresuntoAgresorDto | null {
     // Con la bandera `violencias`, el presunto ofensor solo existe si la atención está relacionada con violencias.
     if (this.bloqueViolencias && !this.relacionadaConViolencias()) return null;
-    const agr = this.agresor.getRawValue();
-    const vacioNulo = (v: string): string | null => (v.trim() ? v.trim() : null);
-    if (!Object.values(agr).some((v) => String(v).trim())) return null;
-    const agresor: PresuntoAgresorDto = {
-      nombres: unirNombre(agr.primerNombre, agr.segundoNombre),
-      apellidos: unirNombre(agr.primerApellido, agr.segundoApellido),
-      vinculo: vacioNulo(agr.vinculo),
-      convivencia: agr.convivencia === 'SI' ? true : agr.convivencia === 'NO' ? false : null,
-      observaciones: vacioNulo(agr.observaciones)
-    };
-    if (this.bloqueViolencias) {
-      agresor.vinculoOtro = agr.vinculo === VINCULO_OTRO ? vacioNulo(agr.vinculoOtro) : null;
-      agresor.vinculoUdea = vacioNulo(agr.vinculoUdea);
-    }
-    return agresor;
+    return construirPresuntoOfensor(this.agresor.getRawValue(), this.bloqueViolencias);
   }
 
   private estadoActual(): BorradorPrimerContacto {

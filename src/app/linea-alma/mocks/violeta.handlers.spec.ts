@@ -1,4 +1,4 @@
-import { SIN_BLOQUES, TODOS_LOS_BLOQUES } from '../shared/bloques/bloques-alma';
+import { BLOQUES_FORMULARIO_VIOLETA, SIN_BLOQUES } from '../shared/bloques/bloques-alma';
 import { AtencionAphDto, DerivacionInternaDto, RutaExternaDto } from '../shared/types/alma-dto';
 import { CasoDto, DiagnosticoDto, NovedadPsicologiaDto, PrimerContactoRespuestaDto } from '../shared/types/alma-psicologia-dto';
 import { almaMockStore } from './alma-mock-store';
@@ -78,7 +78,7 @@ describe('manejadores mock del Formulario Violeta', () => {
 
   beforeEach(() => {
     almaMockStore.reiniciar();
-    almaMockStore.bloques = TODOS_LOS_BLOQUES;
+    almaMockStore.bloques = BLOQUES_FORMULARIO_VIOLETA;
   });
 
   afterEach(() => almaMockStore.reiniciar());

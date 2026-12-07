@@ -13,6 +13,7 @@ import { SlaBadgeComponent } from '../../../shared/components/sla-badge/sla-badg
 import { BloqueoOptimista } from '../../../shared/concurrencia/bloqueo-optimista';
 import { ErrorAlma } from '../../../shared/http/alma-error';
 import { AlmaPermisosService } from '../../../shared/permisos/alma-permisos.service';
+import { bloqueActivo } from '../../../shared/bloques/bloques-alma';
 import { DetalleResolucionRecontactoDto, PrimerContactoRespuestaDto } from '../../../shared/types/alma-psicologia-dto';
 import {
   ETIQUETA_CANAL_INGRESO,
@@ -109,10 +110,39 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
   });
   protected readonly contexto = computed(() => ({ tipo: 'ATENCION_APH' as const, id: this.novedad()?.idAtencion ?? '' }));
 
+  /**
+   * Bandera `contactoEfectivo` (ajustes post-revisión, puntos 2 y 4): «Datos de la persona» se abre con
+   * un contacto efectivo registrado, y el primer contacto y las derivaciones solo cuando la atención
+   * inicia. Sin la bandera rige el flujo anterior.
+   */
+  protected readonly exigeContacto = bloqueActivo('contactoEfectivo');
+  protected readonly atencionIniciada = computed(() => !this.exigeContacto || this.novedad()?.atencionIniciada === true);
+  protected readonly verDatosPersona = computed(() => this.extensiones && (!this.exigeContacto || !!this.novedad()?.contactoEfectivo));
+  /** Hay un contacto efectivo con la atención concertada para otra fecha y todavía no inicia. */
+  protected readonly concertadaPendiente = computed(() => {
+    const n = this.novedad();
+    if (!this.exigeContacto || !n?.pendiente || n.atencionIniciada) return null;
+    return n.contactoEfectivo?.inicioAtencion === 'CONCERTADA' ? n.contactoEfectivo : null;
+  });
+  protected readonly derivacionesBloqueadas = computed(() => this.gestionando() && !this.atencionIniciada());
+  /** La atención ya inició pero el formulario del primer contacto está cerrado (se canceló o se recargó la página). */
+  protected readonly puedeRetomarPrimerContacto = computed(
+    () => this.exigeContacto && this.gestionando() && this.atencionIniciada() && !this.mostrarPrimerContacto()
+  );
+  private atencionIniciadaVista = false;
+
   constructor() {
     effect(() => {
       const novedad = this.novedad();
       if (novedad) untracked(() => this.consultarResolucion(novedad));
+    });
+    // Al iniciar la atención (o al recargar con la atención ya iniciada) se abre el primer contacto una vez.
+    effect(() => {
+      const iniciada = this.exigeContacto && this.novedad()?.atencionIniciada === true && this.gestionando();
+      untracked(() => {
+        if (iniciada && !this.atencionIniciadaVista) this.mostrarPrimerContacto.set(true);
+        this.atencionIniciadaVista = iniciada;
+      });
     });
   }
 
@@ -193,6 +223,17 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
 
   protected abrirPrimerContacto(): void {
     this.mostrarPrimerContacto.set(true);
+  }
+
+  /** Llegó la fecha concertada: la atención comienza y se abre el primer contacto. */
+  protected iniciarAtencion(): void {
+    this.bloqueo.ejecutar((version) => this.servicio.iniciarAtencion(this.idAtencion, version)).subscribe({
+      next: () => {
+        this.notificacion.exito('Atención iniciada. Ya puede registrar el primer contacto y las remisiones.');
+        this.versionAuditoria.update((v) => v + 1);
+      },
+      error: (e: ErrorAlma) => this.notificacion.error(e.mensaje, e)
+    });
   }
 
   protected casoCreado(respuesta: PrimerContactoRespuestaDto): void {

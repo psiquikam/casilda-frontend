@@ -43,6 +43,11 @@ export class CasosAlmaService {
     return this.api.post<CasoDto>(`/casos/${numeroCaso}/seguimientos`, cuerpo).pipe(map(aCaso));
   }
 
+  /** Asume el control programado de un caso (bandera `seguimientosEnBandeja`). 409 si el caso cambió. */
+  tomarControl(numeroCaso: string, version: number): Observable<CasoAlma> {
+    return this.api.post<CasoDto>(`/casos/${numeroCaso}/control/tomar`, { version }).pipe(map(aCaso));
+  }
+
   cerrar(numeroCaso: string, cuerpo: CierreCasoRequestDto): Observable<CasoAlma> {
     return this.api.post<CasoDto>(`/casos/${numeroCaso}/cierre`, cuerpo).pipe(map(aCaso));
   }

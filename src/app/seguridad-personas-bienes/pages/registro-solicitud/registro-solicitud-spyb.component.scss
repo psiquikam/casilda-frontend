@@ -689,6 +689,8 @@
   margin-bottom: 10px;
 }
 
+.row .campo-ancho { grid-column: span 2; }
+
 .tab-body-padding { padding: 15px 0; }
 
 ::ng-deep {
@@ -909,6 +911,7 @@ mat-card-actions {
   .grid-agresor { grid-template-columns: 1fr; }
   .profile-grid { grid-template-columns: 1fr; }
   .row { grid-template-columns: 1fr; }
+  .row .campo-ancho { grid-column: auto; }
   .grid-form, .grid-date-time { grid-template-columns: 1fr; }
   .vbg-grid { grid-template-columns: 1fr; }
   .page-header h1 { font-size: 1.3rem; }

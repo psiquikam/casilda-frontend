@@ -77,6 +77,29 @@ describe('almaContratoInterceptor', () => {
       });
     });
 
+    describe('ajustes post-revisión (2026-12)', () => {
+      const intento = { resultado: 'CONTACTO_EFECTIVO', nota: 'Contestó', inicioAtencion: 'CONCERTADA', fechaConcertada: '2026-12-10T15:00:00.000Z' };
+      const remision = { destino: 'EA', motivo: 'Motivo', perfilOrigen: 'PSICOLOGIA', numeroControl: 2 };
+      const control = { nota: 'Nota del control', deseaContinuar: false, registro: { dimensiones: [] } };
+
+      it('con las banderas apagadas no sale a la red ningún campo nuevo', () => {
+        expect(aContratoServidor(intento, false, SIN_BLOQUES)).toEqual({ resultado: 'CONTACTO_EFECTIVO', nota: 'Contestó' });
+        expect(aContratoServidor(remision, false, SIN_BLOQUES)).toEqual({ destino: 'EA', motivo: 'Motivo' });
+        expect(aContratoServidor(control, false, SIN_BLOQUES)).toEqual({ nota: 'Nota del control', deseaContinuar: false });
+      });
+
+      it('cada campo viaja con su bandera; el origen de la remisión, con cualquiera de las dos', () => {
+        const soloContacto = { ...SIN_BLOQUES, contactoEfectivo: true };
+        expect(aContratoServidor(intento, false, soloContacto)).toEqual(intento);
+        expect(aContratoServidor(remision, false, soloContacto)).toEqual({ destino: 'EA', motivo: 'Motivo', perfilOrigen: 'PSICOLOGIA' });
+        expect(aContratoServidor(control, false, soloContacto)).toEqual({ nota: 'Nota del control', deseaContinuar: false });
+        const soloControles = { ...SIN_BLOQUES, controlesVioleta: true };
+        expect(aContratoServidor(remision, false, soloControles)).toEqual(remision);
+        expect((aContratoServidor(control, false, soloControles) as Record<string, unknown>)['registro']).toBeDefined();
+        expect(aContratoServidor(intento, false, soloControles)).toEqual({ resultado: 'CONTACTO_EFECTIVO', nota: 'Contestó' });
+      });
+    });
+
     it('no modifica el cuerpo original ni toca lo que no es un objeto', () => {
       const original = { persona: { ...persona } };
       aContratoServidor(original, false);

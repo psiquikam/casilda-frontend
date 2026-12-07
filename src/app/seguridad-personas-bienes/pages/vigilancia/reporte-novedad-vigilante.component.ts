@@ -1,6 +1,7 @@
 import { MensajeErrorPipe } from '../../shared/mensaje-error.pipe';
 import { SpybSoloNumerosDirective, SpybSoloLetrasDirective } from '../../shared/spyb-restricciones.directive';
 import { Component, ViewChild, inject } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { FormBuilder, FormGroup, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,6 +9,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,10 +19,15 @@ import { SpybRegistroService } from '../../services/spyb-registro.service';
 import { SpybConsecutivoBadgeComponent } from '../../components/spyb-consecutivo-badge.component';
 import {
   CATALOGO_ROLES_PERSONA,
-  CATALOGO_TIPOS_REGISTRO
+  CATALOGO_TIPOS_EVIDENCIA,
+  CATALOGO_TIPOS_REGISTRO,
+  OPCIONES_CAMARAS,
+  OPCIONES_SI_NO_NA
 } from '../../models/spyb-catalogos';
+import { ContrapartesSpybComponent } from '../../components/contrapartes-spyb.component';
+import { construirContrapartes, crearGrupoContrapartes } from '../../shared/contrapartes';
 import { ListasService, MaestroDto } from '../../../services/listas.service';
-import { ControlDocumento, textoRequerido, validadoresCedula, validadoresNombre, validadoresTelefono } from '../../shared/spyb-validadores';
+import { ControlDocumento, fechaNoFutura, hoyLocal, textoRequerido, validadoresCedula, validadoresNombre, validadoresTelefono } from '../../shared/spyb-validadores';
 import { CrearRegistroSeguridadRequest } from '../../models/spyb-dtos';
 
 import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
@@ -39,6 +47,11 @@ import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
     MatButtonModule,
     MatIconModule,
     MatSnackBarModule,
+    MatRadioModule,
+    MatCheckboxModule,
+    DatePipe,
+    DecimalPipe,
+    ContrapartesSpybComponent,
     SpybConsecutivoBadgeComponent
 ],
   templateUrl: './reporte-novedad-vigilante.component.html',
@@ -58,12 +71,25 @@ export class ReporteNovedadVigilanteComponent {
   campus: MaestroDto[] = [];
   tiposDocumento: MaestroDto[] = [];
 
+  readonly opcionesSiNoNa = OPCIONES_SI_NO_NA;
+  readonly opcionesCamaras = OPCIONES_CAMARAS;
+  readonly tiposEvidencia = CATALOGO_TIPOS_EVIDENCIA;
+  readonly hoy = hoyLocal();
+  /** Fecha y hora de registro: la asigna el sistema, solo se muestran. */
+  readonly registroEn = new Date();
+  readonly maxArchivos = 5;
+  readonly maxMegas = 10;
+  archivos: File[] = [];
+  errorArchivos: string | null = null;
+
   guardando = false;
   consecutivoGenerado: string | null = null;
 
   form: FormGroup = this.fb.group({
     tipoRegistroCodigo: [null, [Validators.required]],
     campusId: [null, [Validators.required]],
+    fechaHechos: ['', [Validators.required, fechaNoFutura]],
+    horaHechos: ['', [Validators.required]],
     lugarHechos: ['', textoRequerido(3, 200)],
     descripcionHechos: ['', textoRequerido(10, 2000)],
     rolPersonaCodigo: [null, [Validators.required]],
@@ -81,8 +107,44 @@ export class ReporteNovedadVigilanteComponent {
     supervisorSegundoNombre: ['', validadoresNombre(false)],
     supervisorPrimerApellido: ['', validadoresNombre(true)],
     supervisorSegundoApellido: ['', validadoresNombre(false)],
-    cargoSupervisor: ['', textoRequerido(3, 80)]
+    cargoSupervisor: ['', textoRequerido(3, 80)],
+    contrapartes: crearGrupoContrapartes(),
+    // Apartado 5: descripción de la actuación
+    descripcionActuacion: ['', [Validators.maxLength(2000)]],
+    acompanamientoPreventivo: [null, [Validators.required]],
+    apoyoAdicional: [null, [Validators.required]],
+    informoCentral: [null, [Validators.required]],
+    tieneEvidencias: [null, [Validators.required]],
+    tiposEvidencia: [[]],
+    camaras: [null, [Validators.required]]
   });
+
+  constructor() {
+    this.form.get('tieneEvidencias')?.valueChanges.subscribe((tiene) => {
+      const tipos = this.form.get('tiposEvidencia');
+      if (tiene === true) tipos?.setValidators(Validators.required);
+      else { tipos?.clearValidators(); tipos?.setValue([]); this.archivos = []; this.errorArchivos = null; }
+      tipos?.updateValueAndValidity();
+    });
+  }
+
+  /** Agrega archivos al reporte, con los mismos límites que el reporte de caso (5 archivos, 10 MB c/u). */
+  alElegirArchivos(evento: Event): void {
+    const entrada = evento.target as HTMLInputElement;
+    const nuevos = Array.from(entrada.files ?? []);
+    entrada.value = '';
+    this.errorArchivos = null;
+    for (const f of nuevos) {
+      if (f.size > this.maxMegas * 1024 * 1024) { this.errorArchivos = `«${f.name}» pesa más de ${this.maxMegas} MB.`; continue; }
+      if (this.archivos.length >= this.maxArchivos) { this.errorArchivos = `Solo se pueden adjuntar ${this.maxArchivos} archivos.`; break; }
+      this.archivos = [...this.archivos, f];
+    }
+  }
+
+  quitarArchivo(indice: number): void {
+    this.archivos = this.archivos.filter((_, i) => i !== indice);
+    this.errorArchivos = null;
+  }
 
   /** Número de documento según el tipo elegido (longitud y formato). */
   readonly documento = new ControlDocumento(this.form, 'tipoIdentificacionId', 'numeroDocumento', () => this.tiposDocumento);
@@ -108,7 +170,7 @@ export class ReporteNovedadVigilanteComponent {
     const req: CrearRegistroSeguridadRequest = {
       tipoRegistroCodigo: v.tipoRegistroCodigo,
       canalRecepcionCodigo: 'REVISION_INTERNA',
-      fechaHoraHechos: new Date().toISOString(),
+      fechaHoraHechos: new Date(`${v.fechaHechos}T${v.horaHechos}`).toISOString(),
       campusId: v.campusId,
       lugarHechos: v.lugarHechos,
       descripcionHechos: v.descripcionHechos,
@@ -131,6 +193,17 @@ export class ReporteNovedadVigilanteComponent {
       consentimientoRutaVioleta: {
         lecturaConsentimiento: false,
         autorizaActivacionRuta: false
+      },
+      contrapartes: construirContrapartes(v.contrapartes, v.rolPersonaCodigo),
+      actuacion: {
+        descripcion: (v.descripcionActuacion ?? '').trim(),
+        acompanamientoPreventivo: v.acompanamientoPreventivo,
+        apoyoAdicional: v.apoyoAdicional,
+        informoCentral: v.informoCentral,
+        tieneEvidencias: v.tieneEvidencias === true,
+        tiposEvidencia: v.tieneEvidencias === true ? v.tiposEvidencia : [],
+        camaras: v.camaras,
+        archivos: this.archivos.map((a) => a.name)
       }
     };
 
@@ -139,6 +212,8 @@ export class ReporteNovedadVigilanteComponent {
         this.guardando = false;
         this.consecutivoGenerado = res.consecutivo;
         this.snackBar.open(`Reporte enviado con consecutivo ${res.consecutivo}`, 'Aceptar', { duration: 6000 });
+        this.archivos = [];
+        this.errorArchivos = null;
         if (this.formDir) {
           this.formDir.resetForm();
         } else {
