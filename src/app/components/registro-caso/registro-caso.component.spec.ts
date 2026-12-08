@@ -131,6 +131,20 @@ describe('RegistroCasoComponent', () => {
     comprobar(true, [0, 1, 5, 2, 3, 4, 6, 7, 8, 9, 10]);
   });
 
+  it('habilita las pestañas posteriores solo después de crear el caso', () => {
+    component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.PROGRAMADA });
+    component.casoForm.get('violenciaGenero')?.setValue('SI');
+    fixture.detectChanges();
+    const tabs = () => Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')) as HTMLElement[];
+    expect(tabs().slice(0, 4).every(tab => tab.getAttribute('aria-disabled') !== 'true')).toBeTrue();
+    expect(tabs().slice(4).every(tab => tab.getAttribute('aria-disabled') === 'true')).toBeTrue();
+
+    component.casoId = 11;
+    fixture.detectChanges();
+    const posterior = tabs().find(tab => tab.textContent?.includes('Presunto agresor'));
+    expect(posterior?.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
   it('guarda las pestañas reordenadas en sus destinos originales', fakeAsync(() => {
     component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.ATENDIDA });
     component.casoId = 11;

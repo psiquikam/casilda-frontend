@@ -19,7 +19,7 @@
       <h1>Registro de primera atención</h1>
     </header>
     @if (!casoId) {
-      <p role="status">Los datos se guardarán al completar la documentación del caso y cargar el consentimiento. Si sale antes, deberá ingresarlos nuevamente.</p>
+      <p role="status">Complete los datos de la persona, los datos complementarios y el registro de atención; luego guarde la documentación para crear el caso. Las demás pestañas se habilitan después y se guardan por separado. Si sale antes, deberá ingresar los datos nuevamente.</p>
     }
     <div class="form-container">
       <mat-card class="form-card">
@@ -613,7 +613,7 @@
                           </div>
                         </mat-tab>
                         @if (casoForm.get('violenciaGenero')?.value === 'SI') {
-                          <mat-tab>
+                          <mat-tab [disabled]="!casoId">
                             <ng-template matTabLabel>
                               <span>VBG</span>
                             </ng-template>
@@ -748,7 +748,7 @@
                             </div>
                           </mat-tab>
                         }
-                        <mat-tab>
+                        <mat-tab [disabled]="!casoId">
                           <ng-template matTabLabel>
                             <span>Presunto agresor (opcional)</span>
                           </ng-template>
@@ -762,7 +762,7 @@
                             <button mat-button type="button" (click)="cargarAgresores()">Reintentar carga de presuntos agresores</button>
                           }
                         </mat-tab>
-                    <mat-tab [disabled]="!tiposApreciacion.juridica && !tiposApreciacion.psicologica && !apreciacionesJuridicas.length && !apreciacionesPsicologicas.length">
+                    <mat-tab [disabled]="!casoId || (!tiposApreciacion.juridica && !tiposApreciacion.psicologica && !apreciacionesJuridicas.length && !apreciacionesPsicologicas.length)">
                       <ng-template matTabLabel>
                         <span>Apreciaciones psicojurídicas</span>
                       </ng-template>
@@ -773,7 +773,7 @@
                         [(apreciacionesPsicologicas)]="apreciacionesPsicologicas">
                       </app-seccion-apreciaciones>
                     </mat-tab>
-                    <mat-tab>
+                    <mat-tab [disabled]="!casoId">
                       <ng-template matTabLabel>
                         <span>Acuerdos</span>
                       </ng-template>
@@ -894,7 +894,7 @@
                          No se borran `medidasRegistradas`, `abrirModalMedida`, `eliminarMedida`
                          ni el payload de guardado (case correspondiente) — solo la pestaña. -->
 
-                    <mat-tab>
+                    <mat-tab [disabled]="!casoId">
                       <ng-template matTabLabel>
                         <span>Compromisos</span>
                       </ng-template>
@@ -973,7 +973,7 @@
                         </div>
                       </div>
                     </mat-tab>
-                    <mat-tab>
+                    <mat-tab [disabled]="!casoId">
                       <ng-template matTabLabel>
                         <span>Seguimientos</span>
                       </ng-template>
@@ -984,7 +984,7 @@
                         </button>
                       </div>
                     </mat-tab>
-                    <mat-tab>
+                    <mat-tab [disabled]="!casoId">
                       <ng-template matTabLabel>
                         <span [class.tab-label-error]="tabErrors.has('Estado del Caso')">
                           @if (tabErrors.has('Estado del Caso')) { <mat-icon aria-hidden="true"
