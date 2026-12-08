@@ -8,6 +8,7 @@ import { of, throwError } from 'rxjs';
 
 import { RegistroAtencionComponent } from './registro-atencion.component';
 import { TablaCasosComponent } from '../tabla-casos/tabla-casos.component';
+import { CitaDto } from '../../services/solicitud.service';
 
 describe('RegistroAtencionComponent', () => {
   let component: RegistroAtencionComponent;
@@ -94,6 +95,24 @@ describe('RegistroAtencionComponent', () => {
     expect(component.atencionForm.get('lugarEntrevista')?.value).toBe(3);
     expect(component.apreciacionesJuridicas[0].descripcion).toBe('Jurídica guardada');
     expect(component.estadoCargaAtencion).toBe('listo');
+  });
+
+  it('muestra la fecha de la cita seleccionada y no la fecha actual', () => {
+    spyOn(component['registroVbgDatos'], 'usandoDatosDemostracion').and.returnValue(true);
+    spyOn(component['registroVbgDatos'], 'listarHistorialAtenciones').and.returnValue(of([
+      { id: 2, fechaCita: '02/12/2026 07:47' } as CitaDto,
+      { id: 3, fechaCita: '03/12/2026 09:00' } as CitaDto
+    ]));
+    component.iniciarAtencion({ casoId: 1, citaAtencionId: 2 });
+    expect(component.fechaCitaSeguimiento).toBe('02/12/2026 07:47');
+  });
+
+  it('informa si no puede cargar la fecha de la cita', () => {
+    spyOn(component['registroVbgDatos'], 'usandoDatosDemostracion').and.returnValue(true);
+    spyOn(component['registroVbgDatos'], 'listarHistorialAtenciones')
+      .and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    component.iniciarAtencion({ casoId: 1, citaAtencionId: 2 });
+    expect(component.fechaCitaSeguimiento).toBe('No fue posible cargar la cita');
   });
 
   it('permite crear una atención si no existe y bloquea el guardado ante otros errores', () => {

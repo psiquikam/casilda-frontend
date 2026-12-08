@@ -195,10 +195,8 @@
                       <input matInput formControlName="personaAtiende" readonly>
                     </mat-form-field>
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                      <mat-label>Fecha y hora</mat-label>
-                      <input matInput [matDatepicker]="picker1" formControlName="fechaHora">
-                      <mat-datepicker-toggle matIconSuffix [for]="picker1"></mat-datepicker-toggle>
-                      <mat-datepicker #picker1></mat-datepicker>
+                      <mat-label>Fecha y hora de la cita</mat-label>
+                      <input matInput [value]="fechaCitaSeguimiento" disabled>
                     </mat-form-field>
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <mat-label>Persona que registra</mat-label>

@@ -59,6 +59,7 @@ import { DialogoService } from '../../core/a11y/dialogo.service';
 import { ConsentimientoAcuerdosComponent } from '../consentimiento-acuerdos/consentimiento-acuerdos.component';
 import { CompromisoRegistrado, combinarCompromisos, prepararCompromisos } from '../../core/vbg/compromiso-narrativo';
 import { servicioDisponibleEnEquipoAtencion, tiposApreciacionPorServicio } from '../../core/vbg/servicios-atencion';
+import { formatFechaHoraCita } from '../../custom-date-adapter';
 
 @Component({
     selector: 'app-registro-atencion',
@@ -112,6 +113,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
   atencionId: number | null = null;
   casoId: number | null = null;
   citaAtencionId: number | null = null;
+  fechaCitaSeguimiento = 'Sin cita seleccionada';
   estadoCargaAtencion: 'pendiente' | 'cargando' | 'listo' | 'error' = 'listo';
   estadoCompromisos: 'pendiente' | 'cargando' | 'listo' | 'error' = 'pendiente';
   estadoDetalle: 'pendiente' | 'cargando' | 'listo' | 'error' = 'pendiente';
@@ -992,9 +994,10 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     this.estadoCargaAtencion = 'listo';
     this.casoId = caso.casoId || null;
     this.citaAtencionId = caso.citaAtencionId ?? caso.citaId ?? null;
+    this.fechaCitaSeguimiento = 'Sin cita seleccionada';
     const nombreUsuario = this.authService.currentUser?.nombre || '';
     this.atencionForm.reset({
-      logroAcuerdo: 'NO', tiempoOcurridoUnidad: 'meses', fechaHora: new Date(),
+      logroAcuerdo: 'NO', tiempoOcurridoUnidad: 'meses',
       personaRegistra: nombreUsuario, personaAtiende: nombreUsuario,
       quienRemite: 'Unidad de Bienestar Universitario',
       violenciaPsicologica: 'NO', violenciaFisica: 'NO', violenciaSexual: 'NO',
@@ -1070,6 +1073,22 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     }
     if (caso.citaAtencionId && !this.registroVbgDatos.usandoDatosDemostracion()) {
       this.cargarAtencionExistente();
+    }
+    if (caso.citaAtencionId && this.casoId) {
+      this.fechaCitaSeguimiento = 'Cargando fecha de la cita...';
+      this.registroVbgDatos.listarHistorialAtenciones(this.casoId).subscribe({
+        next: (citas) => {
+          if (this.casoSeleccionado !== caso || !this.modoAtencion) return;
+          const cita = citas.find(item => item.id === caso.citaAtencionId);
+          this.fechaCitaSeguimiento = cita ? formatFechaHoraCita(cita.fechaCita) : 'Cita no encontrada';
+          if (!cita) this.notificacion.error('No fue posible encontrar la cita seleccionada.');
+        },
+        error: (error) => {
+          if (this.casoSeleccionado !== caso || !this.modoAtencion) return;
+          this.fechaCitaSeguimiento = 'No fue posible cargar la cita';
+          this.notificacion.error('No fue posible cargar la fecha de la cita.', error);
+        }
+      });
     }
   }
 
@@ -1338,7 +1357,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.remisionesRegistrados = [...this.remisionesRegistrados, result];
-        this.snackBar.open('Hecho agregado', 'Cerrar', { duration: 2000 });
+        this.snackBar.open('Remisión agregada', 'Cerrar', { duration: 2000 });
       }
     });
   }
@@ -1352,7 +1371,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.compromisosPersona = [...this.compromisosPersona, result];
-        this.snackBar.open('Hecho agregado', 'Cerrar', { duration: 2000 });
+        this.snackBar.open('Compromiso agregado', 'Cerrar', { duration: 2000 });
       }
     });
   }
@@ -1365,7 +1384,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.compromisosProfesional = [...this.compromisosProfesional, result];
-        this.snackBar.open('Hecho agregado', 'Cerrar', { duration: 2000 });
+        this.snackBar.open('Compromiso agregado', 'Cerrar', { duration: 2000 });
       }
     });
   }
@@ -1415,7 +1434,6 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       ciudadNacimiento: [{ value: '', disabled: true }],
       departamentoResidencia: [{ value: '', disabled: true }],
       ciudadResidencia: [{ value: '', disabled: true }],
-      fechaHora: [{ value: new Date(), disabled: true }],
       personaRegistra: [{ value: '', disabled: true }],
       tipoServicio: [''],
       quienRemite: [{ value: 'Unidad de Bienestar Universitario', disabled: true }],

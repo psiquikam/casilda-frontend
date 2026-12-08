@@ -80,19 +80,21 @@
                       </mat-form-field>
                       <mat-form-field appearance="outline">
                         <mat-label>Régimen de salud</mat-label>
-                        <mat-select formControlName="eps">
+                        <mat-select formControlName="regimenSalud" required>
                           @for (v of listaRegimenSalud; track v) {
                             <mat-option [value]="v">{{v}}</mat-option>
                           }
                         </mat-select>
+                        <mat-error>Seleccione el régimen de salud.</mat-error>
                       </mat-form-field>
                       <mat-form-field appearance="outline">
                         <mat-label>EPS - régimen de salud</mat-label>
-                        <mat-select formControlName="regimenSalud">
+                        <mat-select formControlName="eps" required>
                           @for (v of listaEPSRegimen; track v) {
                             <mat-option [value]="v">{{v}}</mat-option>
                           }
                         </mat-select>
+                        <mat-error>Seleccione la EPS.</mat-error>
                       </mat-form-field>
                       <mat-form-field appearance="outline" subscriptSizing="dynamic">
                         <mat-label>Departamento de nacimiento</mat-label>
