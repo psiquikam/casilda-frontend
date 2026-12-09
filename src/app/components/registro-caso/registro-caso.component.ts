@@ -1055,7 +1055,7 @@ export class RegistroCasoComponent implements OnInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.remisionesRegistrados = [...this.remisionesRegistrados, result];
-        this.snackBar.open('Hecho agregado', 'Cerrar', { duration: 2000 });
+        this.snackBar.open('Remisión agregada', 'Cerrar', { duration: 2000 });
       }
     });
   }
@@ -1069,7 +1069,7 @@ export class RegistroCasoComponent implements OnInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.compromisosPersona = [...this.compromisosPersona, result];
-        this.snackBar.open('Hecho agregado', 'Cerrar', { duration: 2000 });
+        this.snackBar.open('Compromiso agregado', 'Cerrar', { duration: 2000 });
       }
     });
   }
@@ -1082,7 +1082,7 @@ export class RegistroCasoComponent implements OnInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.compromisosProfesional = [...this.compromisosProfesional, result];
-        this.snackBar.open('Hecho agregado', 'Cerrar', { duration: 2000 });
+        this.snackBar.open('Compromiso agregado', 'Cerrar', { duration: 2000 });
       }
     });
   }
@@ -1145,8 +1145,8 @@ export class RegistroCasoComponent implements OnInit {
       etnia: [''],
       identidadSexual: [''],
       orientacionSexual: [''],
-      eps: [''],
-      regimenSalud: [''],
+      eps: ['', Validators.required],
+      regimenSalud: ['', Validators.required],
       unidadAdministrativa: [''],
       campus: [''],
       unidadAcademica: [''],
@@ -1293,6 +1293,14 @@ export class RegistroCasoComponent implements OnInit {
       return;
     }
     if (!this.casoId && targetTabIndex === 2) {
+      if (!this.resolverIdMaestro(this.casoForm.get('regimenSalud')?.value, this.catalogoRegimenes)
+          || !this.resolverIdMaestro(this.casoForm.get('eps')?.value, this.catalogoEps)) {
+        this.casoForm.get('regimenSalud')?.markAsTouched();
+        this.casoForm.get('eps')?.markAsTouched();
+        this.tabErrors.add('Datos de la persona');
+        this.notificacion.error('Seleccione la EPS y el régimen de salud en Datos de la persona antes de crear el caso.');
+        return;
+      }
       const violencia = this.casoForm.get('violenciaGenero')?.value;
       if (violencia !== 'SI' && violencia !== 'NO') {
         this.notificacion.error('Indique si el hecho corresponde a violencia basada en género.');

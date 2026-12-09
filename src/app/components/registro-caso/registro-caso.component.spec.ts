@@ -131,6 +131,20 @@ describe('RegistroCasoComponent', () => {
     comprobar(true, [0, 1, 5, 2, 3, 4, 6, 7, 8, 9, 10]);
   });
 
+  it('habilita las pestañas posteriores solo después de crear el caso', () => {
+    component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.PROGRAMADA });
+    component.casoForm.get('violenciaGenero')?.setValue('SI');
+    fixture.detectChanges();
+    const tabs = () => Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')) as HTMLElement[];
+    expect(tabs().slice(0, 4).every(tab => tab.getAttribute('aria-disabled') !== 'true')).toBeTrue();
+    expect(tabs().slice(4).every(tab => tab.getAttribute('aria-disabled') === 'true')).toBeTrue();
+
+    component.casoId = 11;
+    fixture.detectChanges();
+    const posterior = tabs().find(tab => tab.textContent?.includes('Presunto agresor'));
+    expect(posterior?.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
   it('guarda las pestañas reordenadas en sus destinos originales', fakeAsync(() => {
     component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.ATENDIDA });
     component.casoId = 11;
@@ -168,8 +182,12 @@ describe('RegistroCasoComponent', () => {
   it('crea el caso y la atención al guardar la documentación con consentimiento', fakeAsync(() => {
     component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.PROGRAMADA });
     component.catalogoTiposServicio = [{ id: 2, nombre: 'Psicología' }];
+    component.catalogoRegimenes = [{ id: 3, nombre: 'Contributivo' }];
+    component.catalogoEps = [{ id: 7, nombre: 'EPS de prueba' }];
     component.casoForm.patchValue({
       tipoServicio: 'Psicología',
+      regimenSalud: 'Contributivo',
+      eps: 'EPS de prueba',
       violenciaGenero: 'NO',
       consentimientoArchivo: new File(['pdf'], 'consentimiento.pdf', { type: 'application/pdf' })
     });
@@ -188,7 +206,7 @@ describe('RegistroCasoComponent', () => {
       citaId: 1,
       idTipoServicio: 2,
       archivoConsentimientoContenido: 'cGRm',
-      datosPersona: jasmine.any(Object),
+      datosPersona: jasmine.objectContaining({ idRegimen: 3, idEps: 7 }),
       datosComplementarios: jasmine.any(Object),
       documentacionCaso: jasmine.objectContaining({ violenciabasadagenero: false })
     }));
@@ -200,8 +218,12 @@ describe('RegistroCasoComponent', () => {
   it('no crea el caso si la documentación no indica si hay violencia de género', () => {
     component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.PROGRAMADA });
     component.catalogoTiposServicio = [{ id: 2, nombre: 'Psicología' }];
+    component.catalogoRegimenes = [{ id: 3, nombre: 'Contributivo' }];
+    component.catalogoEps = [{ id: 7, nombre: 'EPS de prueba' }];
     component.casoForm.patchValue({
       tipoServicio: 'Psicología',
+      regimenSalud: 'Contributivo',
+      eps: 'EPS de prueba',
       consentimientoArchivo: new File(['pdf'], 'consentimiento.pdf', { type: 'application/pdf' })
     });
     const crear = spyOn(component['registroVbgDatos'], 'registrarPrimeraAtencion');
@@ -209,6 +231,31 @@ describe('RegistroCasoComponent', () => {
     component.guardarAtencion(3);
     expect(crear).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith('Indique si el hecho corresponde a violencia basada en género.');
+  });
+
+  it('exige EPS y régimen antes de crear un caso', () => {
+    component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.PROGRAMADA });
+    component.catalogoTiposServicio = [{ id: 2, nombre: 'Psicología' }];
+    component.casoForm.patchValue({
+      tipoServicio: 'Psicología',
+      violenciaGenero: 'NO',
+      consentimientoArchivo: new File(['pdf'], 'consentimiento.pdf', { type: 'application/pdf' })
+    });
+    const crear = spyOn(component['registroVbgDatos'], 'registrarPrimeraAtencion');
+    const error = spyOn(component['notificacion'], 'error');
+    component.guardarAtencion(3);
+    expect(crear).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith('Seleccione la EPS y el régimen de salud en Datos de la persona antes de crear el caso.');
+  });
+
+  it('vincula cada selector de salud con el campo correspondiente', () => {
+    component.iniciarAtencion({ citaId: 1, idEstadoCita: EstadoCitaEnum.ATENDIDA });
+    fixture.detectChanges();
+    const campos = Array.from(fixture.nativeElement.querySelectorAll('mat-form-field')) as HTMLElement[];
+    const regimen = campos.find(campo => campo.textContent?.includes('Régimen de salud'));
+    const eps = campos.find(campo => campo.textContent?.includes('EPS - régimen de salud'));
+    expect(regimen?.querySelector('mat-select')?.getAttribute('formControlName')).toBe('regimenSalud');
+    expect(eps?.querySelector('mat-select')?.getAttribute('formControlName')).toBe('eps');
   });
 
   it('agenda desde la primera atención usando el caso creado y no reemplaza seguimientos existentes', () => {
