@@ -108,6 +108,11 @@
   font-weight: 700;
 }
 
+// Antes del contacto efectivo, sin remisiones de APH, la tarjeta no ocupa lugar (el panel sigue montado para saberlo).
+.nov__bloque--oculto {
+  display: none;
+}
+
 .nov__bloque {
 
   h2 {

@@ -1,4 +1,4 @@
-import { etiquetaOrigenRemision, internaAbiertaHacia, rutaAbiertaHacia } from './remisiones-abiertas';
+import { etiquetaOrigenRemision, internaAbiertaHacia, remisionesDeOrigen, rutaAbiertaHacia } from './remisiones-abiertas';
 
 describe('remisiones abiertas (punto 9)', () => {
   it('una interna enviada bloquea otra al mismo destino; cerrada o rechazada no', () => {
@@ -31,5 +31,12 @@ describe('remisiones abiertas (punto 9)', () => {
     expect(etiquetaOrigenRemision({ perfilOrigen: 'PSICOLOGIA', numeroControl: 3 })).toBe('Psicología · control 3');
     expect(etiquetaOrigenRemision({ perfilOrigen: 'PSICOLOGIA' })).toBe('Abierta por Psicología');
     expect(etiquetaOrigenRemision({})).toBeNull();
+  });
+
+  it('antes del contacto efectivo solo se consultan las remisiones de APH; una sin origen cuenta como de APH', () => {
+    const remisiones = [{ id: 'a', perfilOrigen: 'APH' as const }, { id: 'b', perfilOrigen: 'PSICOLOGIA' as const, numeroControl: 1 }, { id: 'c' }, { id: 'd', perfilOrigen: null }];
+    expect(remisionesDeOrigen(remisiones, 'APH').map((r) => r.id)).toEqual(['a', 'c', 'd']);
+    expect(remisionesDeOrigen(remisiones, 'PSICOLOGIA').map((r) => r.id)).toEqual(['b']);
+    expect(remisionesDeOrigen(remisiones, null).length).toBe(4);
   });
 });

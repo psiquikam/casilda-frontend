@@ -190,16 +190,20 @@
     }
 
     <!-- Con el primer contacto abierto, las remisiones se registran en su paso «Remisiones» (punto 6). -->
+    <!-- Antes del contacto efectivo solo se consultan las que registró APH, y solo si hay alguna (ajuste del 2026-12-11). -->
     @if (!(mostrarPrimerContacto() && gestionando() && atencionIniciada())) {
-    <section class="nov__bloque alma-tarjeta" aria-labelledby="nov-rutas">
-      <h2 id="nov-rutas" class="visually-hidden">Derivaciones y rutas previas</h2>
-      @if (derivacionesBloqueadas()) {
-        <p class="casilda-alerta" role="note">
-          <mat-icon aria-hidden="true">lock</mat-icon>
-          <span>Las remisiones se habilitan cuando la persona contesta y la atención inicia. Por ahora puede consultar las que registró APH.</span>
-        </p>
-      }
-      <app-panel-derivaciones perfil="PSICOLOGIA" [contexto]="contexto()" [consentimiento]="n.consentimientoAph" [peligroInminente]="n.omisionTriaje?.peligroInminente === true" [soloLectura]="!gestionando() || !atencionIniciada()" />
+    <section class="nov__bloque alma-tarjeta" [class.nov__bloque--oculto]="sinRemisionesPrevias()" aria-labelledby="nov-rutas">
+      <h2 id="nov-rutas" class="visually-hidden">{{ antesDelContacto() ? 'Remisiones registradas por APH' : 'Derivaciones y rutas previas' }}</h2>
+      <app-panel-derivaciones
+        perfil="PSICOLOGIA"
+        [contexto]="contexto()"
+        [consentimiento]="n.consentimientoAph"
+        [peligroInminente]="n.omisionTriaje?.peligroInminente === true"
+        [soloLectura]="!gestionando() || !atencionIniciada()"
+        [soloOrigen]="antesDelContacto() ? 'APH' : null"
+        [titulo]="antesDelContacto() ? 'Remisiones registradas por APH' : 'Remisiones y rutas acordadas'"
+        (listado)="hayRemisionesPrevias.set($event.error || $event.internas + $event.externas > 0)"
+      />
     </section>
     }
 

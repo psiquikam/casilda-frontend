@@ -39,6 +39,16 @@ export interface OrigenRemision {
   numeroControl?: number | null;
 }
 
+/**
+ * Remisiones que abrió un perfil. Una remisión **sin origen** cuenta como de APH: el origen solo
+ * viaja con las banderas `contactoEfectivo` o `controlesVioleta`, y las anteriores a ellas las
+ * registró APH o no se sabe quién. Sin `perfil` devuelve la lista completa.
+ */
+export function remisionesDeOrigen<T extends OrigenRemision>(remisiones: readonly T[], perfil: PerfilPanelRutas | null): T[] {
+  if (!perfil) return [...remisiones];
+  return remisiones.filter((r) => (r.perfilOrigen ?? 'APH') === perfil);
+}
+
 /** Texto del origen de una remisión: quién la abrió y en qué control. `null` si el servidor no lo informa. */
 export function etiquetaOrigenRemision(origen: OrigenRemision): string | null {
   if (origen.perfilOrigen === 'APH') return 'Abierta por APH';

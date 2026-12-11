@@ -14,7 +14,7 @@ import { CatalogosAlmaService, etiquetaDe } from '../../catalogos/catalogos-alma
 import { ErrorAlma } from '../../http/alma-error';
 import { aplicarErroresServidor, mensajeDeError } from '../../http/errores-servidor';
 import { environment } from '../../../../../environments/environment';
-import { OrigenRemision, etiquetaOrigenRemision, internaAbiertaHacia, rutaAbiertaHacia } from '../../remisiones/remisiones-abiertas';
+import { OrigenRemision, etiquetaOrigenRemision, internaAbiertaHacia, remisionesDeOrigen, rutaAbiertaHacia } from '../../remisiones/remisiones-abiertas';
 import { ConsentimientoDto, DerivacionInternaDto, EstadoRutaExterna, RutaExternaDto } from '../../types/alma-dto';
 import {
   BANDEJA_POR_DESTINO_INTERNO,
@@ -62,6 +62,11 @@ const ETIQUETA_ESTADO_RUTA: Record<EstadoRutaExterna, string> = {
  * contacto o control N) y, con la bandera `controlesVioleta`, un destino que ya tiene una remisión
  * abierta no se puede elegir otra vez: sobre la existente se agregan novedades. Las previas nunca se
  * reemplazan. El servidor repite la regla con `409 REMISION_YA_ABIERTA`.
+ *
+ * **Solo las de un origen (2026-12-11).** Con `soloOrigen` el panel lista únicamente las remisiones
+ * que abrió ese perfil. Lo usa la novedad de Psicología antes del contacto efectivo: mientras solo
+ * hay intentos se consultan las de APH, sin las acciones de Psicología. `listado` avisa cuántas hay
+ * para que quien aloja el panel pueda no mostrarlo cuando no hay ninguna.
  */
 @Component({
   selector: 'app-panel-derivaciones',
@@ -100,6 +105,12 @@ export class PanelDerivacionesComponent implements OnInit {
   readonly conTitulo = input(true);
   /** Control en el que se registran las remisiones: 1 es el primer contacto. Viaja con la bandera `controlesVioleta`. */
   readonly numeroControl = input<number | null>(null);
+  /** Lista solo las remisiones que abrió ese perfil (las que no traen origen cuentan como de APH). `null`: todas. */
+  readonly soloOrigen = input<PerfilPanelRutas | null>(null);
+  /** Título del panel. */
+  readonly titulo = input('Remisiones y rutas acordadas');
+  /** Remisiones que el panel está mostrando, cada vez que las carga (o `error` si no pudo). No implica que algo haya cambiado. */
+  readonly listado = output<{ internas: number; externas: number; error: boolean }>();
   /** Se emite con la lista actual tras crear o actualizar, para que el padre refresque su estado. */
   readonly cambio = output<{ internas: DerivacionInternaDto[]; externas: RutaExternaDto[] }>();
 
@@ -110,6 +121,9 @@ export class PanelDerivacionesComponent implements OnInit {
   protected readonly extensiones = environment.lineaAlma.extensiones;
   protected readonly internas = signal<DerivacionInternaDto[]>([]);
   protected readonly externas = signal<RutaExternaDto[]>([]);
+  /** Lo que se pinta: todo, o solo lo de `soloOrigen`. Las reglas de «ya abierta» siguen mirando la lista completa. */
+  protected readonly internasVisibles = computed(() => remisionesDeOrigen(this.internas(), this.soloOrigen()));
+  protected readonly externasVisibles = computed(() => remisionesDeOrigen(this.externas(), this.soloOrigen()));
   protected readonly destinos = signal<ItemCatalogo[]>([]);
   protected readonly entidades = signal<ItemCatalogo[]>([]);
   protected readonly resultados = signal<ItemCatalogo[]>([]);
@@ -238,11 +252,13 @@ export class PanelDerivacionesComponent implements OnInit {
         this.entidades.set(datos.entidades);
         this.resultados.set(datos.resultados);
         this.cargando.set(false);
+        this.avisarListado();
       },
       error: () => {
         this.catalogos.invalidar();
         this.errorCarga.set(true);
         this.cargando.set(false);
+        this.listado.emit({ internas: 0, externas: 0, error: true });
       }
     });
   }
@@ -542,10 +558,15 @@ export class PanelDerivacionesComponent implements OnInit {
       next: (datos) => {
         this.internas.set(datos.internas);
         this.externas.set(datos.externas);
+        this.avisarListado();
         this.cambio.emit(datos);
       },
       error: (e: ErrorAlma) => this.notificacion.error(e.mensaje, e)
     });
+  }
+
+  private avisarListado(): void {
+    this.listado.emit({ internas: this.internasVisibles().length, externas: this.externasVisibles().length, error: false });
   }
 
   private fallo(error: ErrorAlma, formulario: FormGroup): void {
