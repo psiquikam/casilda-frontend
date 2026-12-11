@@ -12,8 +12,8 @@
 
 | # | Observación | Qué se hizo | Bandera |
 |---|---|---|---|
-| 1 | Bandeja ordenada del más próximo a vencer al menos próximo | Primero lo que está en plazo (vence antes, va primero); después lo vencido (el que venció hace menos, primero); al final lo cerrado. Decisión de producto: vencidos al final. | Sin bandera (no cambia el contrato; el orden es del servidor) |
-| 2 | Sin contacto efectivo no hay derivaciones | El panel de remisiones de la novedad queda en solo lectura hasta que la atención inicia. El servidor repite la regla. | `contactoEfectivo` |
+| 1 | Bandeja ordenada del más próximo a vencer al menos próximo | Primero lo que está en plazo (vence antes, va primero); después lo vencido (el que venció hace menos, primero); al final lo cerrado. Decisión de producto: vencidos al final. **Desde el 2026-12-11** ese es el orden por defecto: la persona puede ordenar por columna con `sort` (bandera `ordenBandeja`, BE-PP-03 de `pedidos-backend-postrevision-2026-12-11.md`). | Sin bandera (no cambia el contrato; el orden es del servidor) |
+| 2 | Sin contacto efectivo no hay derivaciones | Hasta que la atención inicia Psicología no registra remisiones. **Desde el 2026-12-11** en ese lapso la novedad muestra solo las que abrió APH, en solo lectura y con el título «Remisiones registradas por APH»; si APH no registró ninguna, el panel no aparece. El servidor repite la regla. | `contactoEfectivo` |
 | 3 | El ID de caso se genera al documentar violencias | Al salir del paso «Violencias» con respuesta «Sí» se reserva el `CAS-…` y se muestra en la cabecera. El caso nace con ese número al guardar. | `reservaCaso` |
 | 4 | «Datos de la persona» se abre con el intento efectivo | El bloque aparece cuando hay un contacto efectivo registrado. | `contactoEfectivo` |
 | 5 | Cajas de texto desalineadas en «Contexto de los hechos» | `.spyb-campo` empuja el control al fondo de la celda: las cajas quedan alineadas aunque una etiqueta ocupe dos líneas. | Sin bandera |

@@ -56,7 +56,9 @@ Reglas que valida el mock (`mocks/violeta.validacion.ts`), todas del §6.2 del p
 | `persona.direccion`, `persona.barrio` | Máximo 150 y 80 | `400` |
 | `persona.municipio`, `persona.programa` | Pertenecen a `departamento` y a `unidadAcademica` | `400` |
 | `persona.sede`, `unidadAcademica`, `programa` | No llegan si el vínculo es `EXTERNO` o `SIN_VINCULO` | `400` |
-| `persona.discapacidadOtra` | Obligatorio (3 a 100) solo si `discapacidad` es `OTRA` | `400` |
+| `persona.discapacidades` | **Desde el 2026-12-11 es una lista** (`string[]`, reemplaza a `persona.discapacidad`): códigos del catálogo, sin repetir, y `SIN_DISCAPACIDAD` va solo. Ver BE-PP-01 en `pedidos-backend-postrevision-2026-12-11.md` | `400` |
+| `persona.discapacidadOtra` | Obligatorio (3 a 100) solo si `discapacidades` incluye `OTRA` | `400` |
+| `persona.correoInstitucional` | Clave válida de `persona` (el front la envía siempre, con `null` si está vacía). Máximo 150 y dominio `udea.edu.co`. Ver BE-PP-02 | `400` |
 | Campos codificados | Código activo de su catálogo | `400` |
 | `dimensiones` | Códigos del catálogo, sin repetidos | `400` |
 | `evaluacion.antecedentes`, `evaluacion.analisis` | 10 a 4000 si llegan | `400` |
