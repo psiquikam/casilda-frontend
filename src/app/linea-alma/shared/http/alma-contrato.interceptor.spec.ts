@@ -40,7 +40,7 @@ describe('almaContratoInterceptor', () => {
 
     describe('bloques del Formulario Violeta', () => {
       const violeta = {
-        persona: { ...persona, sexo: 'MUJER', municipio: '05001', discapacidad: 'OTRA' },
+        persona: { ...persona, sexo: 'MUJER', municipio: '05001', discapacidades: ['OTRA'] },
         dimensiones: ['ANSIEDAD'],
         relacionadaConViolencias: true,
         tipologiaViolencias: [{ tipo: 'FISICA', subtipos: [] }],
@@ -54,7 +54,7 @@ describe('almaContratoInterceptor', () => {
       it('con las banderas apagadas no sale a la red ningún campo nuevo', () => {
         const salida = aContratoServidor(violeta, false, SIN_BLOQUES) as Salida;
         for (const campo of ['relacionadaConViolencias', 'tipologiaViolencias', 'contextoHechos', 'evaluacion', 'entidadOtra']) expect(salida[campo]).withContext(campo).toBeUndefined();
-        for (const campo of ['sexo', 'municipio', 'discapacidad', 'fechaNacimiento']) expect(salida.persona[campo]).withContext(campo).toBeUndefined();
+        for (const campo of ['sexo', 'municipio', 'discapacidades', 'fechaNacimiento']) expect(salida.persona[campo]).withContext(campo).toBeUndefined();
         expect(salida.presuntoAgresor).toEqual({ nombres: 'Persona', vinculo: 'OTRO' });
         expect(salida['dimensiones']).toEqual(['ANSIEDAD']);
       });

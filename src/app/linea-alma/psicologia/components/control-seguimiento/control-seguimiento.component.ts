@@ -18,6 +18,7 @@ import { CatalogosAlmaService } from '../../../shared/catalogos/catalogos-alma.s
 import { CaracterizacionFormComponent } from '../../../shared/components/caracterizacion-form/caracterizacion-form.component';
 import {
   GrupoCaracterizacion,
+  ValoresCaracterizacion,
   camposPara,
   construirPersona,
   crearGrupoCaracterizacion,
@@ -82,7 +83,7 @@ const CAMPOS_CARACTERIZACION_BASE: DescripcionCampos = {
 };
 
 interface BorradorControl {
-  caracterizacion: Record<string, string>;
+  caracterizacion: Partial<ValoresCaracterizacion>;
   valoracion: { nivel: RiesgoClinico | ''; descripcion: string };
   dimensiones: string[];
   agresor: ValoresPresuntoOfensor;

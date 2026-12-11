@@ -88,8 +88,14 @@ export interface PersonaAtencionDto {
   sede?: string | null;
   unidadAcademica?: string | null;
   programa?: string | null;
+  /**
+   * Códigos del catálogo `discapacidades` (selección múltiple, 2026-12-11). `SIN_DISCAPACIDAD` no
+   * convive con otros. Reemplaza a `discapacidad`.
+   */
+  discapacidades?: string[] | null;
+  /** @deprecated Solo lectura de registros anteriores al 2026-12-11, que guardaban un único código. El front ya no lo envía. */
   discapacidad?: string | null;
-  /** Obligatorio (3 a 100) solo si `discapacidad` es `OTRA`. */
+  /** Obligatorio (3 a 100) solo si `discapacidades` incluye `OTRA`. */
   discapacidadOtra?: string | null;
 }
 

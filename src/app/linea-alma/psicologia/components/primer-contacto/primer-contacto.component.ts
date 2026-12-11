@@ -18,6 +18,7 @@ import { CatalogosAlmaService } from '../../../shared/catalogos/catalogos-alma.s
 import { CaracterizacionFormComponent } from '../../../shared/components/caracterizacion-form/caracterizacion-form.component';
 import {
   GrupoCaracterizacion,
+  ValoresCaracterizacion,
   camposPara,
   construirPersona,
   crearGrupoCaracterizacion,
@@ -61,7 +62,7 @@ const PASO_POR_PREFIJO: readonly (readonly [string, PasoPrimerContacto])[] = [
 /** Lo que se guarda como borrador local entre pasos (RF-ALMA-005). */
 interface BorradorPrimerContacto {
   consentimiento: ConsentimientoDto | null;
-  caracterizacion: Record<string, string>;
+  caracterizacion: Partial<ValoresCaracterizacion>;
   valoracion: { nivel: RiesgoClinico | ''; descripcion: string };
   dimensiones: string[];
   agresor: {

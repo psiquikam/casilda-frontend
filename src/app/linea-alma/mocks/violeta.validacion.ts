@@ -57,9 +57,9 @@ const CATALOGO_DE_PERSONA: Readonly<Record<string, NombreCatalogo>> = {
   eps: 'eps',
   sede: 'sedes',
   unidadAcademica: 'unidades-academicas',
-  programa: 'programas',
-  discapacidad: 'discapacidades'
+  programa: 'programas'
 };
+const SIN_DISCAPACIDAD = 'SIN_DISCAPACIDAD';
 
 type Objeto = Record<string, unknown>;
 type Faltantes = Record<string, string>;
@@ -111,11 +111,21 @@ function validarPersona(s: AlmaMockStore, persona: Objeto, actual: PersonaAtenci
       if (presente(persona[campo])) faltantes[`persona.${campo}`] = 'No aplica para una persona sin vínculo con la Universidad.';
     }
   }
+  const marcadas = persona['discapacidades'];
+  if (presente(marcadas)) {
+    if (!Array.isArray(marcadas) || marcadas.some((codigo) => !enCatalogo(s, 'discapacidades', codigo))) {
+      faltantes['persona.discapacidades'] = 'Hay una discapacidad que no existe en el catálogo.';
+    } else if (new Set(marcadas).size !== marcadas.length) {
+      faltantes['persona.discapacidades'] = 'Hay una discapacidad repetida.';
+    } else if (marcadas.includes(SIN_DISCAPACIDAD) && marcadas.length > 1) {
+      faltantes['persona.discapacidades'] = '«No tiene discapacidad» no se combina con otras opciones.';
+    }
+  }
   const otra = persona['discapacidadOtra'];
-  if (persona['discapacidad'] === 'OTRA') {
+  if (Array.isArray(marcadas) && marcadas.includes('OTRA')) {
     if (!esTexto(otra) || otra.trim().length < 3 || otra.trim().length > 100) faltantes['persona.discapacidadOtra'] = 'Indique cuál discapacidad (de 3 a 100 caracteres).';
   } else if (presente(otra)) {
-    faltantes['persona.discapacidadOtra'] = 'Solo aplica cuando la discapacidad es «Otra».';
+    faltantes['persona.discapacidadOtra'] = 'Solo aplica cuando entre las discapacidades está «Otra».';
   }
 }
 
