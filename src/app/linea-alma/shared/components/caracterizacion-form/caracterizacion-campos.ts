@@ -49,7 +49,8 @@ export interface CampoCaracterizacion {
   readonly control: ControlCaracterizacion;
   readonly etiqueta: string;
   /** `multiple`: casillas sobre un catálogo; el valor del control es la lista de códigos marcados. */
-  readonly tipo: 'texto' | 'nombre' | 'telefono' | 'correo' | 'catalogo' | 'fecha' | 'multiple';
+  /** `direccion`: texto que no se digita; se arma con el modal de dirección de Equipo de Atención. */
+  readonly tipo: 'texto' | 'nombre' | 'telefono' | 'correo' | 'catalogo' | 'fecha' | 'multiple' | 'direccion';
   readonly catalogo?: NombreCatalogo;
   /** En un campo `multiple`, código que no convive con los demás: marcarlo desmarca el resto, y al revés. */
   readonly excluyente?: string;
@@ -109,7 +110,7 @@ export const CAMPOS_CARACTERIZACION: readonly CampoCaracterizacion[] = [
   { control: 'telefonoAdicional', etiqueta: 'Teléfono adicional', tipo: 'telefono', maxLength: MAX_DIGITOS_TELEFONO, obligatorio: false, placeholder: 'Ej: 6041234567', ayuda: 'Otro número donde se pueda ubicar a la persona. Solo números, de 7 a 10 dígitos.', seccion: 'basicos', ampliado: true },
   { control: 'departamento', etiqueta: 'Departamento de residencia', tipo: 'catalogo', catalogo: 'departamentos', obligatorio: false, seccion: 'ubicacion', ampliado: true },
   { control: 'municipio', etiqueta: 'Municipio de residencia', tipo: 'catalogo', catalogo: 'municipios', dependeDe: 'departamento', obligatorio: false, ayuda: 'Elija primero el departamento.', seccion: 'ubicacion', ampliado: true },
-  { control: 'direccion', etiqueta: 'Dirección', tipo: 'texto', maxLength: 150, obligatorio: false, placeholder: 'Ej: Calle 10 # 20-30', seccion: 'ubicacion', ampliado: true },
+  { control: 'direccion', etiqueta: 'Dirección de residencia', tipo: 'direccion', maxLength: 150, obligatorio: false, ayuda: 'Se captura por partes con el botón, igual que en Equipo de Atención. El barrio va en su propio campo.', seccion: 'ubicacion', ampliado: true },
   { control: 'barrio', etiqueta: 'Barrio', tipo: 'texto', maxLength: 80, obligatorio: false, placeholder: 'Ej: Centro', seccion: 'ubicacion', ampliado: true },
   { control: 'sexo', etiqueta: 'Sexo', tipo: 'catalogo', catalogo: 'sexos', obligatorio: false, seccion: 'salud', ampliado: true },
   { control: 'orientacionSexual', etiqueta: 'Orientación sexual', tipo: 'catalogo', catalogo: 'orientaciones-sexuales', obligatorio: false, ayuda: 'Solo si la persona quiere contarlo. Es opcional.', seccion: 'salud', ampliado: true },

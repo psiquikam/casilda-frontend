@@ -4,8 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { ModalDireccionComponent, DatosModalDireccion } from '../../../../components/modal-direccion/modal-direccion.component';
+import { PartesDireccion, construirDireccion } from '../../../../core/direccion/construir-direccion';
 import { SpybSoloLetrasDirective } from '../../../../seguridad-personas-bienes/shared/spyb-restricciones.directive';
 import { EtiquetaCampoComponent } from '../etiqueta-campo/etiqueta-campo.component';
 import { CatalogosAlmaService } from '../../catalogos/catalogos-alma.service';
@@ -44,7 +48,7 @@ import {
  */
 @Component({
   selector: 'app-caracterizacion-form',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, EtiquetaCampoComponent, SpybSoloLetrasDirective],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, EtiquetaCampoComponent, SpybSoloLetrasDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .car__seccion {
@@ -90,6 +94,21 @@ import {
       outline: var(--focus-ring);
       outline-offset: 2px;
     }
+    .car__direccion {
+      align-items: flex-start;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+    .car__direccion > mat-form-field {
+      flex: 1 1 320px;
+    }
+    .car__direccion-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      padding-block-start: var(--space-1);
+    }
   `,
   template: `
     <div [formGroup]="grupo()">
@@ -127,6 +146,32 @@ import {
               }
             </div>
           </fieldset>
+        } @else if (campo.tipo === 'direccion') {
+          <div class="spyb-campo col-span-full">
+            <app-etiqueta-campo [texto]="campo.etiqueta" [para]="prefijoId() + '-' + campo.control" [obligatorio]="esObligatorio(campo)" [ayuda]="campo.ayuda ?? ''" />
+            <div class="car__direccion">
+              <mat-form-field appearance="outline">
+                <input matInput readonly [formControlName]="campo.control" [id]="prefijoId() + '-' + campo.control" placeholder="No se ha registrado dirección" autocomplete="off" />
+                @if (error(campo); as mensaje) {
+                  <mat-error>{{ mensaje }}</mat-error>
+                }
+              </mat-form-field>
+              @if (!deshabilitado(campo)) {
+                <div class="car__direccion-acciones">
+                  <button type="button" class="boton boton--secundario" (click)="capturarDireccion(campo)">
+                    <mat-icon aria-hidden="true">edit_location_alt</mat-icon>
+                    {{ tieneTexto(campo) ? 'Cambiar dirección' : 'Capturar dirección' }}
+                  </button>
+                  @if (tieneTexto(campo)) {
+                    <button type="button" class="boton boton--secundario" (click)="quitarDireccion(campo)">
+                      <mat-icon aria-hidden="true">delete_outline</mat-icon>
+                      Quitar dirección
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
         } @else if (aplica(campo.control)) {
           <div class="spyb-campo">
             <app-etiqueta-campo [texto]="campo.etiqueta" [para]="prefijoId() + '-' + campo.control" [obligatorio]="esObligatorio(campo)" [ayuda]="campo.ayuda ?? ''" />
@@ -170,6 +215,7 @@ import {
 export class CaracterizacionFormComponent implements OnInit {
   private readonly catalogos = inject(CatalogosAlmaService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialogo = inject(MatDialog);
 
   readonly grupo = input.required<FormGroup>();
   /** Los `id` de los controles son `${prefijoId}-${control}`, para el resumen de errores. */
@@ -224,6 +270,42 @@ export class CaracterizacionFormComponent implements OnInit {
 
   protected marcada(campo: CampoCaracterizacion, codigo: string): boolean {
     return this.marcadas(campo).includes(codigo);
+  }
+
+  protected tieneTexto(campo: CampoCaracterizacion): boolean {
+    const valor = this.valores()[campo.control];
+    return typeof valor === 'string' && valor.trim().length > 0;
+  }
+
+  /**
+   * Abre el modal de dirección de Equipo de Atención y deja el texto armado en el control. El barrio
+   * no entra en el texto (Línea Alma lo guarda en `persona.barrio`) y el modal no deja pasar del tope
+   * del contrato. Como en Equipo de Atención, al cambiar la dirección el modal abre vacío.
+   */
+  protected capturarDireccion(campo: CampoCaracterizacion): void {
+    const control = this.grupo().get(campo.control);
+    if (!control) return;
+    const data: DatosModalDireccion = { sinBarrio: true, longitudMaxima: campo.maxLength };
+    this.dialogo
+      .open<ModalDireccionComponent, DatosModalDireccion, PartesDireccion>(ModalDireccionComponent, { width: '600px', data })
+      .afterClosed()
+      .subscribe({
+        next: (partes) => {
+          if (!partes) return;
+          control.setValue(construirDireccion(partes, { incluirBarrio: false }));
+          control.markAsDirty();
+          control.markAsTouched();
+        },
+        error: () => undefined
+      });
+  }
+
+  protected quitarDireccion(campo: CampoCaracterizacion): void {
+    const control = this.grupo().get(campo.control);
+    if (!control) return;
+    control.setValue('');
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   protected deshabilitado(campo: CampoCaracterizacion): boolean {
