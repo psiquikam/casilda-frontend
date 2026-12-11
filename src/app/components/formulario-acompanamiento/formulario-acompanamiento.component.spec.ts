@@ -126,6 +126,14 @@ describe('FormularioAcompanamientoComponent', () => {
     expect(component.archivosEvidencia.length).toBe(0);
   });
 
+  it('rechaza un archivo mayor de 25 MB y muestra el motivo', () => {
+    const file = new File(['pdf'], 'grande.pdf', { type: 'application/pdf' });
+    Object.defineProperty(file, 'size', { value: 25 * 1024 * 1024 + 1 });
+    component.onArchivosSeleccionados({ target: { files: [file], value: '' } } as unknown as Event);
+    expect(component.archivosEvidencia.length).toBe(0);
+    expect(component.errorEvidencias).toContain('25 MB');
+  });
+
   it('should navigate to /consulta (Bandeja de reparto) upon successful submission', () => {
     const navigateSpy = spyOn(component['router'], 'navigate').and.returnValue(Promise.resolve(true));
     const mockResponse = {
@@ -137,6 +145,9 @@ describe('FormularioAcompanamientoComponent', () => {
     };
 
     spyOn(solicitudService, 'crearAcompanamiento').and.returnValue(of(mockResponse as any));
+    const archivo = new File(['%PDF-'], 'prueba.pdf', { type: 'application/pdf' });
+    component.onArchivosSeleccionados({ target: { files: [archivo], value: '' } } as unknown as Event);
+    const subida = spyOn(solicitudService, 'subirEvidencias').and.returnValue(of([]));
     spyOn(component['dialog'], 'open').and.returnValue({
       afterClosed: () => of(true)
     } as any);
@@ -161,6 +172,7 @@ describe('FormularioAcompanamientoComponent', () => {
     component.enviarSolicitud();
 
     expect(solicitudService.crearAcompanamiento).toHaveBeenCalled();
+    expect(subida).toHaveBeenCalledWith(99, [archivo]);
     const payload = (solicitudService.crearAcompanamiento as jasmine.Spy).calls.mostRecent().args[0];
     expect(payload.datosSolicitante.fechaNacimiento).toBeNull();
     expect(payload.datosSolicitante.vinculoUniversidadId).toBe(2);

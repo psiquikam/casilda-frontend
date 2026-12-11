@@ -76,7 +76,7 @@ v2, `Content-Type: application/json`) y cero o más partes `evidencias`.
 | Regla | Valor en servidor (`ReporteEvidenciaStorageService`) |
 |---|---|
 | Archivos | máximo 5 |
-| Tamaño | 10 MB por archivo, 25 MB en total (`spring.servlet.multipart`) |
+| Tamaño | 25 MB por archivo, 100 MB en total |
 | Tipos | `application/pdf`, `image/jpeg`, `image/png`, `video/mp4`, `video/quicktime`, `video/3gpp` |
 | Firma | se comprueba la cabecera binaria; un PDF que no empieza por `%PDF-` se rechaza |
 | Errores | `400` con `message` y **sin** `validationErrors` (`IllegalArgumentException`) |
@@ -107,7 +107,7 @@ crea igual. Para el canal anónimo esos dos catálogos deben ser públicos (P-RE
 | P-REP-02 | `victima.cargoId` referencia la tabla `cargo` (Psicóloga, Abogada, Psicoorientadora, Coordinadora…), que describe cargos del equipo de atención, no el vínculo de la víctima con la Universidad. El formulario pregunta «Vínculo con la universidad» y no existe «Estudiante». Propuesta: `victima.vinculoUniversidadId` con FK a `vinculoudea`, o un catálogo propio para la víctima. Mientras tanto el front muestra `cargos` tal cual llega. | P0 |
 | P-REP-03 | `validarOtroVinculo` solo acepta «¿Cuál?» cuando el vínculo se llama exactamente «Otro». En QA `vinculos-udea` no tiene «Otro» y el seed lo llama «Otro tipo de vínculo», así que `otroVinculoUniversidad` nunca puede enviarse. Decidir: renombrar la opción a «Otro» o comparar por prefijo. | P1 |
 | P-REP-04 | No existe consulta del reporte por `codigo` para «Seguimiento de trámite». Contrato propuesto en `contrato-consultar-reporte.md`. | P1 |
-| P-REP-05 | `MaxUploadSizeExceededException` (más de 25 MB en total) no tiene handler explícito en `GlobalExceptionHandler`; conviene responder `413` o `400` con mensaje. El front lo evita validando antes. | P2 |
+| P-REP-05 | El frontend valida los límites antes del envío y el backend responde `413` cuando se supera el límite de la solicitud. | P2 |
 
 ### 0.6 Qué hace el frontend desde esta versión
 

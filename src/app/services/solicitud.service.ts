@@ -3,6 +3,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { MaestroDto } from './listas.service';
+import { conTipoDeclarado } from './reporte-caso.service';
+
+export interface EvidenciaSolicitudDto {
+  id: number;
+  nombre: string;
+  tipoContenido: string;
+  tamanoBytes: number;
+}
 
 export interface CorreoSolicitanteDto {
   tipoId: number;
@@ -742,10 +750,18 @@ export class SolicitudService {
     return this.http.post<SolicitudAcompanamientoResponse>(`${this.apiUrl}/acompanamiento`, request);
   }
 
-  subirEvidencias(id: number, archivos: File[]): Observable<unknown[]> {
+  subirEvidencias(id: number, archivos: File[]): Observable<EvidenciaSolicitudDto[]> {
     const formData = new FormData();
-    archivos.forEach((archivo) => formData.append('archivos', archivo, archivo.name));
-    return this.http.post<unknown[]>(`${this.apiUrl}/acompanamiento/${id}/evidencias`, formData);
+    archivos.forEach((archivo) => formData.append('archivos', conTipoDeclarado(archivo), archivo.name));
+    return this.http.post<EvidenciaSolicitudDto[]>(`${this.apiUrl}/acompanamiento/${id}/evidencias`, formData);
+  }
+
+  listarEvidencias(id: number): Observable<EvidenciaSolicitudDto[]> {
+    return this.http.get<EvidenciaSolicitudDto[]>(`${this.apiUrl}/acompanamiento/${id}/evidencias`);
+  }
+
+  descargarEvidencia(id: number, evidenciaId: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/acompanamiento/${id}/evidencias/${evidenciaId}/descarga`, { responseType: 'blob' });
   }
 
   obtenerPorId(id: number): Observable<SolicitudAcompanamientoResponse> {

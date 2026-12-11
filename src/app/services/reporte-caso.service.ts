@@ -143,13 +143,13 @@ export interface ErrorReporteCaso {
 
 /**
  * Límites de evidencias del servidor (`ReporteEvidenciaStorageService`):
- * hasta 5 archivos, 10 MB cada uno y 25 MB en total; PDF, JPG, PNG, MP4, MOV y 3GP.
+ * hasta 5 archivos, 25 MB cada uno y 100 MB en total; PDF, JPG, PNG, MP4, MOV y 3GP.
  * El servidor además comprueba la firma binaria de cada archivo.
  */
 export const LIMITES_EVIDENCIAS = {
   maxArchivos: 5,
-  maxBytesPorArchivo: 10 * 1024 * 1024,
-  maxBytesTotal: 25 * 1024 * 1024,
+  maxBytesPorArchivo: 25 * 1024 * 1024,
+  maxBytesTotal: 100 * 1024 * 1024,
   tiposPorExtension: {
     '.pdf': 'application/pdf',
     '.jpg': 'image/jpeg',
@@ -358,7 +358,7 @@ function tipoEvidencia(archivo: File): string {
 }
 
 /** Algunos navegadores no asignan `type` a .mov/.3gp; el servidor rechaza partes sin tipo conocido. */
-function conTipoDeclarado(archivo: File): File {
+export function conTipoDeclarado(archivo: File): File {
   const tipo = tipoEvidencia(archivo);
   return archivo.type === tipo ? archivo : new File([archivo], archivo.name, { type: tipo, lastModified: archivo.lastModified });
 }
@@ -407,7 +407,7 @@ export function interpretarErrorReporte(error: unknown): ErrorReporteCaso {
     case 401:
       return { mensaje: 'Su sesión expiró y el reporte no se envió. Inicie sesión de nuevo para enviarlo.', campos };
     case 413:
-      return { mensaje: `Las evidencias superan el tamaño permitido (${enMegas(LIMITES_EVIDENCIAS.maxBytesTotal)} en total). Quite algún archivo e intente de nuevo.`, campos };
+      return { mensaje: `Las evidencias superan el tamaño permitido (${enMegas(LIMITES_EVIDENCIAS.maxBytesPorArchivo)} por archivo y ${enMegas(LIMITES_EVIDENCIAS.maxBytesTotal)} en total). Quite algún archivo e intente de nuevo.`, campos };
     case 429:
       return { mensaje: 'Se han enviado varios reportes en poco tiempo. Espere unos minutos e intente de nuevo.', campos };
     case 400: {

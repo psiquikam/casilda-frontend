@@ -18,7 +18,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ModalCorreoComponent } from '../modal-correo/modal-correo.component';
 import { ModalTelefonoComponent } from '../modal-telefono/modal-telefono.component';
 import { ListasService, MaestroDto } from '../../services/listas.service';
-import { SolicitudService, UpdateSolicitudDto } from '../../services/solicitud.service';
+import { EvidenciaSolicitudDto, SolicitudService, UpdateSolicitudDto } from '../../services/solicitud.service';
+import { ACEPTA_EVIDENCIAS, LIMITES_EVIDENCIAS, validarEvidencias } from '../../services/reporte-caso.service';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 import {
   limpiarDocumento,
@@ -75,6 +76,13 @@ export class ModalDetalleSolicitudComponent implements OnInit {
   private snackBar = inject(MatSnackBar);
   detalleForm!: FormGroup;
   guardando = false;
+  evidencias: EvidenciaSolicitudDto[] = [];
+  archivosPendientes: File[] = [];
+  errorEvidencias: string | null = null;
+  cargandoEvidencias = false;
+  errorCargaEvidencias = false;
+  subiendoEvidencias = false;
+  readonly aceptaEvidencias = ACEPTA_EVIDENCIAS;
 
   tiposDocumento: MaestroDto[] = [];
   identidadesGenero: MaestroDto[] = [];
@@ -261,6 +269,84 @@ export class ModalDetalleSolicitudComponent implements OnInit {
     if (this.data.modo === 'visualizar') {
       this.detalleForm.disable();
     }
+    this.cargarEvidencias();
+  }
+
+  cargarEvidencias(): void {
+    const id = this.data?.info?.solicitudId;
+    if (typeof id !== 'number') {
+      this.errorCargaEvidencias = true;
+      this.errorEvidencias = 'No fue posible identificar la solicitud.';
+      return;
+    }
+    this.cargandoEvidencias = true;
+    this.solicitudService.listarEvidencias(id).subscribe({
+      next: (evidencias) => {
+        this.evidencias = evidencias;
+        this.cargandoEvidencias = false;
+        this.errorCargaEvidencias = false;
+        this.errorEvidencias = null;
+      },
+      error: (error) => {
+        this.cargandoEvidencias = false;
+        this.errorCargaEvidencias = true;
+        this.errorEvidencias = 'No fue posible consultar las evidencias.';
+        this.notificacion.error(this.errorEvidencias, error);
+      }
+    });
+  }
+
+  seleccionarEvidencias(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivos = Array.from(input.files ?? []);
+    input.value = '';
+    if (!archivos.length) return;
+    let error = validarEvidencias(archivos);
+    if (!error && this.evidencias.length + archivos.length > LIMITES_EVIDENCIAS.maxArchivos) {
+      error = 'Puede adjuntar máximo 5 evidencias en total.';
+    }
+    const total = this.evidencias.reduce((suma, archivo) => suma + archivo.tamanoBytes, 0)
+      + archivos.reduce((suma, archivo) => suma + archivo.size, 0);
+    if (!error && total > LIMITES_EVIDENCIAS.maxBytesTotal) {
+      error = 'Las evidencias superan en conjunto los 100 MB permitidos.';
+    }
+    this.errorEvidencias = error;
+    this.archivosPendientes = error ? [] : archivos;
+  }
+
+  adjuntarEvidencias(): void {
+    const id = this.data?.info?.solicitudId;
+    if (typeof id !== 'number' || !this.archivosPendientes.length || this.subiendoEvidencias || this.errorCargaEvidencias) return;
+    this.subiendoEvidencias = true;
+    this.solicitudService.subirEvidencias(id, this.archivosPendientes).subscribe({
+      next: (nuevas) => {
+        this.evidencias = [...this.evidencias, ...nuevas];
+        this.archivosPendientes = [];
+        this.subiendoEvidencias = false;
+        this.errorEvidencias = null;
+      },
+      error: (error) => {
+        this.subiendoEvidencias = false;
+        this.errorEvidencias = 'No fue posible adjuntar las evidencias. Intente de nuevo.';
+        this.notificacion.error(this.errorEvidencias, error);
+      }
+    });
+  }
+
+  descargarEvidencia(evidencia: EvidenciaSolicitudDto): void {
+    const id = this.data?.info?.solicitudId;
+    if (typeof id !== 'number') return;
+    this.solicitudService.descargarEvidencia(id, evidencia.id).subscribe({
+      next: (archivo) => {
+        const url = URL.createObjectURL(archivo);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = evidencia.nombre;
+        enlace.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (error) => this.notificacion.error('No fue posible descargar la evidencia.', error)
+    });
   }
 
   get maxLongitudDocumento(): number {
