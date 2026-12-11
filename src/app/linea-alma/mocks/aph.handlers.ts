@@ -158,6 +158,7 @@ const crearAtencion = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
       apellidos: persona.apellidos ?? null,
       telefonoPrincipal: persona.telefonoPrincipal ?? null,
       correoPersonal: persona.correoPersonal ?? null,
+      correoInstitucional: persona.correoInstitucional ?? null,
       ciudad: persona.ciudad ?? null,
       estrato: persona.estrato ?? null,
       fechaNacimiento: persona.fechaNacimiento ?? null,

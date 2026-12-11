@@ -1,4 +1,5 @@
 import { BLOQUES_FORMULARIO_VIOLETA, SIN_BLOQUES } from '../shared/bloques/bloques-alma';
+import { construirPersona, crearGrupoCaracterizacion } from '../shared/components/caracterizacion-form/caracterizacion-campos';
 import { AtencionAphDto, DerivacionInternaDto, RutaExternaDto } from '../shared/types/alma-dto';
 import { CasoDto, DiagnosticoDto, NovedadPsicologiaDto, PrimerContactoRespuestaDto } from '../shared/types/alma-psicologia-dto';
 import { almaMockStore } from './alma-mock-store';
@@ -135,6 +136,29 @@ describe('manejadores mock del Formulario Violeta', () => {
       expect(atencion.persona.sexo).toBeUndefined();
       expect(atencion.persona.discapacidad).toBeUndefined();
       expect(atencion.persona.correoPersonal).toBe('persona@ejemplo.test');
+    });
+
+    it('guarda lo que arma `construirPersona()`, con correo institucional o sin él', () => {
+      const version = tomar();
+      const formulario = crearGrupoCaracterizacion();
+      formulario.patchValue({ telefonoPrincipal: '3000000000', correoInstitucional: '' });
+      const sinCorreo = primerContacto(base(version, { relacionadaConViolencias: false, persona: construirPersona(formulario.getRawValue(), true) }));
+      expect(sinCorreo.estado).withContext(JSON.stringify(sinCorreo.cuerpo)).toBe(201);
+    });
+
+    it('el correo institucional se guarda con el resto del formulario y exige el dominio de la UdeA', () => {
+      const version = tomar();
+      const formulario = crearGrupoCaracterizacion();
+      formulario.patchValue({ telefonoPrincipal: '3000000000', correoInstitucional: 'persona.ficticia@udea.edu.co' });
+      const persona = construirPersona(formulario.getRawValue(), true);
+
+      const ajeno = primerContacto(base(version, { relacionadaConViolencias: false, persona: { ...persona, correoInstitucional: 'persona@ejemplo.test' } }));
+      expect(Object.keys(detalles(ajeno))).toEqual(['persona.correoInstitucional']);
+
+      const r = primerContacto(base(version, { relacionadaConViolencias: false, persona }));
+      expect(r.estado).withContext(JSON.stringify(r.cuerpo)).toBe(201);
+      const caso = llamar('GET', `/casos/${(r.cuerpo as PrimerContactoRespuestaDto).numeroCaso}`).cuerpo as CasoDto;
+      expect(caso.primerContacto?.persona.correoInstitucional).toBe('persona.ficticia@udea.edu.co');
     });
 
     it('un campo desconocido es 400, en cualquier nivel', () => {

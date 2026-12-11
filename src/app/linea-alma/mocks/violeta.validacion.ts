@@ -1,5 +1,6 @@
 import { validarTipologiaContraCatalogo } from '../psicologia/dominio/violencias';
 import { AGRESOR_VIOLENCIAS, CAMPOS_PRIMER_CONTACTO_POR_BLOQUE, PERSONA_AMPLIADA, PERSONA_EXTENSIONES } from '../shared/bloques/bloques-alma';
+import { REGEX_CORREO_UDEA } from '../shared/components/caracterizacion-form/caracterizacion-campos';
 import { PersonaAtencionDto } from '../shared/types/alma-dto';
 import { ContextoHechosDto, EvaluacionDto, TipologiaViolenciaDto } from '../shared/types/alma-psicologia-dto';
 import { NombreCatalogo } from '../shared/types/alma.types';
@@ -34,9 +35,12 @@ const PERSONA_BASE = [
   'correoPersonal',
   'ciudad',
   'estrato',
-  // El mock habla el contrato del front: estos tres los retira `almaContratoInterceptor` antes de salir a la red.
+  // El mock habla el contrato del front: estos los retira `almaContratoInterceptor` antes de salir a la red.
+  // `correoInstitucional` viaja siempre en `construirPersona()`: si falta aquí, ningún primer contacto se guarda.
+  'correoInstitucional',
   ...PERSONA_EXTENSIONES
 ];
+const MAX_CORREO = 150;
 const AGRESOR_BASE = ['nombres', 'apellidos', 'vinculo', 'convivencia', 'observaciones'];
 const CONTEXTO = ['ambito', 'lugar', 'enActividadMisional', 'actividadMisional'];
 const EVALUACION = ['antecedentes', 'diagnosticoPrincipal', 'tipoDiagnostico', 'analisis'];
@@ -81,6 +85,10 @@ function padreDe(s: AlmaMockStore, catalogo: string, codigo: unknown): string | 
 function validarPersona(s: AlmaMockStore, persona: Objeto, actual: PersonaAtencionDto, faltantes: Faltantes): void {
   const ampliada = s.bloques.caracterizacionAmpliada;
   listaCerrada(persona, ampliada ? [...PERSONA_BASE, ...PERSONA_AMPLIADA] : PERSONA_BASE, 'persona.', faltantes);
+  const institucional = persona['correoInstitucional'];
+  if (presente(institucional) && (!esTexto(institucional) || institucional.length > MAX_CORREO || !REGEX_CORREO_UDEA.test(institucional.trim()))) {
+    faltantes['persona.correoInstitucional'] = 'El correo institucional debe terminar en @udea.edu.co.';
+  }
   if (!ampliada) return;
 
   if (presente(persona['telefonoAdicional']) && !PATRON_TELEFONO.test(String(persona['telefonoAdicional']))) {

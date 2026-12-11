@@ -1,4 +1,5 @@
 import { ClaveOrdenBandeja, compararBandeja } from '../psicologia/dominio/orden-bandeja';
+import { REGEX_CORREO_UDEA } from '../shared/components/caracterizacion-form/caracterizacion-campos';
 import { semaforoDe } from '../shared/sla/sla';
 import { AtencionAphDto, CierreAtencionDto, NotaAtencionDto, PaginaAlma, PersonaAtencionDto } from '../shared/types/alma-dto';
 import {
@@ -277,12 +278,15 @@ const actualizarPersonaNovedad = (p: PeticionMock, s: AlmaMockStore): RespuestaM
   const faltantes: Record<string, string> = {};
   if (datos.telefonoPrincipal && !PATRON_TELEFONO.test(datos.telefonoPrincipal)) faltantes['persona.telefonoPrincipal'] = 'Escriba solo números (de 7 a 15 dígitos).';
   if (datos.correoPersonal && !PATRON_CORREO.test(datos.correoPersonal)) faltantes['persona.correoPersonal'] = 'Escriba un correo válido.';
+  if (datos.correoInstitucional && !REGEX_CORREO_UDEA.test(String(datos.correoInstitucional).trim())) {
+    faltantes['persona.correoInstitucional'] = 'El correo institucional debe terminar en @udea.edu.co.';
+  }
   if (datos.fechaNacimiento && (Number.isNaN(Date.parse(datos.fechaNacimiento)) || Date.parse(datos.fechaNacimiento) > s.ahora().getTime())) {
     faltantes['persona.fechaNacimiento'] = 'La fecha de nacimiento no es válida.';
   }
   if (Object.keys(faltantes).length) return validacion(faltantes);
 
-  const editable = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad', 'telefonoPrincipal', 'correoPersonal', 'ciudad', 'estrato'] as const;
+  const editable = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad', 'telefonoPrincipal', 'correoPersonal', 'correoInstitucional', 'ciudad', 'estrato'] as const;
   const persona: PersonaAtencionDto = { ...atencion.persona };
   for (const campo of editable) {
     if (campo in datos) (persona as unknown as Record<string, unknown>)[campo] = datos[campo] ?? null;
