@@ -752,8 +752,10 @@ Rama `fix/08/25/casilda/mod-postrevisiones-psicologia`. Pedidos a Backend, escri
 - **Dirección de residencia.** Psicología la captura con `ModalDireccionComponent`, el mismo de Equipo de Atención, y queda en un
   campo de solo lectura con «Cambiar» y «Quitar». El barrio sigue en su campo y el modal no deja pasar de 150 caracteres. El modal
   sin datos se comporta como antes. No cambia el contrato.
-- **Sin hacer:** recorrido manual en el navegador, pruebas de componente de la bandeja, de la novedad y del panel de remisiones, y
-  reemplazar las tres copias del armado de la dirección (`registro-caso`, `registro-atencion`, `atencion-pr`) por `construirDireccion()`.
+- **`construirDireccion()` en Equipo de Atención.** `registro-caso`, `registro-atencion` y `atencion-pr` dejan su copia del armado
+  de la dirección y usan la función compartida. El texto es el mismo; una prueba lo compara con el armado anterior. Única
+  diferencia: ya no quedan espacios sueltos junto a `#` y `-` ni un «, Barrio» vacío si alguien escribe solo espacios.
+- **Sin hacer:** recorrido manual en el navegador y pruebas de componente de la bandeja, de la novedad y del panel de remisiones.
 - **Hallazgos sin tocar:** «Datos de la persona» monta la caracterización con perfil APH (Psicología no ve allí dirección ni
   discapacidad) y «Ciudad de residencia» en texto libre duplica departamento y municipio.
 

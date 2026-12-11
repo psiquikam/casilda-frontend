@@ -20,6 +20,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { AuthService } from '../../../services/auth.service';
 import { ModalDireccionComponent } from '../../modal-direccion/modal-direccion.component';
+import { construirDireccion } from '../../../core/direccion/construir-direccion';
 import { ModalDiscapacidadComponent } from '../../modal-discapacidad/modal-discapacidad.component';
 import { ModalCorreoComponent } from '../../modal-correo/modal-correo.component';
 import { ModalTelefonoComponent } from '../../modal-telefono/modal-telefono.component';
@@ -682,14 +683,11 @@ export class AtencionPrComponent implements OnInit {
         return;
       }
 
-      const { viaPrincipal, numeroVia, letraVia, numeroCruce, placa, barrio, complemento } = result;
-      const letra = letraVia ? ` ${letraVia}` : '';
-      const comp = complemento ? `, ${complemento}` : '';
-      const barr = barrio ? `, Barrio ${barrio}` : '';
-      const direccionFinal = `${viaPrincipal} ${numeroVia}${letra} #${numeroCruce}-${placa}${barr}${comp}`;
+      // Mismo texto de siempre, con el barrio dentro: lo arma la función compartida.
+      const direccionFinal = construirDireccion(result);
 
       this.registroCasoForm.patchValue(
-        { direccionResidencia: direccionFinal.replace(/\s+/g, ' ').trim() },
+        { direccionResidencia: direccionFinal },
         { emitEvent: false }
       );
     });

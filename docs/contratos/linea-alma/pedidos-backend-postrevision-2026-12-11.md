@@ -190,5 +190,5 @@ Se dejan anotados para que Backend no los busque.
 - «Datos de la persona» de la novedad monta la caracterización con el perfil de APH: Psicología no ve ni corrige allí la dirección ni
   la discapacidad. Solo las ve en el primer contacto y en los controles.
 - «Ciudad de residencia» es texto libre y convive con departamento y municipio por catálogo.
-- El armado del texto de la dirección está copiado en `registro-caso`, `registro-atencion` y `atencion-pr`. Ya existe la función
-  compartida `construirDireccion()`; esas tres pantallas no se tocaron en este lote.
+- El armado del texto de la dirección ya no está copiado: `registro-caso`, `registro-atencion` y `atencion-pr` usan la función
+  compartida `construirDireccion()`. El texto que guardan es el mismo de antes.
