@@ -86,7 +86,7 @@
   </form>
 
   <div aria-live="polite" class="visually-hidden">
-    @if (!cargando() && !error()) { {{ total() }} resultados. }
+    @if (!cargando() && !error()) { {{ total() }} resultados, {{ descripcionOrden() }}. }
   </div>
 
   @if (cargando()) {
@@ -108,20 +108,24 @@
       @if (conControles) { {{ total() }} {{ total() === 1 ? 'pendiente' : 'pendientes' }} } @else { {{ total() }} {{ total() === 1 ? 'novedad' : 'novedades' }} }
       · se actualiza cada 30 segundos
       @if (ultimaActualizacion(); as u) { (última vez {{ u | date: 'h:mm:ss a' }}) }
+      @if (conOrden) { · pulse el título de una columna para ordenar toda la bandeja por ella }
     </p>
     <div class="bandeja__tabla-contenedor alma-tarjeta">
-      <table class="bandeja__tabla" aria-label="Pendientes de Psicología: primero lo que está en plazo, de lo más próximo a vencer a lo menos próximo; después lo vencido">
+      <table class="bandeja__tabla" [attr.aria-label]="'Pendientes de Psicología: ' + descripcionOrden()">
         <thead>
           <tr>
-            <th scope="col">Código</th>
-            @if (conControles) { <th scope="col">Tipo</th> }
-            <th scope="col">Persona</th>
-            <th scope="col">Triaje</th>
-            <th scope="col">Canal</th>
-            <th scope="col">Derivada</th>
-            <th scope="col">{{ conControles ? 'Plazo o fecha del control' : 'Plazo de primer contacto' }}</th>
-            <th scope="col">Estado</th>
-            <th scope="col">{{ conControles ? 'A cargo' : 'Tomada por' }}</th>
+            @for (columna of columnas(); track columna.id) {
+              <th scope="col" [attr.aria-sort]="conOrden ? ariaSort(columna.id) : null">
+                @if (conOrden) {
+                  <button type="button" class="bandeja__orden" [class.bandeja__orden--activo]="ariaSort(columna.id) !== 'none'" (click)="ordenarPor(columna.id)">
+                    {{ columna.texto }}
+                    <mat-icon aria-hidden="true">{{ iconoOrden(columna.id) }}</mat-icon>
+                  </button>
+                } @else {
+                  {{ columna.texto }}
+                }
+              </th>
+            }
             <th scope="col"><span class="visually-hidden">Acciones</span></th>
           </tr>
         </thead>

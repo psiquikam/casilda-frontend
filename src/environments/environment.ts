@@ -66,7 +66,10 @@ export const environment = {
       /** Cada control de seguimiento usa el Formulario Violeta; las remisiones guardan origen y no se duplican. */
       controlesVioleta: true,
       /** Los controles programados aparecen en la bandeja compartida y otra profesional puede tomarlos. */
-      seguimientosEnBandeja: true
+      seguimientosEnBandeja: true,
+      // Ajustes del 2026-12-11 (`pedidos-backend-postrevision-2026-12-11.md`).
+      /** La bandeja de Psicología se ordena por columna: envía `sort=columna,direccion` (BE-PP-03). */
+      ordenBandeja: true
     },
     mocks: {
       catalogos: true,

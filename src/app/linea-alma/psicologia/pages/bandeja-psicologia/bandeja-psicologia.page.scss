@@ -83,6 +83,42 @@
   }
 }
 
+// Encabezado que ordena: se ve como el título de la columna, con un ícono que indica la dirección.
+.bandeja__orden {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  margin: calc(var(--space-3) * -1) 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  mat-icon {
+    width: var(--font-size-md);
+    height: var(--font-size-md);
+    font-size: var(--font-size-md);
+    color: var(--color-text-secondary);
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  &--activo mat-icon {
+    color: var(--color-primary);
+  }
+}
+
 .bandeja__codigo {
   font-family: var(--font-mono);
   white-space: nowrap;
