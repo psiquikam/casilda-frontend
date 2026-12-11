@@ -242,9 +242,11 @@ describe('validarEvidencias', () => {
   it('should reject too many files, oversized files, empty files and the total limit', () => {
     const seis = Array.from({ length: LIMITES_EVIDENCIAS.maxArchivos + 1 }, (_, i) => archivo(`${i}.png`, MB, 'image/png'));
     expect(validarEvidencias(seis)).toContain(`máximo ${LIMITES_EVIDENCIAS.maxArchivos}`);
-    expect(validarEvidencias([archivo('grande.mp4', 11 * MB, 'video/mp4')])).toContain('10 MB');
+    expect(validarEvidencias([archivo('grande.mp4', 25 * MB + 1, 'video/mp4')])).toContain('25 MB');
     expect(validarEvidencias([archivo('vacio.pdf', 0, 'application/pdf')])).toContain('vacío');
-    expect(validarEvidencias([archivo('a.mp4', 9 * MB, 'video/mp4'), archivo('b.mp4', 9 * MB, 'video/mp4'), archivo('c.mp4', 9 * MB, 'video/mp4')])).toContain('25 MB');
+    const cuatro = Array.from({ length: 4 }, (_, i) => archivo(`${i}.pdf`, 25 * MB, 'application/pdf'));
+    expect(validarEvidencias(cuatro)).toBeNull();
+    expect(validarEvidencias([...cuatro, archivo('extra.pdf', 1, 'application/pdf')])).toContain('100 MB');
   });
 });
 

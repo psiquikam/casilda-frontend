@@ -1213,7 +1213,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     }
 
     this.registroVbgDatos.obtenerPorId(caso.solicitudId).subscribe({
-      next: (solicitud) => abrirDialogo(solicitud),
+      next: (solicitud) => abrirDialogo({ ...solicitud, solicitudId: caso.solicitudId }),
       error: (error) => this.notificacion.error('No fue posible cargar el detalle de la solicitud.', error)
     });
   }

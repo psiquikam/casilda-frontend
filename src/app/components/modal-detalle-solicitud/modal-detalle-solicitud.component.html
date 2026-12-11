@@ -316,6 +316,36 @@
               <input matInput formControlName="evidenciasResumen">
             </mat-form-field>
           </div>
+          <section aria-label="Evidencias de la solicitud">
+            <h3>Evidencias y documentos adjuntos</h3>
+            @if (cargandoEvidencias) {
+              <p>Cargando evidencias...</p>
+            } @else if (evidencias.length === 0 && !errorEvidencias) {
+              <p>No hay evidencias adjuntas.</p>
+            }
+            @for (evidencia of evidencias; track evidencia.id) {
+              <div>
+                <span>{{ evidencia.nombre }}</span>
+                <button mat-button type="button" (click)="descargarEvidencia(evidencia)">Descargar</button>
+              </div>
+            }
+            @if (!esVisualizacion) {
+              <p>Hasta 5 archivos (PDF, JPG, PNG, MP4, MOV o 3GP): máximo 25 MB cada uno y 100 MB en total.</p>
+              <input type="file" multiple [accept]="aceptaEvidencias" [disabled]="cargandoEvidencias || subiendoEvidencias || errorCargaEvidencias"
+                aria-label="Seleccionar evidencias de la solicitud" (change)="seleccionarEvidencias($event)">
+              @for (archivo of archivosPendientes; track $index) {
+                <p>{{ archivo.name }}</p>
+              }
+              <button mat-button type="button" [disabled]="!archivosPendientes.length || subiendoEvidencias"
+                (click)="adjuntarEvidencias()">Adjuntar archivos</button>
+            }
+            @if (errorEvidencias) {
+              <p role="alert" style="color: var(--color-error, #b00020);">{{ errorEvidencias }}</p>
+            }
+            @if (errorCargaEvidencias) {
+              <button mat-button type="button" (click)="cargarEvidencias()">Reintentar consulta</button>
+            }
+          </section>
         </div>
       </mat-tab>
 

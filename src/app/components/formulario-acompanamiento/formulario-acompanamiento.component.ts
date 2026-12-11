@@ -29,6 +29,7 @@ import { ModalTelefonoComponent } from '../modal-telefono/modal-telefono.compone
 import { ResumenErroresComponent } from '../../core/a11y/resumen-errores.component';
 import { DescripcionCampos, ErrorFormulario, recolectarErrores } from '../../core/a11y/errores-formulario';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
+import { ACEPTA_EVIDENCIAS, validarEvidencias } from '../../services/reporte-caso.service';
 import { ordenarOpciones } from '../../core/catalogos/ordenar-opciones';
 import {
   documentoEsAlfanumerico,
@@ -99,6 +100,8 @@ export class FormularioAcompanamientoComponent implements OnInit {
   }
 
   archivosEvidencia: { nombre: string; tamano: string; file: File }[] = [];
+  errorEvidencias: string | null = null;
+  readonly aceptaEvidencias = ACEPTA_EVIDENCIAS;
 
   constructor() {
     this.listasService.listas$
@@ -410,8 +413,15 @@ export class FormularioAcompanamientoComponent implements OnInit {
 
   onArchivosSeleccionados(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (input.files) {
-      for (const file of Array.from(input.files)) {
+    const archivos = Array.from(input.files ?? []);
+    input.value = '';
+    if (archivos.length) {
+      this.errorEvidencias = validarEvidencias([...this.archivosEvidencia.map(a => a.file), ...archivos]);
+      if (this.errorEvidencias) {
+        this.notificacion.error(this.errorEvidencias);
+        return;
+      }
+      for (const file of archivos) {
         const tamanoFormateado = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
         this.archivosEvidencia.push({
           nombre: file.name,
@@ -419,12 +429,12 @@ export class FormularioAcompanamientoComponent implements OnInit {
           file
         });
       }
-      input.value = '';
     }
   }
 
   eliminarArchivo(index: number): void {
     this.archivosEvidencia.splice(index, 1);
+    this.errorEvidencias = null;
   }
 
   get esVictimarioUdea(): boolean {
@@ -488,6 +498,10 @@ export class FormularioAcompanamientoComponent implements OnInit {
   }
 
   enviarSolicitud(): void {
+    if (this.errorEvidencias) {
+      this.notificacion.error(this.errorEvidencias);
+      return;
+    }
     if (this.acompanamientoForm.invalid) {
       this.acompanamientoForm.markAllAsTouched();
       // Nueva referencia en cada intento para que el resumen recupere el foco.
@@ -626,8 +640,11 @@ export class FormularioAcompanamientoComponent implements OnInit {
     const archivos = this.archivosEvidencia.map((evidencia) => evidencia.file);
     this.solicitudService.crearAcompanamiento(payload).pipe(
       switchMap((resp) => {
-        if (!resp?.id || archivos.length === 0) {
+        if (archivos.length === 0) {
           return of({ resp, errorEvidencias: null });
+        }
+        if (!resp?.id) {
+          return of({ resp, errorEvidencias: new Error('La respuesta no incluyó el identificador de la solicitud.') });
         }
         return this.solicitudService.subirEvidencias(resp.id, archivos).pipe(
           map(() => ({ resp, errorEvidencias: null })),
@@ -653,7 +670,7 @@ export class FormularioAcompanamientoComponent implements OnInit {
 
         if (errorEvidencias) {
           this.notificacion.error(
-            'La solicitud se creó, pero no fue posible adjuntar las evidencias. Puede agregarlas al editar la solicitud.',
+            'La solicitud se creó, pero no fue posible adjuntar las evidencias. Solicite a coordinación que las agregue.',
             errorEvidencias
           );
         }
@@ -679,6 +696,7 @@ export class FormularioAcompanamientoComponent implements OnInit {
         this.correoRegistrados = [];
         this.telefonosRegistrados = [];
         this.archivosEvidencia = [];
+        this.errorEvidencias = null;
       },
       error: (error) => {
         this.enviando = false;
@@ -700,6 +718,7 @@ export class FormularioAcompanamientoComponent implements OnInit {
       this.correoRegistrados = [];
       this.telefonosRegistrados = [];
       this.archivosEvidencia = [];
+      this.errorEvidencias = null;
     }
   }
 }

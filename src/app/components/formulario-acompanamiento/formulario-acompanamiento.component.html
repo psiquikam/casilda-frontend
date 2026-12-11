@@ -685,16 +685,20 @@
               <mat-icon aria-hidden="true" color="primary">attach_file</mat-icon>
               <span>Evidencias y documentos adjuntos (opcional)</span>
             </h3>
-            <p class="selector-subtitle">Adjunte archivos de evidencia que respalden la solicitud (capturas de pantalla, audios, documentos o fotos):</p>
+            <p class="selector-subtitle">Adjunte archivos de evidencia que respalden la solicitud:</p>
 
-            <div class="upload-zone" (click)="fileInput.click()" (keydown.enter)="fileInput.click()" tabindex="0" role="button" aria-label="Seleccionar o arrastrar archivos de evidencia">
+            <div class="upload-zone" (click)="fileInput.click()" (keydown.enter)="fileInput.click()" tabindex="0" role="button" aria-label="Seleccionar archivos de evidencia">
               <mat-icon aria-hidden="true">cloud_upload</mat-icon>
               <div class="upload-zone-content">
-                <p>Haga clic o arrastre aquí archivos de evidencia</p>
-                <span class="upload-hint">Formatos permitidos: imágenes, documentos PDF, audios. Tamaño máx. recomendado: 20MB.</span>
+                <p>Haga clic para seleccionar archivos de evidencia</p>
+                <span class="upload-hint">Hasta 5 archivos (PDF, JPG, PNG, MP4, MOV o 3GP): máximo 25 MB cada uno y 100 MB en total.</span>
               </div>
-              <input type="file" #fileInput multiple (change)="onArchivosSeleccionados($event)" style="display: none;">
+              <input type="file" #fileInput multiple [accept]="aceptaEvidencias" (change)="onArchivosSeleccionados($event)" style="display: none;">
             </div>
+            @if (errorEvidencias) {
+              <p role="alert" style="color: var(--color-error, #b00020);">{{ errorEvidencias }}</p>
+              <button mat-button type="button" (click)="errorEvidencias = null">Descartar selección rechazada</button>
+            }
 
             @if (archivosEvidencia.length > 0) {
               <div class="table-responsive" style="max-height: 200px;">
