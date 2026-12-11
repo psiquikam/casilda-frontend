@@ -12,6 +12,18 @@ import { of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { MaestroDto } from '../../services/listas.service';
 import { MatIconModule } from '@angular/material/icon';
+import { construirDireccion } from '../../core/direccion/construir-direccion';
+
+/**
+ * Ajustes opcionales del modal. Sin ellos se comporta como siempre (Equipo de Atención).
+ * Los usa Línea Alma, que guarda el barrio en un campo aparte y tiene tope de longitud en el servidor.
+ */
+export interface DatosModalDireccion {
+  /** No pide el barrio: quien abre el modal lo captura en su propio campo. */
+  sinBarrio?: boolean;
+  /** Tope de caracteres de la dirección ya armada. Si se supera no se puede aceptar. */
+  longitudMaxima?: number;
+}
 
 @Component({
     selector: 'app-modal-direccion',
@@ -38,8 +50,23 @@ export class ModalDireccionComponent implements OnInit {
 
   constructor(
     public dialogRef: MatDialogRef<ModalDireccionComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: any
+    @Inject(MAT_DIALOG_DATA) public data: DatosModalDireccion | null
   ) { }
+
+  get sinBarrio(): boolean {
+    return this.data?.sinBarrio === true;
+  }
+
+  get longitudMaxima(): number | null {
+    return this.data?.longitudMaxima ?? null;
+  }
+
+  /** La dirección armada supera el tope de quien abrió el modal. */
+  get excedeLongitud(): boolean {
+    const maxima = this.longitudMaxima;
+    if (!maxima || this.direccionForm.invalid) return false;
+    return construirDireccion(this.direccionForm.getRawValue(), { incluirBarrio: !this.sinBarrio }).length > maxima;
+  }
 
   ngOnInit(): void {
     this.inicializarFormulario();
@@ -77,7 +104,7 @@ export class ModalDireccionComponent implements OnInit {
   }
 
   guardar(): void {
-    if (this.direccionForm.valid) {
+    if (this.direccionForm.valid && !this.excedeLongitud) {
       const formValue = this.direccionForm.getRawValue();
 
       this.dialogRef.close({

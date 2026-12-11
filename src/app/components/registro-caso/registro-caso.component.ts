@@ -25,6 +25,7 @@ import { Router } from '@angular/router';
 import { forkJoin, Observable } from 'rxjs';
 
 import { ModalDireccionComponent } from '../modal-direccion/modal-direccion.component';
+import { construirDireccion } from '../../core/direccion/construir-direccion';
 import { ModalDiscapacidadComponent } from '../modal-discapacidad/modal-discapacidad.component';
 import { ModalCorreoComponent } from '../modal-correo/modal-correo.component';
 import { ModalTelefonoComponent } from '../modal-telefono/modal-telefono.component';
@@ -955,13 +956,10 @@ export class RegistroCasoComponent implements OnInit {
     const dialogRef = this.dialog.open(ModalDireccionComponent, { width: '600px' });
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        const { viaPrincipal, numeroVia, letraVia, numeroCruce, placa, barrio, complemento } = result;
-        const letra = letraVia ? ` ${letraVia}` : '';
-        const comp = complemento ? `, ${complemento}` : '';
-        const barr = barrio ? `, Barrio ${barrio}` : '';
-        const direccionFinal = `${viaPrincipal} ${numeroVia}${letra} #${numeroCruce}-${placa}${barr}${comp}`;
+        // Mismo texto de siempre, con el barrio dentro: lo arma la función compartida.
+        const direccionFinal = construirDireccion(result);
         this.casoForm.patchValue({
-          direccionResidencia: direccionFinal.replace(/\s+/g, ' ').trim()
+          direccionResidencia: direccionFinal
         });
       }
     });

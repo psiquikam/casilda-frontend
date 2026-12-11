@@ -48,8 +48,12 @@ export interface CampoCaracterizacion {
   /** Nombre del control y del campo en `persona` del DTO. */
   readonly control: ControlCaracterizacion;
   readonly etiqueta: string;
-  readonly tipo: 'texto' | 'nombre' | 'telefono' | 'correo' | 'catalogo' | 'fecha';
+  /** `multiple`: casillas sobre un catálogo; el valor del control es la lista de códigos marcados. */
+  /** `direccion`: texto que no se digita; se arma con el modal de dirección de Equipo de Atención. */
+  readonly tipo: 'texto' | 'nombre' | 'telefono' | 'correo' | 'catalogo' | 'fecha' | 'multiple' | 'direccion';
   readonly catalogo?: NombreCatalogo;
+  /** En un campo `multiple`, código que no convive con los demás: marcarlo desmarca el resto, y al revés. */
+  readonly excluyente?: string;
   /** El catálogo se filtra por el valor de este otro control (`padre` del ítem): municipio → departamento. */
   readonly dependeDe?: ControlCaracterizacion;
   /** Ayuda del campo: va en el tooltip «?» de la etiqueta (no en `placeholder`). */
@@ -75,6 +79,15 @@ export const VINCULOS_SIN_UNIDAD: readonly string[] = ['EXTERNO', 'SIN_VINCULO']
 /** Discapacidad que abre el texto «¿Cuál?». */
 export const DISCAPACIDAD_OTRA = 'OTRA';
 
+/** «No tiene discapacidad»: no convive con ninguna otra opción. */
+export const SIN_DISCAPACIDAD = 'SIN_DISCAPACIDAD';
+
+/** Controles cuyo valor es una lista de códigos (casillas) y no un texto. */
+export type ControlMultiple = 'discapacidades';
+
+/** Valor de cada control del formulario: texto, salvo los de selección múltiple. */
+export type ValoresCaracterizacion = { [K in ControlCaracterizacion]: K extends ControlMultiple ? string[] : string };
+
 /** Un teléfono de la persona tiene como máximo 10 dígitos (celular o fijo con indicativo, en Colombia). */
 export const MAX_DIGITOS_TELEFONO = 10;
 const REGEX_TELEFONO_PERSONA = new RegExp(`^[0-9]{7,${MAX_DIGITOS_TELEFONO}}$`);
@@ -97,7 +110,7 @@ export const CAMPOS_CARACTERIZACION: readonly CampoCaracterizacion[] = [
   { control: 'telefonoAdicional', etiqueta: 'Teléfono adicional', tipo: 'telefono', maxLength: MAX_DIGITOS_TELEFONO, obligatorio: false, placeholder: 'Ej: 6041234567', ayuda: 'Otro número donde se pueda ubicar a la persona. Solo números, de 7 a 10 dígitos.', seccion: 'basicos', ampliado: true },
   { control: 'departamento', etiqueta: 'Departamento de residencia', tipo: 'catalogo', catalogo: 'departamentos', obligatorio: false, seccion: 'ubicacion', ampliado: true },
   { control: 'municipio', etiqueta: 'Municipio de residencia', tipo: 'catalogo', catalogo: 'municipios', dependeDe: 'departamento', obligatorio: false, ayuda: 'Elija primero el departamento.', seccion: 'ubicacion', ampliado: true },
-  { control: 'direccion', etiqueta: 'Dirección', tipo: 'texto', maxLength: 150, obligatorio: false, placeholder: 'Ej: Calle 10 # 20-30', seccion: 'ubicacion', ampliado: true },
+  { control: 'direccion', etiqueta: 'Dirección de residencia', tipo: 'direccion', maxLength: 150, obligatorio: false, ayuda: 'Se captura por partes con el botón, igual que en Equipo de Atención. El barrio va en su propio campo.', seccion: 'ubicacion', ampliado: true },
   { control: 'barrio', etiqueta: 'Barrio', tipo: 'texto', maxLength: 80, obligatorio: false, placeholder: 'Ej: Centro', seccion: 'ubicacion', ampliado: true },
   { control: 'sexo', etiqueta: 'Sexo', tipo: 'catalogo', catalogo: 'sexos', obligatorio: false, seccion: 'salud', ampliado: true },
   { control: 'orientacionSexual', etiqueta: 'Orientación sexual', tipo: 'catalogo', catalogo: 'orientaciones-sexuales', obligatorio: false, ayuda: 'Solo si la persona quiere contarlo. Es opcional.', seccion: 'salud', ampliado: true },
@@ -108,7 +121,7 @@ export const CAMPOS_CARACTERIZACION: readonly CampoCaracterizacion[] = [
   { control: 'sede', etiqueta: 'Sede o seccional', tipo: 'catalogo', catalogo: 'sedes', obligatorio: false, seccion: 'udea', ampliado: true },
   { control: 'unidadAcademica', etiqueta: 'Facultad o unidad académica', tipo: 'catalogo', catalogo: 'unidades-academicas', obligatorio: false, seccion: 'udea', ampliado: true },
   { control: 'programa', etiqueta: 'Programa', tipo: 'catalogo', catalogo: 'programas', dependeDe: 'unidadAcademica', obligatorio: false, ayuda: 'Elija primero la unidad académica.', seccion: 'udea', ampliado: true },
-  { control: 'discapacidad', etiqueta: 'Discapacidad', tipo: 'catalogo', catalogo: 'discapacidades', obligatorio: false, seccion: 'discapacidad', ampliado: true },
+  { control: 'discapacidades', etiqueta: 'Discapacidad', tipo: 'multiple', catalogo: 'discapacidades', excluyente: SIN_DISCAPACIDAD, obligatorio: false, ayuda: 'Puede marcar varias opciones.', seccion: 'discapacidad', ampliado: true },
   { control: 'discapacidadOtra', etiqueta: '¿Cuál discapacidad?', tipo: 'texto', maxLength: 100, obligatorio: false, placeholder: 'Ej: Descripción breve', seccion: 'discapacidad', ampliado: true }
 ];
 
@@ -136,12 +149,22 @@ export function camposPara(perfil: PerfilCaracterizacion, opciones: OpcionesCara
 }
 
 /** Un campo puede no aplicar según lo ya diligenciado (p. ej. programa sin vínculo con la UdeA). */
-export function campoAplica(control: ControlCaracterizacion, valores: Partial<Record<ControlCaracterizacion, string>>): boolean {
+export function campoAplica(control: ControlCaracterizacion, valores: Partial<ValoresCaracterizacion>): boolean {
   if (control === 'sede' || control === 'unidadAcademica' || control === 'programa') {
     return !VINCULOS_SIN_UNIDAD.includes(valores.vinculoUniversidad ?? '');
   }
-  if (control === 'discapacidadOtra') return valores.discapacidad === DISCAPACIDAD_OTRA;
+  if (control === 'discapacidadOtra') return (valores.discapacidades ?? []).includes(DISCAPACIDAD_OTRA);
   return true;
+}
+
+/**
+ * Marca o desmarca una opción de un campo de selección múltiple. Con `excluyente`, esa opción y las
+ * demás no conviven: marcarla deja solo esa, y marcar cualquier otra la quita.
+ */
+export function alternarOpcion(actual: readonly string[], codigo: string, marcada: boolean, excluyente?: string): string[] {
+  if (!marcada) return actual.filter((c) => c !== codigo);
+  if (codigo === excluyente) return [codigo];
+  return [...new Set([...actual.filter((c) => c !== excluyente), codigo])];
 }
 
 /** Edad en años cumplidos a partir de `YYYY-MM-DD`. Se muestra en pantalla; **no se envía ni se guarda**. */
@@ -206,7 +229,7 @@ function validadoresDe(campo: CampoCaracterizacion): ValidatorFn[] {
   return validadores;
 }
 
-export type GrupoCaracterizacion = FormGroup<Record<ControlCaracterizacion, FormControl<string>>>;
+export type GrupoCaracterizacion = FormGroup<{ [K in ControlCaracterizacion]: FormControl<ValoresCaracterizacion[K]> }>;
 
 /**
  * Crea el `FormGroup` de la caracterización a partir de la definición. El grupo trae **todos** los
@@ -214,15 +237,17 @@ export type GrupoCaracterizacion = FormGroup<Record<ControlCaracterizacion, Form
  *
  * Reglas entre campos (contrato §6.2 del plan): al cambiar el departamento se limpia el municipio y
  * al cambiar la unidad académica, el programa; sin vínculo con la UdeA no quedan sede, unidad ni
- * programa; «¿Cuál?» es obligatorio (3 a 100) solo con discapacidad «Otra».
+ * programa; «¿Cuál?» es obligatorio (3 a 100) solo si entre las discapacidades marcadas está «Otra».
  */
 export function crearGrupoCaracterizacion(): GrupoCaracterizacion {
   const controles = Object.fromEntries(
     CAMPOS_CARACTERIZACION.map((campo) => [
       campo.control,
-      new FormControl('', { nonNullable: true, validators: validadoresDe(campo) })
+      campo.tipo === 'multiple'
+        ? new FormControl<string[]>([], { nonNullable: true })
+        : new FormControl('', { nonNullable: true, validators: validadoresDe(campo) })
     ])
-  ) as Record<ControlCaracterizacion, FormControl<string>>;
+  ) as unknown as GrupoCaracterizacion['controls'];
   const grupo: GrupoCaracterizacion = new FormGroup(controles);
   const c = grupo.controls;
 
@@ -242,13 +267,13 @@ export function crearGrupoCaracterizacion(): GrupoCaracterizacion {
     for (const control of [c.sede, c.unidadAcademica, c.programa]) if (control.value) control.setValue('');
   });
 
-  const reglaDiscapacidadOtra = (discapacidad: string): void => {
-    const esOtra = discapacidad === DISCAPACIDAD_OTRA;
+  const reglaDiscapacidadOtra = (marcadas: string[]): void => {
+    const esOtra = marcadas.includes(DISCAPACIDAD_OTRA);
     c.discapacidadOtra.setValidators(esOtra ? [Validators.required, noSoloEspacios, Validators.minLength(3), Validators.maxLength(100)] : [Validators.maxLength(100)]);
     if (!esOtra && c.discapacidadOtra.value) c.discapacidadOtra.setValue('', { emitEvent: false });
     c.discapacidadOtra.updateValueAndValidity({ emitEvent: false });
   };
-  c.discapacidad.valueChanges.subscribe(reglaDiscapacidadOtra);
+  c.discapacidades.valueChanges.subscribe(reglaDiscapacidadOtra);
 
   return grupo;
 }
@@ -262,7 +287,7 @@ type PersonaSinDocumento = Omit<PersonaAtencionDto, 'tipoIdentificacion' | 'nume
  * Las claves del Formulario Violeta solo se incluyen con `ampliada`: sin ella el cuerpo es el de
  * siempre, que es lo que admite el backend y lo que envía APH.
  */
-export function construirPersona(car: Record<ControlCaracterizacion, string>, ampliada = false): PersonaSinDocumento {
+export function construirPersona(car: ValoresCaracterizacion, ampliada = false): PersonaSinDocumento {
   const persona: PersonaSinDocumento = {
     nombres: unirNombre(car.primerNombre, car.segundoNombre),
     apellidos: unirNombre(car.primerApellido, car.segundoApellido),
@@ -281,16 +306,23 @@ export function construirPersona(car: Record<ControlCaracterizacion, string>, am
   };
   if (!ampliada) return persona;
   for (const control of PERSONA_AMPLIADA) {
+    if (control === 'discapacidades') {
+      persona.discapacidades = [...car.discapacidades];
+      continue;
+    }
     persona[control] = campoAplica(control, car) ? vacioNulo(car[control]) : null;
   }
   return persona;
 }
 
 /** `persona` del contrato → valores del formulario de caracterización. */
-export function valoresCaracterizacion(p: PersonaAtencionDto): Record<ControlCaracterizacion, string> {
+export function valoresCaracterizacion(p: PersonaAtencionDto): ValoresCaracterizacion {
   const nombre = separarNombre(p.nombres);
   const apellido = separarNombre(p.apellidos);
-  const ampliados = Object.fromEntries(PERSONA_AMPLIADA.map((control) => [control, p[control] ?? ''])) as Record<(typeof PERSONA_AMPLIADA)[number], string>;
+  const ampliados = Object.fromEntries(PERSONA_AMPLIADA.filter((control) => control !== 'discapacidades').map((control) => [control, p[control] ?? ''])) as Record<
+    Exclude<(typeof PERSONA_AMPLIADA)[number], ControlMultiple>,
+    string
+  >;
   return {
     primerNombre: p.primerNombre ?? nombre.primero,
     segundoNombre: p.segundoNombre ?? nombre.segundo,
@@ -304,6 +336,13 @@ export function valoresCaracterizacion(p: PersonaAtencionDto): Record<ControlCar
     correoInstitucional: p.correoInstitucional ?? '',
     ciudad: p.ciudad ?? '',
     estrato: p.estrato === null || p.estrato === undefined ? '' : String(p.estrato),
-    ...ampliados
+    ...ampliados,
+    discapacidades: discapacidadesDe(p)
   };
+}
+
+/** Discapacidades marcadas. Un registro anterior al cambio a selección múltiple trae un solo código en `discapacidad`. */
+export function discapacidadesDe(p: Pick<PersonaAtencionDto, 'discapacidades' | 'discapacidad'>): string[] {
+  if (Array.isArray(p.discapacidades)) return [...p.discapacidades];
+  return p.discapacidad ? [p.discapacidad] : [];
 }

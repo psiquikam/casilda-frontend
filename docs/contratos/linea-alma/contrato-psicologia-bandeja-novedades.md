@@ -65,6 +65,8 @@ Prefijo `{apiBaseUrl}/alma` (README §3). JWT en todos. Errores: README §3 y §
   el front envía `PENDIENTE_PSICOLOGIA` por defecto; `CERRADO` = cerradas por «No contacto»), `documento`
   (contiene), `page`, `size` (el front usa 10).
 - **Orden [Propuesta]:** pendientes primero por `venceEn` ascendente (**menor tiempo restante primero**); cerradas al final.
+- **Orden por columna [Propuesta, 2026-12-11]:** `sort=columna,asc|desc` (bandera `ordenBandeja`). Sin `sort` rige el orden anterior.
+  Columnas, reglas y criterios de aceptación en BE-PP-03 de `pedidos-backend-postrevision-2026-12-11.md`.
 - **Respuesta `200`** (`PaginaAlma<BandejaPsicologiaItemDto>` **[Front]**):
 
 ```json

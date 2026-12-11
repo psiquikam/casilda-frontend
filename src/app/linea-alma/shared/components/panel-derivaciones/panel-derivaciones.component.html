@@ -1,5 +1,5 @@
 <section class="panel" aria-labelledby="panel-der-titulo">
-  <h3 id="panel-der-titulo" class="panel__titulo" [class.panel__titulo--bloque]="perfil() === 'PSICOLOGIA'" [class.visually-hidden]="!conTitulo()">Remisiones y rutas acordadas</h3>
+  <h3 id="panel-der-titulo" class="panel__titulo" [class.panel__titulo--bloque]="perfil() === 'PSICOLOGIA'" [class.visually-hidden]="!conTitulo()">{{ titulo() }}</h3>
 
   @if (cargando()) {
     <p role="status" aria-busy="true">Cargando las remisiones…</p>
@@ -23,11 +23,11 @@
         }
       </div>
 
-      @if (internas().length === 0) {
+      @if (internasVisibles().length === 0) {
         <p class="panel__vacio">Todavía no se ha registrado ninguna remisión interna.</p>
       } @else {
         <ul class="panel__lista">
-          @for (d of internas(); track d.idDerivacion) {
+          @for (d of internasVisibles(); track d.idDerivacion) {
             <li class="panel__item">
               <strong>{{ etiquetaDestino(d.destino) }}</strong>
               @if (esEspecialista(d.destino)) {
@@ -197,11 +197,11 @@
         }
       </div>
 
-      @if (externas().length === 0) {
+      @if (externasVisibles().length === 0) {
         <p class="panel__vacio">Todavía no se ha registrado ninguna remisión externa.</p>
       } @else {
         <ul class="panel__lista">
-          @for (r of externas(); track r.idRuta) {
+          @for (r of externasVisibles(); track r.idRuta) {
             <li class="panel__item">
               <strong>{{ etiquetaEntidad(r.entidad) }}@if (r.entidadOtra) {: {{ r.entidadOtra }} }</strong>
               @if (etiquetaOrigen(r); as origen) {

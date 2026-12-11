@@ -37,10 +37,12 @@
       <input matInput formControlName="placa" placeholder="Ej: 10">
     </mat-form-field>
 
+    @if (!sinBarrio) {
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Barrio</mat-label>
       <input matInput formControlName="barrio" placeholder="Ej: El Poblado">
     </mat-form-field>
+    }
 
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Complemento (Apto, Torre, Bloque)</mat-label>
@@ -54,12 +56,19 @@
       <span class="preview-text">{{ direccionPreview }}</span>
     </div>
 
+    @if (excedeLongitud) {
+    <p class="casilda-alerta casilda-alerta--peligro span-all" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>La dirección supera los {{ longitudMaxima }} caracteres permitidos. Acorte el complemento.</span>
+    </p>
+    }
+
   </form>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   <button mat-button (click)="onNoClick()">Cancelar</button>
-  <button mat-raised-button class="btn-aceptar" (click)="guardar()" [disabled]="direccionForm.invalid">
+  <button mat-raised-button class="btn-aceptar" (click)="guardar()" [disabled]="direccionForm.invalid || excedeLongitud">
     Aceptar
   </button>
 </mat-dialog-actions>

@@ -32,6 +32,7 @@ import { BandejaPsicologiaService } from '../../services/bandeja-psicologia.serv
 import { CasosAlmaService } from '../../services/casos-alma.service';
 import { NotificacionesPsicologiaService } from '../../services/notificaciones-psicologia.service';
 import { NovedadesPsicologiaService } from '../../services/novedades-psicologia.service';
+import { ColumnaOrdenBandeja, OrdenBandeja, aParametroSort, ariaSortDe, siguienteOrden } from '../../dominio/orden-columna-bandeja';
 
 const TAMANO_PAGINA = 10;
 const SEMAFOROS: readonly SemaforoSla[] = ['ROJO', 'AMARILLO', 'VERDE'];
@@ -50,6 +51,11 @@ const SEMAFOROS: readonly SemaforoSla[] = ['ROJO', 'AMARILLO', 'VERDE'];
  * semáforo, estado y documento; paginación; refresco periódico a través de
  * `NotificacionesPsicologiaService` (Q7). **Tomar** envía la `version` leída: si otra profesional
  * se adelantó, el servidor responde 409 `NOVEDAD_YA_TOMADA`, se avisa y se refresca la lista.
+ *
+ * **Orden por columna (2026-12-11; bandera `ordenBandeja`).** Los encabezados son botones: el primer
+ * clic ordena de menor a mayor, el segundo invierte y el tercero vuelve al orden del servidor. Como la
+ * bandeja pagina en el servidor, el orden viaja como `sort=columna,direccion` y aplica a toda la cola,
+ * no solo a la página visible. El refresco periódico lo conserva.
  */
 @Component({
   selector: 'app-bandeja-psicologia-page',
@@ -78,6 +84,27 @@ export class BandejaPsicologiaPage implements OnInit {
   /** Punto 8: la bandeja mezcla novedades y controles programados. */
   protected readonly conControles = bloqueActivo('seguimientosEnBandeja');
   protected readonly tipo = signal<TipoBandejaPsicologia | ''>('');
+  /** Orden por columna pedido al servidor; `null` es el orden por defecto. */
+  protected readonly conOrden = bloqueActivo('ordenBandeja');
+  protected readonly orden = signal<OrdenBandeja | null>(null);
+  protected readonly columnas = computed<{ id: ColumnaOrdenBandeja; texto: string }[]>(() => [
+    { id: 'codigo', texto: 'Código' },
+    ...(this.conControles ? [{ id: 'tipo' as const, texto: 'Tipo' }] : []),
+    { id: 'persona', texto: 'Persona' },
+    { id: 'triaje', texto: 'Triaje' },
+    { id: 'canal', texto: 'Canal' },
+    { id: 'derivada', texto: 'Derivada' },
+    { id: 'plazo', texto: this.conControles ? 'Plazo o fecha del control' : 'Plazo de primer contacto' },
+    { id: 'estado', texto: 'Estado' },
+    { id: 'aCargo', texto: this.conControles ? 'A cargo' : 'Tomada por' }
+  ]);
+  /** Texto del orden vigente, para la tabla y para quien usa lector de pantalla. */
+  protected readonly descripcionOrden = computed(() => {
+    const orden = this.orden();
+    if (!orden) return 'primero lo que está en plazo, de lo más próximo a vencer a lo menos próximo; después lo vencido';
+    const columna = this.columnas().find((c) => c.id === orden.columna)?.texto ?? orden.columna;
+    return `ordenados por ${columna.toLowerCase()}, ${orden.direccion === 'asc' ? 'de menor a mayor' : 'de mayor a menor'}`;
+  });
   protected readonly pagina = signal(0);
   protected readonly cargando = signal(true);
   protected readonly error = signal(false);
@@ -131,16 +158,33 @@ export class BandejaPsicologiaPage implements OnInit {
     this.filtrar();
   }
 
+  /** Cambia el orden sin vaciar la tabla, para que el foco siga en el encabezado que se pulsó. */
+  protected ordenarPor(columna: ColumnaOrdenBandeja): void {
+    this.orden.set(siguienteOrden(this.orden(), columna));
+    this.pagina.set(0);
+    this.cargar(true, true);
+  }
+
+  protected ariaSort(columna: ColumnaOrdenBandeja): 'ascending' | 'descending' | 'none' {
+    return ariaSortDe(this.orden(), columna);
+  }
+
+  protected iconoOrden(columna: ColumnaOrdenBandeja): string {
+    const estado = this.ariaSort(columna);
+    return estado === 'ascending' ? 'arrow_upward' : estado === 'descending' ? 'arrow_downward' : 'unfold_more';
+  }
+
   protected cambiarPagina(evento: PageEvent): void {
     this.pagina.set(evento.pageIndex);
     this.cargar();
   }
 
-  protected cargar(silencioso = false): void {
+  /** `silencioso` no vacía la tabla; con `avisarError` un fallo se notifica aunque la carga sea silenciosa. */
+  protected cargar(silencioso = false, avisarError = !silencioso): void {
     if (!silencioso) this.cargando.set(true);
     this.error.set(false);
     this.servicio
-      .listar({ triaje: this.triaje(), semaforo: this.semaforo(), estado: this.estado(), documento: this.documento(), tipo: this.tipo(), page: this.pagina(), size: TAMANO_PAGINA })
+      .listar({ triaje: this.triaje(), semaforo: this.semaforo(), estado: this.estado(), documento: this.documento(), tipo: this.tipo(), sort: this.conOrden ? aParametroSort(this.orden()) : undefined, page: this.pagina(), size: TAMANO_PAGINA })
       .subscribe({
         next: (pagina) => {
           this.items.set(pagina.items);
@@ -152,8 +196,8 @@ export class BandejaPsicologiaPage implements OnInit {
         },
         error: (e: ErrorAlma) => {
           this.cargando.set(false);
-          if (silencioso) return;
-          this.error.set(true);
+          if (!avisarError) return;
+          if (!silencioso) this.error.set(true);
           this.notificacion.error(e.mensaje, e);
         }
       });

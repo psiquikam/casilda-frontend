@@ -30,6 +30,7 @@ import { ModalHistorialCasoComponent } from '../modal-historial-caso/modal-histo
 import { RepartoModalComponent } from '../modal-reparto/modal-reparto.component';
 
 import { ModalDireccionComponent } from '../modal-direccion/modal-direccion.component';
+import { construirDireccion } from '../../core/direccion/construir-direccion';
 import { ModalDiscapacidadComponent } from '../modal-discapacidad/modal-discapacidad.component';
 import { ModalCorreoComponent } from '../modal-correo/modal-correo.component';
 import { ModalTelefonoComponent } from '../modal-telefono/modal-telefono.component';
@@ -1266,13 +1267,10 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     const dialogRef = this.dialog.open(ModalDireccionComponent, { width: '600px' });
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        const { viaPrincipal, numeroVia, letraVia, numeroCruce, placa, barrio, complemento } = result;
-        const letra = letraVia ? ` ${letraVia}` : '';
-        const comp = complemento ? `, ${complemento}` : '';
-        const barr = barrio ? `, Barrio ${barrio}` : '';
-        const direccionFinal = `${viaPrincipal} ${numeroVia}${letra} #${numeroCruce}-${placa}${barr}${comp}`;
+        // Mismo texto de siempre, con el barrio dentro: lo arma la función compartida.
+        const direccionFinal = construirDireccion(result);
         this.atencionForm.patchValue({
-          direccionResidencia: direccionFinal.replace(/\s+/g, ' ').trim()
+          direccionResidencia: direccionFinal
         });
       }
     });

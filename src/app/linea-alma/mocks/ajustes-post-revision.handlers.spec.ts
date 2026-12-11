@@ -290,6 +290,27 @@ describe('manejadores mock: ajustes post-revisión de Psicología', () => {
       expect(llamar('GET', '/bandeja/psicologia', undefined, 'tipo=OTRO').estado).toBe(400);
     });
 
+    it('ordena por columna antes de paginar, con novedades y controles juntos (bandera `ordenBandeja`)', () => {
+      casoNuevo('1000000001');
+      const nombres = (query: string) => bandeja(query).items.map((i) => i.persona.nombreCompleto);
+      const asc = nombres('sort=persona,asc&page=0&size=100');
+      expect(asc.length).toBeGreaterThan(2);
+      expect(asc).toEqual([...asc].sort((a, b) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' })));
+      expect(nombres('sort=persona,desc&page=0&size=100')[0]).toBe(asc.at(-1)!);
+      // El orden es de toda la bandeja: la primera página trae lo primero del conjunto, no lo primero de «su» página.
+      expect(nombres('sort=persona,asc&page=0&size=2')).toEqual(asc.slice(0, 2));
+      expect(nombres('sort=persona,asc&page=1&size=2')).toEqual(asc.slice(2, 4));
+      expect(bandeja('sort=tipo,desc&page=0&size=100').items[0].tipo).toBe('SEGUIMIENTO');
+    });
+
+    it('un orden desconocido es 400, y con la bandera apagada el parámetro no existe', () => {
+      expect(llamar('GET', '/bandeja/psicologia', undefined, 'sort=inventada,asc').estado).toBe(400);
+      expect(llamar('GET', '/bandeja/psicologia', undefined, 'sort=persona,arriba').estado).toBe(400);
+      almaMockStore.bloques = { ...almaMockStore.bloques, ordenBandeja: false };
+      expect(llamar('GET', '/bandeja/psicologia', undefined, 'sort=persona,asc').estado).toBe(400);
+      expect(llamar('GET', '/bandeja/psicologia', undefined, 'page=0&size=10').estado).toBe(200);
+    });
+
     it('otra profesional toma el control: queda como responsable y pasa a su agenda', () => {
       const { numeroCaso } = casoNuevo('1000000001');
       const caso = llamar('GET', `/casos/${numeroCaso}`, undefined, '', OTRA).cuerpo as CasoDto;

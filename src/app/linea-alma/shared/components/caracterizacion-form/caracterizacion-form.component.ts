@@ -3,8 +3,13 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { ModalDireccionComponent, DatosModalDireccion } from '../../../../components/modal-direccion/modal-direccion.component';
+import { PartesDireccion, construirDireccion } from '../../../../core/direccion/construir-direccion';
 import { SpybSoloLetrasDirective } from '../../../../seguridad-personas-bienes/shared/spyb-restricciones.directive';
 import { EtiquetaCampoComponent } from '../etiqueta-campo/etiqueta-campo.component';
 import { CatalogosAlmaService } from '../../catalogos/catalogos-alma.service';
@@ -19,6 +24,8 @@ import {
   SECCIONES_CARACTERIZACION,
   SeccionCaracterizacion,
   TITULO_SECCION,
+  ValoresCaracterizacion,
+  alternarOpcion,
   campoAplica,
   camposPara,
   caracterizacionAmpliadaPara,
@@ -41,7 +48,7 @@ import {
  */
 @Component({
   selector: 'app-caracterizacion-form',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, EtiquetaCampoComponent, SpybSoloLetrasDirective],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, EtiquetaCampoComponent, SpybSoloLetrasDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .car__seccion {
@@ -63,6 +70,44 @@ import {
     }
     .car__seccion[open] > summary {
       margin-block-end: var(--space-2);
+    }
+    .car__multiple {
+      border: 0;
+      margin: 0;
+      min-width: 0;
+      padding: 0;
+    }
+    .car__multiple > legend {
+      padding: 0;
+    }
+    .car__ayuda {
+      color: var(--color-text-secondary);
+      font-size: var(--font-size-sm);
+      margin: 0 0 var(--space-2);
+    }
+    .car__opciones {
+      display: grid;
+      gap: 0 var(--space-4);
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    }
+    .car__opciones:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+    .car__direccion {
+      align-items: flex-start;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+    .car__direccion > mat-form-field {
+      flex: 1 1 320px;
+    }
+    .car__direccion-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      padding-block-start: var(--space-1);
     }
   `,
   template: `
@@ -87,7 +132,47 @@ import {
       }
 
       <ng-template #plantillaCampo let-campo>
-        @if (aplica(campo.control)) {
+        @if (campo.tipo === 'multiple') {
+          <fieldset class="spyb-campo col-span-full car__multiple">
+            <legend class="spyb-campo__etiqueta">{{ campo.etiqueta }}</legend>
+            @if (campo.ayuda) {
+              <p class="car__ayuda" [id]="prefijoId() + '-' + campo.control + '-ayuda'">{{ campo.ayuda }}</p>
+            }
+            <div class="car__opciones" [id]="prefijoId() + '-' + campo.control" tabindex="-1" [attr.aria-describedby]="campo.ayuda ? prefijoId() + '-' + campo.control + '-ayuda' : null">
+              @for (item of opcionesDe(campo); track item.codigo) {
+                <mat-checkbox [checked]="marcada(campo, item.codigo)" [disabled]="deshabilitado(campo)" (change)="alternar(campo, item.codigo, $event.checked)">{{ item.etiqueta }}</mat-checkbox>
+              } @empty {
+                <p class="car__ayuda">No hay opciones disponibles en este momento.</p>
+              }
+            </div>
+          </fieldset>
+        } @else if (campo.tipo === 'direccion') {
+          <div class="spyb-campo col-span-full">
+            <app-etiqueta-campo [texto]="campo.etiqueta" [para]="prefijoId() + '-' + campo.control" [obligatorio]="esObligatorio(campo)" [ayuda]="campo.ayuda ?? ''" />
+            <div class="car__direccion">
+              <mat-form-field appearance="outline">
+                <input matInput readonly [formControlName]="campo.control" [id]="prefijoId() + '-' + campo.control" placeholder="No se ha registrado dirección" autocomplete="off" />
+                @if (error(campo); as mensaje) {
+                  <mat-error>{{ mensaje }}</mat-error>
+                }
+              </mat-form-field>
+              @if (!deshabilitado(campo)) {
+                <div class="car__direccion-acciones">
+                  <button type="button" class="boton boton--secundario" (click)="capturarDireccion(campo)">
+                    <mat-icon aria-hidden="true">edit_location_alt</mat-icon>
+                    {{ tieneTexto(campo) ? 'Cambiar dirección' : 'Capturar dirección' }}
+                  </button>
+                  @if (tieneTexto(campo)) {
+                    <button type="button" class="boton boton--secundario" (click)="quitarDireccion(campo)">
+                      <mat-icon aria-hidden="true">delete_outline</mat-icon>
+                      Quitar dirección
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        } @else if (aplica(campo.control)) {
           <div class="spyb-campo">
             <app-etiqueta-campo [texto]="campo.etiqueta" [para]="prefijoId() + '-' + campo.control" [obligatorio]="esObligatorio(campo)" [ayuda]="campo.ayuda ?? ''" />
             <mat-form-field appearance="outline">
@@ -130,6 +215,7 @@ import {
 export class CaracterizacionFormComponent implements OnInit {
   private readonly catalogos = inject(CatalogosAlmaService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialogo = inject(MatDialog);
 
   readonly grupo = input.required<FormGroup>();
   /** Los `id` de los controles son `${prefijoId}-${control}`, para el resumen de errores. */
@@ -146,7 +232,7 @@ export class CaracterizacionFormComponent implements OnInit {
   protected readonly hoy = new Date().toISOString().slice(0, 10);
   protected readonly opciones = signal<Record<string, ItemCatalogo[] | undefined>>({});
   /** Copia de los valores del grupo: con `OnPush`, es lo que hace reaccionar a campos condicionales y cascadas. */
-  private readonly valores = signal<Partial<Record<ControlCaracterizacion, string>>>({});
+  private readonly valores = signal<Partial<ValoresCaracterizacion>>({});
   protected readonly edad = computed(() => edadDesde(this.valores().fechaNacimiento));
 
   ngOnInit(): void {
@@ -155,7 +241,7 @@ export class CaracterizacionFormComponent implements OnInit {
     // `events` avisa también cuando el padre marca todo como tocado al guardar: así, con `OnPush`, aparecen los errores.
     grupo.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.valores.set(grupo.getRawValue()));
 
-    for (const campo of this.campos().filter((c) => c.tipo === 'catalogo' && c.catalogo)) {
+    for (const campo of this.campos().filter((c) => c.catalogo)) {
       this.catalogos.obtener(campo.catalogo!).subscribe({
         next: (items) => this.opciones.update((actual) => ({ ...actual, [campo.catalogo!]: items })),
         // Sin el catálogo el campo queda en «Sin dato»: es opcional y no bloquea el registro.
@@ -172,8 +258,66 @@ export class CaracterizacionFormComponent implements OnInit {
   protected opcionesDe(campo: CampoCaracterizacion): ItemCatalogo[] {
     const items = this.opciones()[campo.catalogo!] ?? [];
     if (!campo.dependeDe) return items;
-    const padre = this.valores()[campo.dependeDe] ?? '';
-    return padre ? items.filter((item) => item.padre === padre) : [];
+    const padre = this.valores()[campo.dependeDe];
+    return typeof padre === 'string' && padre ? items.filter((item) => item.padre === padre) : [];
+  }
+
+  /** Códigos marcados de un campo de selección múltiple. */
+  private marcadas(campo: CampoCaracterizacion): string[] {
+    const valor = this.valores()[campo.control];
+    return Array.isArray(valor) ? valor : [];
+  }
+
+  protected marcada(campo: CampoCaracterizacion, codigo: string): boolean {
+    return this.marcadas(campo).includes(codigo);
+  }
+
+  protected tieneTexto(campo: CampoCaracterizacion): boolean {
+    const valor = this.valores()[campo.control];
+    return typeof valor === 'string' && valor.trim().length > 0;
+  }
+
+  /**
+   * Abre el modal de dirección de Equipo de Atención y deja el texto armado en el control. El barrio
+   * no entra en el texto (Línea Alma lo guarda en `persona.barrio`) y el modal no deja pasar del tope
+   * del contrato. Como en Equipo de Atención, al cambiar la dirección el modal abre vacío.
+   */
+  protected capturarDireccion(campo: CampoCaracterizacion): void {
+    const control = this.grupo().get(campo.control);
+    if (!control) return;
+    const data: DatosModalDireccion = { sinBarrio: true, longitudMaxima: campo.maxLength };
+    this.dialogo
+      .open<ModalDireccionComponent, DatosModalDireccion, PartesDireccion>(ModalDireccionComponent, { width: '600px', data })
+      .afterClosed()
+      .subscribe({
+        next: (partes) => {
+          if (!partes) return;
+          control.setValue(construirDireccion(partes, { incluirBarrio: false }));
+          control.markAsDirty();
+          control.markAsTouched();
+        },
+        error: () => undefined
+      });
+  }
+
+  protected quitarDireccion(campo: CampoCaracterizacion): void {
+    const control = this.grupo().get(campo.control);
+    if (!control) return;
+    control.setValue('');
+    control.markAsDirty();
+    control.markAsTouched();
+  }
+
+  protected deshabilitado(campo: CampoCaracterizacion): boolean {
+    return this.grupo().get(campo.control)?.disabled ?? false;
+  }
+
+  protected alternar(campo: CampoCaracterizacion, codigo: string, marcada: boolean): void {
+    const control = this.grupo().get(campo.control);
+    if (!control) return;
+    control.setValue(alternarOpcion(this.marcadas(campo), codigo, marcada, campo.excluyente));
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   /** «¿Cuál?» pasa a ser obligatorio cuando se elige «Otra». */
@@ -191,7 +335,8 @@ export class CaracterizacionFormComponent implements OnInit {
     return this.campos().some((campo) => {
       if (campo.seccion !== seccion) return false;
       const control = this.grupo().get(campo.control);
-      return !!valores[campo.control] || (!!control && control.invalid && control.touched);
+      const valor = valores[campo.control];
+      return (Array.isArray(valor) ? valor.length > 0 : !!valor) || (!!control && control.invalid && control.touched);
     });
   }
 

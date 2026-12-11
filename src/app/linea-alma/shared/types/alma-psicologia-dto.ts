@@ -84,6 +84,8 @@ export interface FiltroBandejaPsicologia {
   documento?: string;
   /** Solo con la bandera `seguimientosEnBandeja`. */
   tipo?: TipoBandejaPsicologia | '';
+  /** Solo con la bandera `ordenBandeja`: `columna,asc|desc` (ver `dominio/orden-columna-bandeja.ts`). Sin él rige el orden por defecto. */
+  sort?: string;
   page: number;
   size: number;
 }

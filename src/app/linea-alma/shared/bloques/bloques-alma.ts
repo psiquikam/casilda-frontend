@@ -34,7 +34,7 @@ export const PERSONA_AMPLIADA = [
   'sede',
   'unidadAcademica',
   'programa',
-  'discapacidad',
+  'discapacidades',
   'discapacidadOtra'
 ] as const;
 

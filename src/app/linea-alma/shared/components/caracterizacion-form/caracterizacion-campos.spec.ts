@@ -4,6 +4,8 @@ import {
   campoAplica,
   correoUdeaValido,
   camposPara,
+  SIN_DISCAPACIDAD,
+  alternarOpcion,
   construirPersona,
   crearGrupoCaracterizacion,
   edadDesde,
@@ -61,7 +63,7 @@ describe('caracterización de la persona', () => {
   });
 
   describe('Formulario Violeta: caracterización ampliada', () => {
-    const SENSIBLES = ['sexo', 'orientacionSexual', 'discapacidad', 'regimenSalud', 'eps', 'estadoCivil'];
+    const SENSIBLES = ['sexo', 'orientacionSexual', 'discapacidades', 'regimenSalud', 'eps', 'estadoCivil'];
     const controles = (perfil: 'APH' | 'PSICOLOGIA', extensiones: boolean, ampliada: boolean) => camposPara(perfil, { extensiones, ampliada }).map((c) => c.control as string);
 
     it('APH nunca ve los campos nuevos, aunque la bandera esté encendida', () => {
@@ -114,19 +116,44 @@ describe('caracterización de la persona', () => {
       expect([persona.sede, persona.unidadAcademica, persona.programa]).toEqual([null, null, null]);
     });
 
-    it('«¿Cuál?» es obligatorio (3 a 100) solo con discapacidad «Otra»', () => {
+    it('«¿Cuál?» es obligatorio (3 a 100) solo si entre las discapacidades está «Otra»', () => {
       const grupo = crearGrupoCaracterizacion();
       const otra = grupo.controls.discapacidadOtra;
       expect(otra.valid).toBeTrue();
-      grupo.controls.discapacidad.setValue('OTRA');
+      grupo.controls.discapacidades.setValue(['CIEGA', 'OTRA']);
+      expect(campoAplica('discapacidadOtra', grupo.getRawValue())).toBeTrue();
       expect(otra.hasError('required')).toBeTrue();
       otra.setValue('ab');
       expect(otra.hasError('minlength')).toBeTrue();
       otra.setValue('Condición de prueba');
       expect(otra.valid).toBeTrue();
-      grupo.controls.discapacidad.setValue('SIN_DISCAPACIDAD');
+      grupo.controls.discapacidades.setValue(['CIEGA']);
       expect(otra.value).toBe('');
       expect(otra.valid).toBeTrue();
+      expect(campoAplica('discapacidadOtra', grupo.getRawValue())).toBeFalse();
+    });
+
+    it('la discapacidad admite varias opciones y «No tiene discapacidad» no convive con las demás', () => {
+      expect(alternarOpcion([], 'CIEGA', true, SIN_DISCAPACIDAD)).toEqual(['CIEGA']);
+      expect(alternarOpcion(['CIEGA'], 'HIPOACUSIA', true, SIN_DISCAPACIDAD)).toEqual(['CIEGA', 'HIPOACUSIA']);
+      expect(alternarOpcion(['CIEGA', 'HIPOACUSIA'], 'CIEGA', true, SIN_DISCAPACIDAD)).toEqual(['CIEGA', 'HIPOACUSIA']);
+      expect(alternarOpcion(['CIEGA', 'HIPOACUSIA'], 'CIEGA', false, SIN_DISCAPACIDAD)).toEqual(['HIPOACUSIA']);
+      expect(alternarOpcion(['CIEGA', 'HIPOACUSIA'], SIN_DISCAPACIDAD, true, SIN_DISCAPACIDAD)).toEqual([SIN_DISCAPACIDAD]);
+      expect(alternarOpcion([SIN_DISCAPACIDAD], 'CIEGA', true, SIN_DISCAPACIDAD)).toEqual(['CIEGA']);
+    });
+
+    it('las discapacidades viajan como lista y un registro anterior, con un solo código, se lee igual', () => {
+      const grupo = crearGrupoCaracterizacion();
+      expect(construirPersona(grupo.getRawValue(), true).discapacidades).toEqual([]);
+      expect(Object.keys(construirPersona(grupo.getRawValue(), true))).not.toContain('discapacidad');
+      grupo.controls.discapacidades.setValue(['CIEGA', 'HIPOACUSIA']);
+      const persona = construirPersona(grupo.getRawValue(), true);
+      expect(persona.discapacidades).toEqual(['CIEGA', 'HIPOACUSIA']);
+
+      const base = { tipoIdentificacion: 'CC', numeroIdentificacion: '1', ...construirPersona(crearGrupoCaracterizacion().getRawValue()) };
+      expect(valoresCaracterizacion({ ...base, ...persona }).discapacidades).toEqual(['CIEGA', 'HIPOACUSIA']);
+      expect(valoresCaracterizacion({ ...base, discapacidad: 'CIEGA' }).discapacidades).toEqual(['CIEGA']);
+      expect(valoresCaracterizacion(base).discapacidades).toEqual([]);
     });
 
     it('la edad se calcula para mostrarla y no hace parte del cuerpo', () => {

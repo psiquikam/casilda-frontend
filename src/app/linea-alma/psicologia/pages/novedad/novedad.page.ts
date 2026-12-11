@@ -124,7 +124,14 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
     if (!this.exigeContacto || !n?.pendiente || n.atencionIniciada) return null;
     return n.contactoEfectivo?.inicioAtencion === 'CONCERTADA' ? n.contactoEfectivo : null;
   });
-  protected readonly derivacionesBloqueadas = computed(() => this.gestionando() && !this.atencionIniciada());
+  /**
+   * Mientras la persona no contesta (bandera `contactoEfectivo`) Psicología no registra remisiones:
+   * el panel solo deja consultar las de APH y, si APH no registró ninguna, no se muestra.
+   */
+  protected readonly antesDelContacto = computed(() => this.exigeContacto && !this.atencionIniciada());
+  /** El panel tiene algo que mostrar: remisiones, o el aviso de que no pudo cargarlas. `false` mientras carga. */
+  protected readonly hayRemisionesPrevias = signal(false);
+  protected readonly sinRemisionesPrevias = computed(() => this.antesDelContacto() && !this.hayRemisionesPrevias());
   /** La atención ya inició pero el formulario del primer contacto está cerrado (se canceló o se recargó la página). */
   protected readonly puedeRetomarPrimerContacto = computed(
     () => this.exigeContacto && this.gestionando() && this.atencionIniciada() && !this.mostrarPrimerContacto()

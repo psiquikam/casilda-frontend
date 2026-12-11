@@ -1,4 +1,5 @@
 import { BLOQUES_FORMULARIO_VIOLETA, SIN_BLOQUES } from '../shared/bloques/bloques-alma';
+import { construirPersona, crearGrupoCaracterizacion } from '../shared/components/caracterizacion-form/caracterizacion-campos';
 import { AtencionAphDto, DerivacionInternaDto, RutaExternaDto } from '../shared/types/alma-dto';
 import { CasoDto, DiagnosticoDto, NovedadPsicologiaDto, PrimerContactoRespuestaDto } from '../shared/types/alma-psicologia-dto';
 import { almaMockStore } from './alma-mock-store';
@@ -65,7 +66,7 @@ describe('manejadores mock del Formulario Violeta', () => {
         sexo: 'MUJER',
         unidadAcademica: 'UA_DEMO_1',
         programa: 'PRG_DEMO_11',
-        discapacidad: 'OTRA',
+        discapacidades: ['CIEGA', 'OTRA'],
         discapacidadOtra: 'Condición de prueba'
       },
       relacionadaConViolencias: true,
@@ -125,6 +126,7 @@ describe('manejadores mock del Formulario Violeta', () => {
       expect(registro.evaluacion?.diagnosticoPrincipal).toBe('Z733');
       expect(registro.diagnosticoPrincipalNombre).toBeTruthy();
       expect(registro.persona.sexo).toBe('MUJER');
+      expect(registro.persona.discapacidades).toEqual(['CIEGA', 'OTRA']);
       expect(registro.autor).toBe(PROFESIONAL);
     });
 
@@ -133,8 +135,42 @@ describe('manejadores mock del Formulario Violeta', () => {
       expect(r.estado).toBe(201);
       const atencion = llamar('GET', `/atenciones-aph/${NOVEDAD}`).cuerpo as AtencionAphDto;
       expect(atencion.persona.sexo).toBeUndefined();
-      expect(atencion.persona.discapacidad).toBeUndefined();
+      expect(atencion.persona.discapacidades).toBeUndefined();
       expect(atencion.persona.correoPersonal).toBe('persona@ejemplo.test');
+    });
+
+    it('guarda lo que arma `construirPersona()`, con correo institucional o sin él', () => {
+      const version = tomar();
+      const formulario = crearGrupoCaracterizacion();
+      formulario.patchValue({ telefonoPrincipal: '3000000000', correoInstitucional: '' });
+      const sinCorreo = primerContacto(base(version, { relacionadaConViolencias: false, persona: construirPersona(formulario.getRawValue(), true) }));
+      expect(sinCorreo.estado).withContext(JSON.stringify(sinCorreo.cuerpo)).toBe(201);
+    });
+
+    it('el correo institucional se guarda con el resto del formulario y exige el dominio de la UdeA', () => {
+      const version = tomar();
+      const formulario = crearGrupoCaracterizacion();
+      formulario.patchValue({ telefonoPrincipal: '3000000000', correoInstitucional: 'persona.ficticia@udea.edu.co' });
+      const persona = construirPersona(formulario.getRawValue(), true);
+
+      const ajeno = primerContacto(base(version, { relacionadaConViolencias: false, persona: { ...persona, correoInstitucional: 'persona@ejemplo.test' } }));
+      expect(Object.keys(detalles(ajeno))).toEqual(['persona.correoInstitucional']);
+
+      const r = primerContacto(base(version, { relacionadaConViolencias: false, persona }));
+      expect(r.estado).withContext(JSON.stringify(r.cuerpo)).toBe(201);
+      const caso = llamar('GET', `/casos/${(r.cuerpo as PrimerContactoRespuestaDto).numeroCaso}`).cuerpo as CasoDto;
+      expect(caso.primerContacto?.persona.correoInstitucional).toBe('persona.ficticia@udea.edu.co');
+    });
+
+    it('la discapacidad es una lista: valida catálogo, repetidos y que «No tiene discapacidad» vaya sola', () => {
+      const version = tomar();
+      const con = (persona: Record<string, unknown>): Record<string, string> => detalles(primerContacto(base(version, { relacionadaConViolencias: false, persona })));
+      expect(con({ discapacidades: ['NO_EXISTE'] })['persona.discapacidades']).toContain('catálogo');
+      expect(con({ discapacidades: 'CIEGA' })['persona.discapacidades']).toContain('catálogo');
+      expect(con({ discapacidades: ['CIEGA', 'CIEGA'] })['persona.discapacidades']).toContain('repetida');
+      expect(con({ discapacidades: ['SIN_DISCAPACIDAD', 'CIEGA'] })['persona.discapacidades']).toContain('no se combina');
+      expect(con({ discapacidad: 'CIEGA' })['persona.discapacidad']).toBe('Campo no permitido.');
+      expect(primerContacto(base(version, { relacionadaConViolencias: false, persona: { discapacidades: [] } })).estado).toBe(201);
     });
 
     it('un campo desconocido es 400, en cualquier nivel', () => {
@@ -185,7 +221,7 @@ describe('manejadores mock del Formulario Violeta', () => {
             unidadAcademica: 'UA_DEMO_2',
             programa: 'PRG_DEMO_11',
             sexo: 'NO_EXISTE',
-            discapacidad: 'OTRA',
+            discapacidades: ['OTRA'],
             discapacidadOtra: 'x'
           },
           relacionadaConViolencias: true,

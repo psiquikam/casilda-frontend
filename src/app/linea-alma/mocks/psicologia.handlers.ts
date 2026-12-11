@@ -1,4 +1,6 @@
 import { ClaveOrdenBandeja, compararBandeja } from '../psicologia/dominio/orden-bandeja';
+import { compararPorColumna, leerParametroSort } from '../psicologia/dominio/orden-columna-bandeja';
+import { REGEX_CORREO_UDEA } from '../shared/components/caracterizacion-form/caracterizacion-campos';
 import { semaforoDe } from '../shared/sla/sla';
 import { AtencionAphDto, CierreAtencionDto, NotaAtencionDto, PaginaAlma, PersonaAtencionDto } from '../shared/types/alma-dto';
 import {
@@ -277,12 +279,15 @@ const actualizarPersonaNovedad = (p: PeticionMock, s: AlmaMockStore): RespuestaM
   const faltantes: Record<string, string> = {};
   if (datos.telefonoPrincipal && !PATRON_TELEFONO.test(datos.telefonoPrincipal)) faltantes['persona.telefonoPrincipal'] = 'Escriba solo números (de 7 a 15 dígitos).';
   if (datos.correoPersonal && !PATRON_CORREO.test(datos.correoPersonal)) faltantes['persona.correoPersonal'] = 'Escriba un correo válido.';
+  if (datos.correoInstitucional && !REGEX_CORREO_UDEA.test(String(datos.correoInstitucional).trim())) {
+    faltantes['persona.correoInstitucional'] = 'El correo institucional debe terminar en @udea.edu.co.';
+  }
   if (datos.fechaNacimiento && (Number.isNaN(Date.parse(datos.fechaNacimiento)) || Date.parse(datos.fechaNacimiento) > s.ahora().getTime())) {
     faltantes['persona.fechaNacimiento'] = 'La fecha de nacimiento no es válida.';
   }
   if (Object.keys(faltantes).length) return validacion(faltantes);
 
-  const editable = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad', 'telefonoPrincipal', 'correoPersonal', 'ciudad', 'estrato'] as const;
+  const editable = ['fechaNacimiento', 'identidadGenero', 'vinculoUniversidad', 'telefonoPrincipal', 'correoPersonal', 'correoInstitucional', 'ciudad', 'estrato'] as const;
   const persona: PersonaAtencionDto = { ...atencion.persona };
   for (const campo of editable) {
     if (campo in datos) (persona as unknown as Record<string, unknown>)[campo] = datos[campo] ?? null;
@@ -306,6 +311,9 @@ const listarBandeja = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   if (tipo && (!conControles || (tipo !== 'NOVEDAD' && tipo !== 'SEGUIMIENTO'))) return validacion({ tipo: 'El tipo no es válido.' });
   if (triaje && !TRIAJES.includes(triaje as never)) return validacion({ triaje: 'El triaje no es válido.' });
   if (estado && !ESTADOS_BANDEJA_PSICOLOGIA.includes(estado as never)) return validacion({ estado: 'El estado no es válido para la bandeja.' });
+  // Bandera `ordenBandeja`: sin ella el parámetro no existe, igual que en el backend de hoy.
+  const orden = leerParametroSort(p.query.get('sort'));
+  if (orden === 'invalido' || (orden && !s.bloques.ordenBandeja)) return validacion({ sort: 'El orden pedido no es válido.' });
 
   const ahoraMs = s.ahora().getTime();
   const claveOrden = (item: BandejaPsicologiaItemDto): ClaveOrdenBandeja => ({
@@ -328,8 +336,9 @@ const listarBandeja = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     .filter((a) => (documento ? a.persona.numeroIdentificacion.includes(documento) : true))
     .map((a): BandejaPsicologiaItemDto => (conControles ? { ...aItemBandeja(s, a, p.usuario), tipo: 'NOVEDAD' } : aItemBandeja(s, a, p.usuario)))
     .filter((item) => (semaforo ? semaforoDe(item.sla) === semaforo : true));
-  // En plazo (el más próximo a vencer primero), luego lo vencido y al final las cerradas. Novedades y controles se ordenan juntos.
-  const items = [...novedades, ...controles].sort((a, b) => compararBandeja(claveOrden(a), claveOrden(b), ahoraMs));
+  // Por defecto: en plazo (el más próximo a vencer primero), luego lo vencido y al final las cerradas. Novedades y controles se
+  // ordenan juntos, y siempre antes de paginar: el orden es de toda la bandeja, no de la página.
+  const items = [...novedades, ...controles].sort((a, b) => (orden ? compararPorColumna(a, b, orden) : compararBandeja(claveOrden(a), claveOrden(b), ahoraMs)));
   const pagina: PaginaAlma<BandejaPsicologiaItemDto> = { items: items.slice(page * size, page * size + size), page, size, total: items.length };
   return ok(pagina);
 };

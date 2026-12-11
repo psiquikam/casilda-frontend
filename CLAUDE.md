@@ -3,7 +3,7 @@
 > Archivo vivo. Se actualiza al cerrar cada fase de trabajo para que cualquier
 > sesión posterior (humana o asistida) retome sin repetir el análisis.
 >
-> **Última actualización:** 7 de diciembre de 2026 (manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
+> **Última actualización:** 11 de diciembre de 2026 (Línea Alma Psicología: cinco observaciones de producto, con pedidos BE-PP-01…03 para Backend; antes, manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
 > apagadas en producción; antes, Formulario Violeta en el primer contacto; antes, recontactos al contrato real del backend y ajustes que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
 > al día con el backend y calendario en los campos de fecha; antes, Entregas 1 a 3 del módulo UAD, reporte de caso v2 y Línea Alma)
 
@@ -34,7 +34,7 @@ Documentos de referencia, en orden de precedencia para decisiones de diseño:
 | `docs/contratos/contrato-contenidos-home.md` | Contrato del endpoint público `GET {apiBaseUrl}/contenidos/home` y del CRUD de administración del gestor de contenidos del home. |
 | `docs/contratos/contrato-reportar-caso.md` | Contrato con Backend para crear reportes desde `/reportar-caso` y el reporte anónimo. El §0 (2026-11-11) recoge el contrato v2 implementado (víctima, contacto, presunto agresor, evidencias multipart, maestros) y los pendientes P-REP-01…05. |
 | `docs/contratos/contrato-consultar-reporte.md` | Propuesta de `GET /reportes/{codigo}` para «Seguimiento de trámite». Hoy no existe ningún endpoint de consulta por código. |
-| `docs/contratos/linea-alma/` | Contratos para Backend de Línea Alma: APH (`README.md` con guía, plantilla y decisiones D-ALMA-01…13; atenciones/triaje/derivación; derivaciones, bandeja, contención y auditoría) y **Psicología** (`contrato-psicologia-bandeja-novedades.md`, `contrato-psicologia-casos-seguimientos-recontactos.md`, decisiones D-PSI-01…19). Plan: `docs/plan-implementacion-front-linea-alma.md`. |
+| `docs/contratos/linea-alma/` | Contratos para Backend de Línea Alma: APH (`README.md` con guía, plantilla y decisiones D-ALMA-01…13; atenciones/triaje/derivación; derivaciones, bandeja, contención y auditoría) y **Psicología** (`contrato-psicologia-bandeja-novedades.md`, `contrato-psicologia-casos-seguimientos-recontactos.md`, decisiones D-PSI-01…19). Plan: `docs/plan-implementacion-front-linea-alma.md`. **Pedidos vigentes para Backend de Psicología:** `pedidos-backend-postrevision-2026-12-11.md` (BE-PP-01…03), escrito para ejecutarse sin leer el front. |
 | `docs/contratos/seguridad-personas-bienes/` | Diseño técnico de SPyB y `contrato-registro-solicitud-canal-virtual.md`: lo que Backend necesita para `/seguridad/registro-solicitud` (permisos, canal virtual, evidencias). |
 | `docs/contratos/uad/` | Módulo UAD Equipos 3 y 4: `openapi-uad.yaml` (**fuente de verdad** de los contratos; cada operación lleva su `x-estado`: Entregas 1 y 2 ya implementadas en el backend), auditoría de ambos repos al 2026-11-14, matriz requisito→contrato y `DECISIONES_PENDIENTES_UAD.md` (D-UAD-01…32). |
 | `.claude/skills/contrato-backend/SKILL.md` | Skill para redactar contratos de API para Backend a partir del código del front. ⚠️ **Solo local**: misma regla `skills/` de `.gitignore` (ver pendiente 11). |
@@ -142,6 +142,10 @@ espaciados ni radios literales**: siempre `var(--token)`.
 | `UadMisReportesPort` · `provideUadMisReportes()` | `src/app/uad/` | «Mis reportes» de quien radicó (rol USUARIO): ruta `/mis-reportes` fuera de `/uad`, flag `uadMisReportes`. El dueño lo filtra el servidor. |
 | `mis-reportes.ts` (`mensajeParaReportante`, `validarRespuestaSolicitud`) | `src/app/uad/dominio/` | Reglas y textos para la persona usuaria; los de `uad-error.ts` hablan de «bandeja» y «equipo» y no se usan con ella. |
 | `ROLES_UAD` · `AuthService.puedeVerUad()` | `src/app/services/auth.service.ts` | Roles `UAD_COORDINACION`/`UAD_EQUIPO_3`/`UAD_EQUIPO_4` (catálogo propuesto). El backend los crea con `database/uad_modulo_entrega1.sql`, que no los asigna a ningún usuario. |
+| `orden-columna-bandeja.ts` (`siguienteOrden`, `aParametroSort`, `compararPorColumna`) | `src/app/linea-alma/psicologia/dominio/` | Orden por columna de la bandeja de Psicología (bandera `ordenBandeja`). El orden es del servidor (`sort=columna,direccion`) porque la bandeja pagina allá; el mock comparte los comparadores. |
+| `construirDireccion()` · `ModalDireccionComponent` (`DatosModalDireccion`) | `src/app/core/direccion/`, `src/app/components/modal-direccion/` | Texto único de una dirección a partir de sus piezas, y el modal que las captura. Con `sinBarrio` y `longitudMaxima` lo reutiliza Línea Alma; sin datos se comporta como en Equipo de Atención. **Toda captura nueva de dirección de residencia los usa.** |
+| `alternarOpcion()` · tipo `multiple` de `CAMPOS_CARACTERIZACION` | `src/app/linea-alma/shared/components/caracterizacion-form/` | Campo de casillas sobre un catálogo, con una opción excluyente. El valor del control es `string[]` (`ValoresCaracterizacion`). Lo usa la discapacidad. |
+| `remisionesDeOrigen()` · `PanelDerivaciones` (`soloOrigen`, `titulo`, `listado`) | `src/app/linea-alma/shared/remisiones/`, `shared/components/panel-derivaciones/` | Lista solo las remisiones que abrió un perfil; una sin origen cuenta como de APH. Lo usa la novedad antes del contacto efectivo. |
 | `protocolo-intentos.ts` · `seguimientos.ts` | `src/app/linea-alma/psicologia/dominio/` | Reglas puras con pruebas: protocolo de 9 intentos (RN-ALMA-03), contador de controles que no bloquea (RN-ALMA-05), fecha futura, conversión `datetime-local` ↔ ISO. |
 
 ## 5. Bitácora de avances
@@ -728,7 +732,38 @@ contacto, Citas y agendamiento, primera atención, seguimiento y Casos. Solo doc
   Seguimientos solo agenda la próxima cita. Y la eliminación de solicitudes se retiró de Casos, pero **sigue en la Bandeja de
   reparto** (`/consulta`). El detalle y los demás hallazgos están en la sección 22 del manual.
 
+### 2026-12-11 — Línea Alma Psicología: cinco observaciones de producto (front con mocks)
+Rama `fix/08/25/casilda/mod-postrevisiones-psicologia`. Pedidos a Backend, escritos para ejecutarse sin leer el front:
+`docs/contratos/linea-alma/pedidos-backend-postrevision-2026-12-11.md` (BE-PP-01…03).
+
+- **Correo institucional (corrección).** El primer contacto no se podía guardar en desarrollo ni en demo: el servidor simulado
+  respondía `400` «Campo no permitido» en «Correo institucional UdeA», sin importar el valor. `construirPersona()` envía la clave
+  siempre y la lista cerrada del mock no la tenía (el campo llegó el 6 de diciembre solo al formulario y al interceptor). Ahora el
+  mock la admite, valida el dominio y la guarda, también en `PATCH .../persona` y al crear la atención de APH. Hay una prueba que
+  pasa lo que arma `construirPersona()` por el mock: era la que faltaba. **El backend real aún no admite el campo** (BE-PP-02).
+- **Discapacidad de selección múltiple.** `persona.discapacidades: string[]` reemplaza a `persona.discapacidad`. Casillas en un
+  `fieldset`; «No tiene discapacidad» no convive con las demás y «¿Cuál?» se pide si está marcada «Otra». La lectura acepta el
+  formato anterior (`discapacidadesDe()`). Cierra la pregunta P-6 del plan del Formulario Violeta. Cambia el contrato (BE-PP-01).
+- **Orden por columna en la bandeja.** Bandera nueva `ordenBandeja` (encendida en desarrollo y demo, apagada en producción). Los
+  encabezados son botones con `aria-sort`: ascendente, descendente y vuelta al orden por defecto. El orden viaja como
+  `sort=columna,direccion` porque la bandeja pagina en el servidor; el refresco de 30 s lo conserva (BE-PP-03).
+- **Remisiones antes del contacto efectivo.** Mientras solo hay intentos, la novedad muestra únicamente las remisiones de APH, con
+  el título «Remisiones registradas por APH», y no muestra el panel si no hay ninguna. No cambia el contrato.
+- **Dirección de residencia.** Psicología la captura con `ModalDireccionComponent`, el mismo de Equipo de Atención, y queda en un
+  campo de solo lectura con «Cambiar» y «Quitar». El barrio sigue en su campo y el modal no deja pasar de 150 caracteres. El modal
+  sin datos se comporta como antes. No cambia el contrato.
+- **`construirDireccion()` en Equipo de Atención.** `registro-caso`, `registro-atencion` y `atencion-pr` dejan su copia del armado
+  de la dirección y usan la función compartida. El texto es el mismo; una prueba lo compara con el armado anterior. Única
+  diferencia: ya no quedan espacios sueltos junto a `#` y `-` ni un «, Barrio» vacío si alguien escribe solo espacios.
+- **Sin hacer:** recorrido manual en el navegador y pruebas de componente de la bandeja, de la novedad y del panel de remisiones.
+- **Hallazgos sin tocar:** «Datos de la persona» monta la caracterización con perfil APH (Psicología no ve allí dirección ni
+  discapacidad) y «Ciudad de residencia» en texto libre duplica departamento y municipio.
+
 ### Pendiente
+0. **Observaciones del 2026-12-11:** Backend debe implementar BE-PP-01…03 antes de encender `caracterizacionAmpliada` u `ordenBandeja`
+   en producción; con `caracterizacionAmpliada` encendida y sin BE-PP-02, el servidor rechazará el primer contacto por el correo
+   institucional. Producto debe validar los textos nuevos («Remisiones registradas por APH», ayudas de discapacidad y dirección) y
+   decidir si «Datos de la persona» debe mostrar a Psicología los campos ampliados.
 0. **Ajustes post-revisión (2026-12-06):** Backend debe revisar BE-PR-01…09 antes de encender cualquiera de las cuatro banderas en
    producción. Producto debe responder las preguntas del §4 del contrato (semáforo de la atención concertada, notificaciones de
    controles vencidos, alcance de «Tomar control») y validar los textos nuevos. Falta el recorrido manual, incluidas las pantallas de

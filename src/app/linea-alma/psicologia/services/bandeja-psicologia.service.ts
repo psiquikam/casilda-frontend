@@ -16,6 +16,7 @@ export class BandejaPsicologiaService {
       estado: filtro.estado,
       documento: filtro.documento?.trim(),
       tipo: filtro.tipo,
+      sort: filtro.sort,
       page: filtro.page,
       size: filtro.size
     });

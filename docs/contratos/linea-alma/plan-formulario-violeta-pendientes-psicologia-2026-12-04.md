@@ -555,7 +555,7 @@ Siguen abiertas las 8 preguntas del análisis del 4 de diciembre. El cruce con V
 | P-3 | ¿Los bloques de violencias son condicionales, como se propone en §4.2? | Diseño de F3 |
 | P-4 | ¿Cuáles son los subtipos de violencia sexual, física, económica, por prejuicio e institucional? | F3 completa |
 | P-5 | ¿Cuáles son las opciones de las 16 variables de las que solo hay un valor de ejemplo (§A.11)? | Catálogos de F2, F3 y F4 |
-| P-6 | ¿Discapacidad es de selección única o múltiple? | F2 |
+| P-6 | ¿Discapacidad es de selección única o múltiple? **Respondida el 2026-12-11: múltiple** (`persona.discapacidades: string[]`, BE-PP-01 de `pedidos-backend-postrevision-2026-12-11.md`) | F2 |
 | P-7 | ¿La psicóloga de Línea Alma registra diagnóstico CIE-10? ¿Es obligatorio? | F4 y B-13 |
 | P-8 | ¿«Plan» y «acuerdos» son un solo campo? | F4 |
 | P-9 | ¿Las remisiones a especialistas por convenio exigen consentimiento y seguimiento como las internas? | F5 y B-14 |

@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { CatalogosAlmaService, etiquetaDe } from '../../../shared/catalogos/catalogos-alma.service';
-import { CAMPOS_CARACTERIZACION } from '../../../shared/components/caracterizacion-form/caracterizacion-campos';
+import { CAMPOS_CARACTERIZACION, discapacidadesDe } from '../../../shared/components/caracterizacion-form/caracterizacion-campos';
 import { RegistroControlLecturaDto } from '../../../shared/types/alma-psicologia-dto';
 import { ETIQUETA_RIESGO_CLINICO, ItemCatalogo, NombreCatalogo } from '../../../shared/types/alma.types';
 
@@ -40,7 +40,13 @@ export function bloquesDelRegistro(registro: RegistroLegible, catalogos: Catalog
   const persona = registro.persona as Record<string, unknown>;
   const caracterizacion: FilaRegistro[] = CAMPOS_CARACTERIZACION.filter((campo) => campo.ampliado)
     .map((campo) => {
-      const valor = persona[campo.control];
+      // Un registro anterior a la selección múltiple trae la discapacidad como un solo código, en `discapacidad`.
+      const valor = campo.control === 'discapacidades' ? discapacidadesDe(registro.persona) : persona[campo.control];
+      if (Array.isArray(valor)) {
+        if (!valor.length || !campo.catalogo) return null;
+        const catalogo = campo.catalogo;
+        return { etiqueta: campo.etiqueta, valor: valor.map((codigo) => etiqueta(catalogo, String(codigo))).join(', '), ancho: valor.length > 2 };
+      }
       if (typeof valor !== 'string' || !valor.trim()) return null;
       return { etiqueta: campo.etiqueta, valor: campo.catalogo ? etiqueta(campo.catalogo, valor) : valor };
     })
@@ -122,7 +128,8 @@ function catalogosNecesarios(registro: RegistroLegible, completo: boolean): Nomb
   if (completo && registro.dimensiones?.length) nombres.add('dimensiones-salud-mental');
   if (completo && registro.presuntoAgresor?.vinculo) nombres.add('vinculos-agresor');
   for (const campo of CAMPOS_CARACTERIZACION) {
-    if (campo.ampliado && campo.catalogo && persona[campo.control]) nombres.add(campo.catalogo);
+    const valor = campo.control === 'discapacidades' ? discapacidadesDe(registro.persona) : persona[campo.control];
+    if (campo.ampliado && campo.catalogo && (Array.isArray(valor) ? valor.length > 0 : !!valor)) nombres.add(campo.catalogo);
   }
   if (registro.tipologiaViolencias?.length) {
     nombres.add('tipos-violencia');
