@@ -3,6 +3,8 @@
 > **Fecha:** 13 de diciembre de 2026.
 > **Fuente:** observación de producto sobre «Intentos de contacto» en `/linea-alma/psicologia/novedades/{id}`: el protocolo se
 > construyó con 9 intentos, pero lo que el equipo busca es **cerrar en el quinto intento**.
+> **Validación:** el equipo de producto lo revisó con el personal operativo de Línea Alma y confirmó que el protocolo real es de
+> **5 intentos**. La regla `RN-ALMA-03` y el requisito `RF-ALMA-PSI-002` quedan con ese máximo en el levantamiento, el plan y el manual.
 > **Para quién:** quien implemente el backend (persona o agente). Se puede ejecutar sin leer el front.
 > **Estado del front:** construido contra el servidor simulado, detrás de la bandera `environment.lineaAlma.bloques.cierreQuintoIntento`
 > (encendida en desarrollo y demo, **apagada en producción**). En producción sigue rigiendo el máximo de 9 hasta que Backend entregue

@@ -28,7 +28,7 @@
 **Dentro del plan**
 
 - Submódulo **APH**: consulta por documento, registro de atención, triaje, consentimiento, derivación a Psicología, rutas internas/externas, bandeja de remisiones recibidas, cierre y contención post-cierre.
-- Submódulo **Psicología**: bandeja compartida con semáforo SLA, toma de novedad, protocolo de hasta 9 intentos, primer contacto efectivo (nace el `CAS-...`), valoración de riesgo, presunto agresor, seguimientos, cierre, PDF y resolución de recontactos.
+- Submódulo **Psicología**: bandeja compartida con semáforo SLA, toma de novedad, protocolo de hasta 5 intentos (eran 9 hasta el 2026-12-13), primer contacto efectivo (nace el `CAS-...`), valoración de riesgo, presunto agresor, seguimientos, cierre, PDF y resolución de recontactos.
 - Componentes transversales del módulo (RBAC en UI, borrador, bloqueo optimista, catálogos, auditoría).
 - **Propuesta de contratos de servicios** para Backend (Anexo A).
 
@@ -243,7 +243,8 @@ Objetivo: dejar el terreno listo para que, desde el Sprint 1, cada persona traba
 ### Sprint 2 — Contactar y consolidar el caso
 
 **J-1.3 — Protocolo de intentos de contacto** · `RF-ALMA-PSI-002`, `RN-ALMA-03` · Paso 3 · **L** · Depende de: J-1.2, J-0.2
-- *Alcance:* registro de hasta **9 intentos**: fecha, hora, resultado (catálogo), protocolo (1: primer intento; 2 y 3: distinto día/horario; 4–9 adicionales) y **nota independiente por intento**. Contador `n/9`. Desde el 4.º intento exige **justificación**. Advertencia si repite día u horario del intento anterior. Con 9 intentos sin éxito la UI refleja el **cierre automático por "No contacto"** (lo ejecuta Backend). CTA "Contacto efectivo" → J-1.4.
+- *Alcance:* registro de hasta **5 intentos**: fecha, hora, resultado (catálogo), protocolo (1: primer intento; 2 y 3: distinto día/horario; 4 y 5 adicionales) y **nota independiente por intento**. Contador `n/5`. Desde el 4.º intento exige **justificación**. Advertencia si repite día u horario del intento anterior. Con 5 intentos sin éxito la UI refleja el **cierre automático por "No contacto"** (lo ejecuta Backend). CTA "Contacto efectivo" → J-1.4.
+- *Ajuste del 2026-12-13:* el plan original decía **9 intentos** (4–9 adicionales, contador `n/9`). El máximo de 5 fue validado por el equipo de producto con el personal operativo de Línea Alma el 2026-12-13. El front lo aplica con la bandera `cierreQuintoIntento`; el backend sigue en 9 hasta implementar BE-PI-01 (`docs/contratos/linea-alma/pedidos-backend-postrevision-2026-12-13.md`).
 - *Aceptación:* lógica del protocolo en funciones puras con pruebas unitarias; historial de intentos de solo agregar; con la novedad cerrada no se permiten nuevos intentos.
 - *Contrato:* `POST/GET /psicologia/novedades/{idAtencion}/intentos`.
 
@@ -390,7 +391,7 @@ Prioridad **Alta** = resolver antes del CP1 (mitad del Sprint 1); **Media** = an
 | **Q8** | **Contención puntual en un caso activo:** ¿cuenta como seguimiento? `tipo_seguimiento` solo tiene `REGULAR` y `POST_CIERRE` (este último para casos cerrados). | J-1.7 | Se registra como nota de contención **sin** incrementar el contador | Laura Murillo / Backend | Media |
 | **Q9** | **Consentimiento digital:** el ER guarda booleanos, pero el esquema original tiene `archivoconsentimiento` (`bytea`). ¿Se requiere archivo, firma o solo aceptación en pantalla? ¿Quién provee el texto oficial y su versión? | H-1.4, F5 | Texto configurable + casilla de aceptación con marca de tiempo; sin archivo | Cliente / Backend | Media |
 | **Q10** | **PDF:** ¿generación síncrona o asíncrona? ¿entrega como flujo o URL prefirmada (S3/MinIO)? ¿contenido: caso completo o una atención? | J-1.6 | `GET` que devuelve el archivo, con indicador de carga y tolerancia de hasta 30 s | Backend | Baja |
-| **Q11** | **Reglas de intentos:** ¿"días y horarios diferentes" se valida o solo se advierte? ¿Cada intento del 4.º al 9.º exige justificación propia? | J-1.3 | Advertencia suave en el Front + validación dura en Backend; justificación obligatoria desde el 4.º | Laura Murillo / Backend | Baja |
+| **Q11** | **Reglas de intentos:** ¿"días y horarios diferentes" se valida o solo se advierte? ¿Cada intento adicional (4.º y 5.º; hasta el 9.º en el plan original) exige justificación propia? | J-1.3 | Advertencia suave en el Front + validación dura en Backend; justificación obligatoria desde el 4.º | Laura Murillo / Backend | Baja |
 | **Q12** | **Cierre antes del 3.er seguimiento:** el Paso 5 lo permite si la persona no desea continuar. ¿Se exige un motivo específico? | J-1.6 | Permitido, con motivo del catálogo | Laura Murillo | Baja |
 | **Q13** | **Administración de maestros y acción "Eliminar" (ADMIN):** la matriz los lista, pero ningún RF los describe. | Fuera de alcance | No se construyen | Cliente | Baja |
 | **Q14** | **Convención de nombres:** el ER usa `snake_case`; el JSON propuesto usa `camelCase`. | Anexo A | `camelCase` en JSON, con adaptadores en `services/*` | Backend | Media |
@@ -455,7 +456,7 @@ Prioridad **Alta** = resolver antes del CP1 (mitad del Sprint 1); **Media** = an
 | POST | `/bandeja/psicologia/{idAtencion}/tomar` | Tomar novedad (409 si ya fue tomada) | PSI | J-1.2 |
 | POST | `/bandeja/psicologia/{idAtencion}/liberar` | Liberar novedad | PSI | J-1.2 |
 | GET | `/psicologia/novedades/{idAtencion}` | Detalle de la novedad con notas APH | PSI, COORD, ADMIN, REV | J-1.2 |
-| POST / GET | `/psicologia/novedades/{idAtencion}/intentos` | Registro y listado de intentos (1–9) | PSI | J-1.3 |
+| POST / GET | `/psicologia/novedades/{idAtencion}/intentos` | Registro y listado de intentos (1–5; eran 1–9 hasta el 2026-12-13) | PSI | J-1.3 |
 | POST | `/psicologia/novedades/{idAtencion}/primer-contacto` | Consolida el caso y devuelve `numeroCaso` (`CAS-...`) | PSI | J-1.4 |
 | GET | `/casos/{numeroCaso}` | Expediente del caso | PSI, COORD, ADMIN, REV | J-2.1 |
 | POST / GET | `/casos/{numeroCaso}/seguimientos` | Registro y listado de seguimientos | PSI | J-1.5 |
@@ -560,7 +561,7 @@ Datos **ficticios** para que ambos prueben con los mismos escenarios (documentos
 | `CC 1000000004` | Varias atenciones APH sin caso (no aceptó Psicología) | H-2.1, J-2.1 |
 | `CC 1000000005` | Novedad con **SLA vencido** (rojo) | J-1.1, H-1.6 |
 | `CC 1000000006` | Novedad con **3 intentos** fallidos | J-1.3 |
-| `CC 1000000007` | Novedad con **8 intentos** fallidos (límite del 9.º) | J-1.3 |
+| `CC 1000000007` | Novedad con **4 intentos** fallidos (límite del 5.º; eran 8 con el máximo de 9) | J-1.3 |
 | `CC 1000000008` | Caso con **más de 3 seguimientos** | J-1.5 |
 | `CC 1000000009` | Novedad **tomada por otro** profesional (409) | J-1.2 |
 | `CC 1000000010` | Caso con **gestión simultánea** en EA | J-1.8 |
@@ -590,7 +591,7 @@ Datos **ficticios** para que ambos prueben con los mismos escenarios (documentos
 | `RF-ALMA-PSI-005` Cierre y PDF | J-1.6 | Jonathan |
 | `RN-ALMA-01` SLA por triaje | J-0.3, J-1.1, H-1.3, H-1.6 | Jonathan · Hinara |
 | `RN-ALMA-02` Voluntariedad y consentimiento | H-1.4, H-1.5, J-1.4 | Hinara · Jonathan |
-| `RN-ALMA-03` Protocolo de 9 intentos | J-1.3 | Jonathan |
+| `RN-ALMA-03` Protocolo de 5 intentos (9 en el plan original) | J-1.3 | Jonathan |
 | `RN-ALMA-04` Autonomía de valoración de riesgo | J-1.2, J-1.4 | Jonathan |
 | `RN-ALMA-05` Seguimientos flexibles | J-1.5 | Jonathan |
 | `RN-ALMA-06` No autovinculación por recontacto | H-1.1, J-1.4, J-1.7 | Hinara · Jonathan |

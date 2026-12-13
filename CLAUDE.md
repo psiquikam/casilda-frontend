@@ -762,7 +762,10 @@ Rama `fix/08/25/casilda/mod-postrevisiones-psicologia`. Pedidos a Backend, escri
 ### 2026-12-13 — Línea Alma Psicología: cierre por «No contacto» en el quinto intento (front con mocks)
 Pedido a Backend: `docs/contratos/linea-alma/pedidos-backend-postrevision-2026-12-13.md` (BE-PI-01 y BE-PI-02).
 
-- **Observación de producto:** el protocolo se construyó con 9 intentos, pero el equipo cierra en el quinto.
+- **Observación de producto:** el protocolo se construyó con 9 intentos, pero el equipo cierra en el quinto. Producto lo validó
+  con el personal operativo de Línea Alma: **el protocolo real es de 5 intentos** (`RN-ALMA-03`, `RF-ALMA-PSI-002`).
+- **Documentos alineados a 5:** levantamiento de requerimientos, plan de implementación y manual de Línea Alma, cada uno con la nota
+  del ajuste. El PDF del manual y sus capturas no se regeneraron: todavía muestran «n/9».
 - **Bandera nueva `cierreQuintoIntento`** (encendida en desarrollo y demo, apagada en producción). `maximoIntentosContacto()`
   devuelve 5 con ella y 9 sin ella; la usan la pantalla de intentos, la bandeja y el servidor simulado. Va detrás de bandera
   porque el backend real cierra en 9 (`MAX_INTENTOS` de `NovedadPsicologiaService`): si el front cortara antes, la novedad
