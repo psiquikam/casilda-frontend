@@ -13,7 +13,7 @@ const casildaA11y = {
 
 module.exports = defineConfig([
   {
-    ignores: ["coverage/**", "dist/**", ".angular/**", "node_modules/**"],
+    ignores: ["coverage/**", "dist/**", ".angular/**", "node_modules/**", "docs/**"],
   },
   {
     files: ["**/*.ts"],

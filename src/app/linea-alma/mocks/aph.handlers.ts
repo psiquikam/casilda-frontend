@@ -280,7 +280,8 @@ const derivarAPsicologia = (p: PeticionMock, s: AlmaMockStore): RespuestaMock =>
   if (atencion.estado === 'BORRADOR' || !atencion.triaje) {
     return errorMock(422, 'TRIAJE_REQUERIDO', 'Registre el triaje antes de derivar a Psicología.');
   }
-  if (c.consentimiento?.otorgado !== true || !c.consentimiento?.fechaRegistro) {
+  // APH no captura consentimiento: lo recoge Psicología en el primer contacto. Si el cuerpo trae uno, se valida.
+  if (c.consentimiento != null && !consentimientoValido(c.consentimiento)) {
     return errorMock(422, 'CONSENTIMIENTO_REQUERIDO', 'No se puede derivar sin consentimiento informado.');
   }
 
@@ -289,7 +290,7 @@ const derivarAPsicologia = (p: PeticionMock, s: AlmaMockStore): RespuestaMock =>
   const nueva = guardarVersion(s, atencion, {
     estado: 'PENDIENTE_PSICOLOGIA',
     aceptaPsicologia: true,
-    consentimiento: c.consentimiento,
+    consentimiento: c.consentimiento ?? null,
     fechaDerivacion: ahora.toISOString(),
     sla
   });
@@ -386,6 +387,16 @@ function origenRemision(s: AlmaMockStore, c: any, usuario: string): { autor?: st
   };
 }
 
+/**
+ * Replica la regla del servidor: APH no exige consentimiento; en los demás contextos se exige salvo
+ * peligro inminente o «sin derivación». Si el cuerpo trae uno, siempre se valida.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function faltaConsentimiento(c: any, sinDerivacion: boolean): boolean {
+  if (c.consentimiento != null) return !consentimientoValido(c.consentimiento);
+  return c.tipoContexto !== 'ATENCION_APH' && !sinDerivacion && c.peligroInminente !== true;
+}
+
 function consentimientoValido(c: any): boolean {
   return c?.otorgado === true && !!c?.fechaRegistro && (c?.medio === 'DIGITAL' || c?.medio === 'VERBAL');
 }
@@ -405,7 +416,7 @@ const crearDerivacionInterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMoc
   if (Object.keys(faltantes).length) return validacion(faltantes);
   const sinInicio = verificarInicioAtencion(s, c, p.usuario);
   if (sinInicio) return sinInicio;
-  if (!DESTINOS_SIN_DERIVACION.includes(c.destino) && c.peligroInminente !== true && !consentimientoValido(c.consentimiento)) {
+  if (faltaConsentimiento(c, DESTINOS_SIN_DERIVACION.includes(c.destino))) {
     return errorMock(422, 'CONSENTIMIENTO_REQUERIDO', 'No se puede derivar sin consentimiento informado.');
   }
   if (s.bloques.controlesVioleta) {
@@ -466,7 +477,7 @@ const crearRutaExterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   if (Object.keys(faltantes).length) return validacion(faltantes);
   const sinInicio = verificarInicioAtencion(s, c, p.usuario);
   if (sinInicio) return sinInicio;
-  if (!DESTINOS_SIN_DERIVACION.includes(c.entidad) && c.peligroInminente !== true && !consentimientoValido(c.consentimiento)) {
+  if (faltaConsentimiento(c, DESTINOS_SIN_DERIVACION.includes(c.entidad))) {
     return errorMock(422, 'CONSENTIMIENTO_REQUERIDO', 'No se puede activar la ruta sin consentimiento informado.');
   }
   if (s.bloques.controlesVioleta) {

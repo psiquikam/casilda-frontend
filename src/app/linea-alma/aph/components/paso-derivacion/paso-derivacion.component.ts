@@ -4,18 +4,15 @@ import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatRadioModule } from '@angular/material/radio';
 import { NotificacionService } from '../../../../core/a11y/notificacion.service';
-import { ConsentimientoInformadoComponent } from '../../../shared/components/consentimiento-informado/consentimiento-informado.component';
 import { ErrorAlma } from '../../../shared/http/alma-error';
-import { ConsentimientoDto, DerivacionPsicologiaDto } from '../../../shared/types/alma-dto';
+import { DerivacionPsicologiaDto } from '../../../shared/types/alma-dto';
 import { AtencionAph, AtencionesAphService } from '../../services/atenciones-aph.service';
 
 /**
- * «¿Desea remisión a Psicología?» y derivación con consentimiento (H-1.4, `RF-ALMA-004`,
- * `RF-ALMA-APH-003`, `RN-ALMA-02`; frontera **F1**).
+ * «¿Desea remisión a Psicología?» y derivación (H-1.4, `RF-ALMA-004`, `RF-ALMA-APH-003`; frontera **F1**).
  *
- * - **Sí:** se captura el consentimiento con `ConsentimientoInformado` (F5) y **solo entonces**
- *   se habilita «Derivar». Sin consentimiento no hay derivación: el 422 `CONSENTIMIENTO_REQUERIDO`
- *   del Backend también se muestra.
+ * - **Sí:** se habilita «Derivar» cuando hay triaje. APH **no captura el consentimiento informado**
+ *   (decisión 2026-12-12): lo recoge Psicología en el primer contacto.
  * - **No:** la atención sigue `EN_GESTION_APH`; se pueden gestionar rutas o cerrarla.
  *
  * Tras derivar muestra el estado `PENDIENTE_PSICOLOGIA` y el plazo que entrega el servidor
@@ -23,7 +20,7 @@ import { AtencionAph, AtencionesAphService } from '../../services/atenciones-aph
  */
 @Component({
   selector: 'app-paso-derivacion',
-  imports: [DatePipe, RouterLink, MatIconModule, MatRadioModule, ConsentimientoInformadoComponent],
+  imports: [DatePipe, RouterLink, MatIconModule, MatRadioModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="der" aria-labelledby="der-titulo">
@@ -63,14 +60,10 @@ import { AtencionAph, AtencionesAphService } from '../../services/atenciones-aph
               <span>Para derivar a Psicología primero registre el triaje en el paso anterior: de él depende el plazo de primer contacto.</span>
             </p>
           }
-          <app-consentimiento-informado [(valor)]="consentimiento" />
           <div>
             <button type="button" class="boton boton--primario" [disabled]="!puedeDerivar() || enviando() || soloLectura()" (click)="derivar()">
               Derivar a Psicología
             </button>
-            @if (!consentimiento()) {
-              <p class="der__nota">«Derivar» se habilita cuando el consentimiento queda registrado.</p>
-            }
           </div>
         }
 
@@ -117,11 +110,10 @@ export class PasoDerivacionComponent {
   readonly derivacionRealizada = output<DerivacionPsicologiaDto>();
 
   protected readonly respuesta = signal<'SI' | 'NO' | null>(null);
-  protected readonly consentimiento = signal<ConsentimientoDto | null>(null);
   protected readonly enviando = signal(false);
   protected readonly derivada = signal<DerivacionPsicologiaDto | null>(null);
   protected readonly tieneTriaje = computed(() => !!this.atencion().triaje);
-  protected readonly puedeDerivar = computed(() => this.tieneTriaje() && this.consentimiento()?.otorgado === true);
+  protected readonly puedeDerivar = computed(() => this.tieneTriaje());
 
   constructor() {
     // Rehidrata la respuesta si la atención ya la tenía guardada (retomar borrador, o tras registrar «No»).
@@ -132,10 +124,9 @@ export class PasoDerivacionComponent {
   }
 
   protected derivar(): void {
-    const consentimiento = this.consentimiento();
-    if (!this.puedeDerivar() || !consentimiento) return;
+    if (!this.puedeDerivar()) return;
     this.enviando.set(true);
-    this.servicio.derivarAPsicologia(this.atencion().idAtencion, this.atencion().version, consentimiento).subscribe({
+    this.servicio.derivarAPsicologia(this.atencion().idAtencion, this.atencion().version).subscribe({
       next: (resultado) => {
         this.enviando.set(false);
         this.derivada.set(resultado);

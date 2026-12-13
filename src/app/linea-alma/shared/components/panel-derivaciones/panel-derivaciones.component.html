@@ -43,7 +43,7 @@
                 <span class="panel__meta">Cerrada{{ d.fechaCierre ? ' el ' + (d.fechaCierre | date: 'd MMM y, h:mm a') : '' }}</span>
               }
               @if (d.peligroInminente) {
-                <span class="panel__etiqueta"><mat-icon aria-hidden="true">priority_high</mat-icon> Peligro inminente: se activó sin consentimiento previo</span>
+                <span class="panel__etiqueta"><mat-icon aria-hidden="true">priority_high</mat-icon> {{ pideConsentimiento() ? 'Peligro inminente: se activó sin consentimiento previo' : 'Peligro inminente' }}</span>
               }
 
               @if (d.seguimientos?.length) {
@@ -119,10 +119,10 @@
 
           @if (admitePeligro(formInterna.controls.destino.value)) {
             <mat-checkbox formControlName="peligro">
-              Hay peligro inminente: activar sin esperar el consentimiento.
+              {{ pideConsentimiento() ? 'Hay peligro inminente: activar sin esperar el consentimiento.' : 'Hay peligro inminente.' }}
             </mat-checkbox>
           }
-          @if (!sinDerivacion(formInterna.controls.destino.value) && !(formInterna.controls.peligro.value && admitePeligro(formInterna.controls.destino.value)) && !consentimiento()) {
+          @if (pideConsentimiento() && !sinDerivacion(formInterna.controls.destino.value) && !(formInterna.controls.peligro.value && admitePeligro(formInterna.controls.destino.value)) && !consentimiento()) {
             <app-consentimiento-informado [(valor)]="consentimientoLocal" />
           }
           @if (formInterna.touched && faltaConsentimiento(formInterna.controls.peligro.value, formInterna.controls.destino.value)) {
@@ -214,7 +214,7 @@
                 <span class="panel__meta">Cerrada{{ r.fechaCierre ? ' el ' + (r.fechaCierre | date: 'd MMM y, h:mm a') : '' }}</span>
               }
               @if (r.peligroInminente) {
-                <span class="panel__etiqueta"><mat-icon aria-hidden="true">priority_high</mat-icon> Peligro inminente: se activó sin consentimiento previo</span>
+                <span class="panel__etiqueta"><mat-icon aria-hidden="true">priority_high</mat-icon> {{ pideConsentimiento() ? 'Peligro inminente: se activó sin consentimiento previo' : 'Peligro inminente' }}</span>
               }
 
               @if (r.seguimientos?.length) {
@@ -318,10 +318,10 @@
 
           @if (admitePeligro(formExterna.controls.entidad.value)) {
             <mat-checkbox formControlName="peligro">
-              Hay peligro inminente: activar sin esperar el consentimiento.
+              {{ pideConsentimiento() ? 'Hay peligro inminente: activar sin esperar el consentimiento.' : 'Hay peligro inminente.' }}
             </mat-checkbox>
           }
-          @if (!sinDerivacion(formExterna.controls.entidad.value) && !(formExterna.controls.peligro.value && admitePeligro(formExterna.controls.entidad.value)) && !consentimiento()) {
+          @if (pideConsentimiento() && !sinDerivacion(formExterna.controls.entidad.value) && !(formExterna.controls.peligro.value && admitePeligro(formExterna.controls.entidad.value)) && !consentimiento()) {
             <app-consentimiento-informado [(valor)]="consentimientoLocal" />
           }
           @if (formExterna.touched && faltaConsentimiento(formExterna.controls.peligro.value, formExterna.controls.entidad.value)) {
