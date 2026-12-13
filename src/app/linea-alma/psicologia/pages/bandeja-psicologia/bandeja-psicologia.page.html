@@ -208,7 +208,7 @@
               </td>
               <td>
                 {{ etiquetaDeEstado(item) }}
-                <span class="bandeja__sub">Intentos {{ item.intentosRealizados }}/9</span>
+                <span class="bandeja__sub">Intentos {{ item.intentosRealizados }}/{{ maximoIntentos }}</span>
                 @if (item.atencionConcertada; as concertada) {
                   <span class="bandeja__sub">
                     <mat-icon aria-hidden="true" class="bandeja__icono-sub">event_available</mat-icon>

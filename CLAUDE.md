@@ -3,7 +3,7 @@
 > Archivo vivo. Se actualiza al cerrar cada fase de trabajo para que cualquier
 > sesión posterior (humana o asistida) retome sin repetir el análisis.
 >
-> **Última actualización:** 11 de diciembre de 2026 (Línea Alma Psicología: cinco observaciones de producto, con pedidos BE-PP-01…03 para Backend; antes, manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
+> **Última actualización:** 13 de diciembre de 2026 (Línea Alma Psicología: cierre por «No contacto» en el quinto intento, con pedido BE-PI-01 para Backend; antes, cinco observaciones de producto, con pedidos BE-PP-01…03; antes, manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
 > apagadas en producción; antes, Formulario Violeta en el primer contacto; antes, recontactos al contrato real del backend y ajustes que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
 > al día con el backend y calendario en los campos de fecha; antes, Entregas 1 a 3 del módulo UAD, reporte de caso v2 y Línea Alma)
 
@@ -34,7 +34,7 @@ Documentos de referencia, en orden de precedencia para decisiones de diseño:
 | `docs/contratos/contrato-contenidos-home.md` | Contrato del endpoint público `GET {apiBaseUrl}/contenidos/home` y del CRUD de administración del gestor de contenidos del home. |
 | `docs/contratos/contrato-reportar-caso.md` | Contrato con Backend para crear reportes desde `/reportar-caso` y el reporte anónimo. El §0 (2026-11-11) recoge el contrato v2 implementado (víctima, contacto, presunto agresor, evidencias multipart, maestros) y los pendientes P-REP-01…05. |
 | `docs/contratos/contrato-consultar-reporte.md` | Propuesta de `GET /reportes/{codigo}` para «Seguimiento de trámite». Hoy no existe ningún endpoint de consulta por código. |
-| `docs/contratos/linea-alma/` | Contratos para Backend de Línea Alma: APH (`README.md` con guía, plantilla y decisiones D-ALMA-01…13; atenciones/triaje/derivación; derivaciones, bandeja, contención y auditoría) y **Psicología** (`contrato-psicologia-bandeja-novedades.md`, `contrato-psicologia-casos-seguimientos-recontactos.md`, decisiones D-PSI-01…19). Plan: `docs/plan-implementacion-front-linea-alma.md`. **Pedidos vigentes para Backend de Psicología:** `pedidos-backend-postrevision-2026-12-11.md` (BE-PP-01…03), escrito para ejecutarse sin leer el front. |
+| `docs/contratos/linea-alma/` | Contratos para Backend de Línea Alma: APH (`README.md` con guía, plantilla y decisiones D-ALMA-01…13; atenciones/triaje/derivación; derivaciones, bandeja, contención y auditoría) y **Psicología** (`contrato-psicologia-bandeja-novedades.md`, `contrato-psicologia-casos-seguimientos-recontactos.md`, decisiones D-PSI-01…19). Plan: `docs/plan-implementacion-front-linea-alma.md`. **Pedidos vigentes para Backend de Psicología:** `pedidos-backend-postrevision-2026-12-11.md` (BE-PP-01…03) y `pedidos-backend-postrevision-2026-12-13.md` (BE-PI-01…02, protocolo de intentos), escritos para ejecutarse sin leer el front. |
 | `docs/contratos/seguridad-personas-bienes/` | Diseño técnico de SPyB y `contrato-registro-solicitud-canal-virtual.md`: lo que Backend necesita para `/seguridad/registro-solicitud` (permisos, canal virtual, evidencias). |
 | `docs/contratos/uad/` | Módulo UAD Equipos 3 y 4: `openapi-uad.yaml` (**fuente de verdad** de los contratos; cada operación lleva su `x-estado`: Entregas 1 y 2 ya implementadas en el backend), auditoría de ambos repos al 2026-11-14, matriz requisito→contrato y `DECISIONES_PENDIENTES_UAD.md` (D-UAD-01…32). |
 | `.claude/skills/contrato-backend/SKILL.md` | Skill para redactar contratos de API para Backend a partir del código del front. ⚠️ **Solo local**: misma regla `skills/` de `.gitignore` (ver pendiente 11). |
@@ -146,7 +146,7 @@ espaciados ni radios literales**: siempre `var(--token)`.
 | `construirDireccion()` · `ModalDireccionComponent` (`DatosModalDireccion`) | `src/app/core/direccion/`, `src/app/components/modal-direccion/` | Texto único de una dirección a partir de sus piezas, y el modal que las captura. Con `sinBarrio` y `longitudMaxima` lo reutiliza Línea Alma; sin datos se comporta como en Equipo de Atención. **Toda captura nueva de dirección de residencia los usa.** |
 | `alternarOpcion()` · tipo `multiple` de `CAMPOS_CARACTERIZACION` | `src/app/linea-alma/shared/components/caracterizacion-form/` | Campo de casillas sobre un catálogo, con una opción excluyente. El valor del control es `string[]` (`ValoresCaracterizacion`). Lo usa la discapacidad. |
 | `remisionesDeOrigen()` · `PanelDerivaciones` (`soloOrigen`, `titulo`, `listado`) | `src/app/linea-alma/shared/remisiones/`, `shared/components/panel-derivaciones/` | Lista solo las remisiones que abrió un perfil; una sin origen cuenta como de APH. Lo usa la novedad antes del contacto efectivo. |
-| `protocolo-intentos.ts` · `seguimientos.ts` | `src/app/linea-alma/psicologia/dominio/` | Reglas puras con pruebas: protocolo de 9 intentos (RN-ALMA-03), contador de controles que no bloquea (RN-ALMA-05), fecha futura, conversión `datetime-local` ↔ ISO. |
+| `protocolo-intentos.ts` · `seguimientos.ts` | `src/app/linea-alma/psicologia/dominio/` | Reglas puras con pruebas: protocolo de intentos (RN-ALMA-03), cuyo tope sale de `maximoIntentosContacto()` (9, o 5 con la bandera `cierreQuintoIntento`; **nadie escribe el número fijo**), contador de controles que no bloquea (RN-ALMA-05), fecha futura, conversión `datetime-local` ↔ ISO. |
 
 ## 5. Bitácora de avances
 
@@ -768,7 +768,26 @@ del backend; mientras no se despliegue, el servidor real responde `422 CONSENTIM
 de EA, SPyB y UAD hacia APH) **sigue exigiéndolo**. El manual de APH se actualizó en texto y capturas 10, 11 y 13; falta regenerar su PDF, porque
 `tools/compilar-manual-pdf.py alma` aún busca el manual en `docs/` y no en `docs/manual-linea-alma/`.
 
+### 2026-12-13 — Línea Alma Psicología: cierre por «No contacto» en el quinto intento (front con mocks)
+Pedido a Backend: `docs/contratos/linea-alma/pedidos-backend-postrevision-2026-12-13.md` (BE-PI-01 y BE-PI-02).
+
+- **Observación de producto:** el protocolo se construyó con 9 intentos, pero el equipo cierra en el quinto. Producto lo validó
+  con el personal operativo de Línea Alma: **el protocolo real es de 5 intentos** (`RN-ALMA-03`, `RF-ALMA-PSI-002`).
+- **Documentos alineados a 5:** levantamiento de requerimientos, plan de implementación y manual de Línea Alma, cada uno con la nota
+  del ajuste. El PDF del manual y sus capturas no se regeneraron: todavía muestran «n/9».
+- **Bandera nueva `cierreQuintoIntento`** (encendida en desarrollo y demo, apagada en producción). `maximoIntentosContacto()`
+  devuelve 5 con ella y 9 sin ella; la usan la pantalla de intentos, la bandeja y el servidor simulado. Va detrás de bandera
+  porque el backend real cierra en 9 (`MAX_INTENTOS` de `NovedadPsicologiaService`): si el front cortara antes, la novedad
+  quedaría pendiente y sin forma de registrar más intentos.
+- **Sin cambios:** justificación desde el cuarto intento, advertencias de día y horario, y que un contacto efectivo nunca cierra.
+- **Textos sin el número fijo:** contador, botón, aviso del último intento, error `INTENTOS_AGOTADOS` y motivo de cierre.
+- **Datos de prueba:** `CC 1000000007` queda a un intento del cierre (4 con máximo 5, 8 con máximo 9).
+- **Sin hacer:** recorrido manual en el navegador y prueba de componente de `IntentosContactoComponent`.
+
 ### Pendiente
+0. **Protocolo de intentos (2026-12-13):** Backend debe implementar BE-PI-01 antes de encender `cierreQuintoIntento` en producción y
+   revisar si hay novedades pendientes con cinco o más intentos. Producto debe responder qué pasa si el quinto intento es un contacto
+   efectivo concertado y la persona no llega (hoy no quedan intentos ni hay cierre manual de la novedad).
 0. **Observaciones del 2026-12-11:** Backend debe implementar BE-PP-01…03 antes de encender `caracterizacionAmpliada` u `ordenBandeja`
    en producción; con `caracterizacionAmpliada` encendida y sin BE-PP-02, el servidor rechazará el primer contacto por el correo
    institucional. Producto debe validar los textos nuevos («Remisiones registradas por APH», ayudas de discapacidad y dirección) y

@@ -166,8 +166,17 @@ export const PARENTESCO_OTRO = 'OTRO';
 
 // ───────────────────────── protocolo de contacto (RN-ALMA-03) ─────────────────────────
 
-/** Máximo de intentos de contacto antes del cierre automático por «No contacto». */
+/**
+ * Máximo de intentos de contacto antes del cierre automático por «No contacto», según el contrato
+ * vigente del backend. El que rige en cada entorno lo da `maximoIntentosContacto()`
+ * (`psicologia/dominio/protocolo-intentos.ts`).
+ */
 export const MAX_INTENTOS_CONTACTO = 9;
+/**
+ * Máximo que pidió producto el 2026-12-13: la novedad se cierra en el quinto intento sin éxito.
+ * Rige con la bandera `cierreQuintoIntento` (pedido BE-PI-01).
+ */
+export const MAX_INTENTOS_CONTACTO_AJUSTADO = 5;
 /** Intentos del protocolo base; del siguiente en adelante se exige justificación (Q11). */
 export const INTENTOS_SIN_JUSTIFICACION = 3;
 
@@ -181,7 +190,7 @@ export const ETIQUETA_PROTOCOLO_INTENTO: Record<ProtocoloIntento, string> = {
   ADICIONAL: 'Intento adicional con justificación'
 };
 
-/** Protocolo que corresponde al intento `numero` (1…9). */
+/** Protocolo que corresponde al intento `numero` (del 1 al máximo vigente). */
 export function protocoloDeIntento(numero: number): ProtocoloIntento {
   if (numero <= 1) return 'PROTOCOLO_1';
   if (numero === 2) return 'PROTOCOLO_2';

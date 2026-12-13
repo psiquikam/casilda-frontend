@@ -9,6 +9,7 @@ import {
 import { CasoDto } from '../shared/types/alma-psicologia-dto';
 import { ESTADOS_CASO_ACTIVOS, HORAS_LIMITE_PRIMER_CONTACTO, ItemCatalogo, Triaje, formatearNumeroCaso } from '../shared/types/alma.types';
 import { BLOQUES_ALMA, BloquesAlma } from '../shared/bloques/bloques-alma';
+import { maximoIntentosContacto } from '../psicologia/dominio/protocolo-intentos';
 import { CATALOGOS_VIOLETA, COMPONENTES_ATENCION, DIAGNOSTICOS_SEMILLA, DiagnosticoCie10, ESPECIALISTAS_CONVENIO, VINCULOS_AGRESOR_VICTIMA } from './violeta-mock-seed';
 import { CATALOGOS_SEMILLA, PERSONAS_SEMILLA, PersonaSemilla, crearAtencionesSemilla } from './alma-mock-seed';
 import {
@@ -92,7 +93,7 @@ export class AlmaMockStore {
       this.consecutivoCaso = Math.max(this.consecutivoCaso, Number(caso.numeroCaso.slice(-6)));
       this.registrarAuditoria('CASO', caso.numeroCaso, 'Sistema (semilla)', 'CREACION', 'Caso de prueba creado.');
     }
-    for (const novedad of crearNovedadesSemilla(ahora)) {
+    for (const novedad of crearNovedadesSemilla(ahora, maximoIntentosContacto(this.bloques))) {
       this.novedades.set(novedad.idAtencion, novedad);
     }
   }

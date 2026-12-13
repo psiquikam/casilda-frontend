@@ -20,7 +20,6 @@ import {
   INICIOS_ATENCION,
   InicioAtencion,
   ItemCatalogo,
-  MAX_INTENTOS_CONTACTO,
   RESULTADO_CONTACTO_EFECTIVO
 } from '../../../shared/types/alma.types';
 import { advertenciasIntento, cierraPorNoContacto, puedeRegistrarIntento, requiereJustificacion } from '../../dominio/protocolo-intentos';
@@ -30,9 +29,10 @@ import { NovedadPsicologia, NovedadesPsicologiaService } from '../../services/no
 /**
  * Protocolo de intentos de contacto (J-1.3, `RF-ALMA-PSI-002`, `RN-ALMA-03`).
  *
- * Hasta 9 intentos con fecha, hora, resultado (catálogo), protocolo y **nota independiente**.
- * Contador `n/9`; desde el 4.º se exige justificación; advertencia suave si repite día u horario
- * del intento anterior (la validación dura la hace el Backend, Q11). Con el 9.º sin éxito el
+ * Intentos con fecha, hora, resultado (catálogo), protocolo y **nota independiente**, hasta el máximo
+ * vigente: 9, o 5 con la bandera `cierreQuintoIntento` (`maximoIntentosContacto()`). Contador
+ * `n/máximo`; desde el 4.º se exige justificación; advertencia suave si repite día u horario del
+ * intento anterior (la validación dura la hace el Backend, Q11). Con el último sin éxito el
  * servidor cierra por «No contacto» y la UI lo refleja. El historial es de solo agregar. La
  * CTA «Contacto efectivo» abre el primer contacto (J-1.4).
  *
@@ -62,7 +62,6 @@ export class IntentosContactoComponent implements OnInit {
   /** La persona contestó: pasar al primer contacto efectivo. */
   readonly contactoEfectivo = output<void>();
 
-  protected readonly maximo = MAX_INTENTOS_CONTACTO;
   protected readonly etiquetaProtocolo = ETIQUETA_PROTOCOLO_INTENTO;
   protected readonly resultados = signal<ItemCatalogo[]>([]);
   protected readonly errorCatalogo = signal(false);
@@ -99,6 +98,7 @@ export class IntentosContactoComponent implements OnInit {
   protected readonly resumen = computed(() => this.novedad().intentosResumen);
   protected readonly bloqueo = computed(() => puedeRegistrarIntento(this.novedad().estado, this.novedad().tomadaPorMi, this.novedad().intentos));
   protected readonly puedeRegistrar = computed(() => !this.soloLectura() && this.bloqueo().permitido);
+  protected readonly maximo = computed(() => this.resumen().maximo);
   protected readonly siguiente = computed(() => this.resumen().siguiente);
   protected readonly exigeJustificacion = computed(() => !!this.siguiente() && requiereJustificacion(this.siguiente()!));
   protected readonly esElUltimo = computed(() => !!this.siguiente() && cierraPorNoContacto(this.siguiente()!));
@@ -230,9 +230,9 @@ export class IntentosContactoComponent implements OnInit {
           this.enviando.set(false);
           this.formularioAbierto.set(false);
           if (actualizada.cerradaPorNoContacto) {
-            this.notificacion.info('Se agotaron los 9 intentos. El sistema cerró la novedad por «No contacto».');
+            this.notificacion.info(`Se agotaron los ${actualizada.intentosResumen.maximo} intentos. El sistema cerró la novedad por «No contacto».`);
           } else {
-            this.notificacion.exito(`Intento ${actualizada.intentosResumen.realizados}/${MAX_INTENTOS_CONTACTO} registrado.`);
+            this.notificacion.exito(`Intento ${actualizada.intentosResumen.texto} registrado.`);
           }
           this.actualizada.emit(actualizada);
         },

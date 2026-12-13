@@ -12,6 +12,7 @@ import { environment } from '../../../../../environments/environment';
 import { DialogoService } from '../../../../core/a11y/dialogo.service';
 import { NotificacionService } from '../../../../core/a11y/notificacion.service';
 import { bloqueActivo } from '../../../shared/bloques/bloques-alma';
+import { maximoIntentosContacto } from '../../dominio/protocolo-intentos';
 import { SlaBadgeComponent } from '../../../shared/components/sla-badge/sla-badge.component';
 import { ErrorAlma } from '../../../shared/http/alma-error';
 import { AlmaPermisosService } from '../../../shared/permisos/alma-permisos.service';
@@ -86,6 +87,8 @@ export class BandejaPsicologiaPage implements OnInit {
   protected readonly tipo = signal<TipoBandejaPsicologia | ''>('');
   /** Orden por columna pedido al servidor; `null` es el orden por defecto. */
   protected readonly conOrden = bloqueActivo('ordenBandeja');
+  /** Tope del protocolo de contacto que rige (9, o 5 con la bandera `cierreQuintoIntento`). */
+  protected readonly maximoIntentos = maximoIntentosContacto();
   protected readonly orden = signal<OrdenBandeja | null>(null);
   protected readonly columnas = computed<{ id: ColumnaOrdenBandeja; texto: string }[]>(() => [
     { id: 'codigo', texto: 'Código' },

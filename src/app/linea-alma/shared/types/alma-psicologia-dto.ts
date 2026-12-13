@@ -172,7 +172,7 @@ export interface NovedadPsicologiaDto {
   derivaciones: DerivacionInternaDto[];
   rutasExternas: RutaExternaDto[];
   intentos: IntentoContactoDto[];
-  /** Presente cuando se cerró por «No contacto» (9 intentos) o por contención puntual. */
+  /** Presente cuando se cerró por «No contacto» (se agotaron los intentos) o por contención puntual. */
   cierre: CierreAtencionDto | null;
   gestionSimultanea: boolean;
   fechaCreacion: string;

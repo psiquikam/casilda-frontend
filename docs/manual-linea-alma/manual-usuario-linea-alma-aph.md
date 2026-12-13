@@ -116,7 +116,7 @@ flowchart TD
     A([Novedad derivada por APH<br/>aparece en la bandeja]) --> B[Tomar la novedad]
     B --> C[Registrar intentos de contacto<br/>hasta 9]
     C --> D{¿La persona contestó?}
-    D -- No, 9 intentos --> G([Cerrada por no contacto])
+    D -- No, 5 intentos --> G([Cerrada por no contacto])
     D -- Sí --> E[Primer contacto efectivo<br/>6 pasos]
     E --> F([Caso CAS creado])
     F --> H[Seguimientos]
@@ -453,7 +453,7 @@ Cuando una persona con **caso cerrado** vuelve a comunicarse solo para contenci�
 | # | Qué hacer |
 |:--:|---|
 | **1** | **Filtros:** triaje, semáforo, estado (por defecto, *Esperando a Psicología*) y número de documento. Pulse **Buscar** o **Limpiar**. |
-| **2** | Columnas: código, persona, triaje, canal, fecha de derivación, plazo, estado con los intentos hechos («Intentos 3/9») y quién la tomó («Libre», «Usted» o el nombre). Las que corresponden a un recontacto llevan la etiqueta **Recontacto**. |
+| **2** | Columnas: código, persona, triaje, canal, fecha de derivación, plazo, estado con los intentos hechos («Intentos 3/5») y quién la tomó («Libre», «Usted» o el nombre). Las que corresponden a un recontacto llevan la etiqueta **Recontacto**. |
 | **3** | **Tomar** (solo aparece si está libre). Si otra profesional la tiene, el botón es **Ver**; con una novedad suya, **Continuar**. |
 
 Arriba hay atajos a *N recontactos por resolver* y a *Mi agenda*.
@@ -489,7 +489,9 @@ Entre los intentos de contacto y las remisiones hay un bloque nuevo para **compl
 
 ## 11. Intentos de contacto
 
-Con la novedad **tomada por usted**, registre cada llamada que haga a la persona. El contador muestra «0/9 intentos» y cuál es el protocolo del siguiente.
+Con la novedad **tomada por usted**, registre cada llamada que haga a la persona. El contador muestra «0/5 intentos» y cuál es el protocolo del siguiente.
+
+> ℹ️ **El protocolo es de 5 intentos.** El equipo de producto lo validó con el personal operativo de Línea Alma el 13 de diciembre de 2026: la novedad se cierra en el quinto intento sin contacto, no en el noveno como se había construido. Mientras el servidor no reciba el ajuste, el sistema en producción sigue contando hasta 9 («0/9 intentos»).
 
 | Intento | Protocolo |
 |---|---|
@@ -510,7 +512,7 @@ Con la novedad **tomada por usted**, registre cada llamada que haga a la persona
 | **4** | Pulse **Guardar intento**. |
 
 > ⚠️ Si el intento se parece al anterior (mismo día o a menos de una hora de diferencia) aparece un **aviso amarillo**. Es solo una advertencia: puede continuar.
-> ⚠️ El intento 9 muestra «Es el último intento del protocolo». Si no hay contacto, el sistema **cierra la novedad automáticamente por «No contacto»**.
+> ⚠️ El intento 5 muestra «Es el intento 5 de 5, el último del protocolo». Si no hay contacto, el sistema **cierra la novedad automáticamente por «No contacto»**.
 
 Los intentos quedan en una lista, del más reciente al más antiguo. Cuando la persona **contesta**, pulse **«La persona contestó: registrar contacto efectivo»**.
 
@@ -669,7 +671,7 @@ Las etiquetas **Hoy** y **Pendiente de registrar** (control que ya pasó sin seg
 | Caso de uso | Situación | Qué hace la profesional | Qué pasa después |
 |---|---|---|---|
 | **Empieza el turno** | Hay novedades derivadas durante la noche. | Abre *Pendientes atención por psicología*, ordena por plazo y toma primero las del semáforo rojo. | La novedad queda a su nombre y el resto del equipo ve que está tomada. |
-| **La persona no contesta** | Llama tres veces y nadie responde. | Registra cada intento con su resultado y nota; desde el cuarto, con justificación. | Al noveno intento sin contacto, la novedad se cierra por «No contacto». |
+| **La persona no contesta** | Llama tres veces y nadie responde. | Registra cada intento con su resultado y nota; desde el cuarto, con justificación. | Al quinto intento sin contacto, la novedad se cierra por «No contacto». |
 | **La persona contesta** | En el segundo intento, la persona atiende y acepta. | Pulsa «La persona contestó» y completa los seis pasos. | Se crea el caso `CAS-…` y queda el primer control. |
 | **Faltaba un dato** | La persona no había dado su teléfono a APH. | En *Datos de la persona* lo completa y guarda. | La novedad se actualiza; nombres y documento no se tocan. |
 | **Seguimiento semanal** | Llega la fecha del control. | Abre el caso desde *Mi agenda*, registra el seguimiento con la valoración del riesgo y fija el próximo control. | La persona recibe el recordatorio por correo. |
@@ -692,7 +694,7 @@ Las etiquetas **Hoy** y **Pendiente de registrar** (control que ya pasó sin seg
 | «Acceso denegado» | Su rol no tiene permiso (o Psicología aún no está habilitada para su rol) | Consulte con Coordinación. |
 | «Tome la novedad para registrar intentos de contacto» | La novedad no es suya | Pulse **Tomar esta novedad**. |
 | «La novedad ya no está pendiente: no se registran más intentos» | Ya hubo contacto efectivo o se cerró | Revise el estado de la novedad. |
-| «Se agotaron los 9 intentos del protocolo» | No quedan intentos | La novedad se cerró por «No contacto». |
+| «Se agotaron los 5 intentos del protocolo» | No quedan intentos | La novedad se cerró por «No contacto». |
 | «Otra profesional la está gestionando; puede consultarla, no editarla» | Otra persona tomó la novedad | Elija otra o pida que la libere. |
 | «La persona ya tiene un caso activo» | Recontacto de una persona con caso abierto | Decida si vincular o abrir un caso nuevo ([sección 15](#15-recontactos)). |
 | Al salir del formulario pregunta por cambios | Hay datos sin guardar | Guarde el borrador o confirme que quiere salir ([sección 6.6](#66-salir-sin-guardar)). |
@@ -733,7 +735,7 @@ La bandeja de Psicología trae estas situaciones ficticias; los códigos `ALMA-�
 |---|---|
 | Novedad de triaje **Alto** con plazo **vencido** (documento `1000000005`) | Semáforo rojo, toma de una novedad y primer contacto. |
 | Novedad con **3 intentos** (`1000000006`) | El intento 4 exige justificación. |
-| Novedad con **8 intentos** (`1000000007`) | El intento 9 cierra por «No contacto». |
+| Novedad con **4 intentos** (`1000000007`) | El intento 5 cierra por «No contacto». |
 | Novedad **ya tomada por otra profesional** | Modo solo consulta. |
 | **Recontacto** de `1000000002` con el caso `CAS-2026-000002` activo | Resolver un recontacto. |
 | Casos `CAS-2026-000002`, `…000003` (cerrado), `…000008` y `…000010` | Expediente, seguimientos, agenda y cierre. |

@@ -54,7 +54,7 @@ export class NovedadesPsicologiaService {
     return this.api.get<IntentoContactoDto[]>(`/psicologia/novedades/${idAtencion}/intentos`);
   }
 
-  /** Registra un intento (1–9). Devuelve la novedad completa: con el 9.º el servidor la cierra por «No contacto». */
+  /** Registra un intento. Devuelve la novedad completa: con el último del protocolo sin éxito el servidor la cierra por «No contacto». */
   registrarIntento(idAtencion: string, cuerpo: IntentoContactoCrearDto): Observable<NovedadPsicologia> {
     return this.api.post<NovedadPsicologiaDto>(`/psicologia/novedades/${idAtencion}/intentos`, cuerpo).pipe(map(aNovedad));
   }

@@ -69,7 +69,10 @@ export const environment = {
       seguimientosEnBandeja: true,
       // Ajustes del 2026-12-11 (`pedidos-backend-postrevision-2026-12-11.md`).
       /** La bandeja de Psicología se ordena por columna: envía `sort=columna,direccion` (BE-PP-03). */
-      ordenBandeja: true
+      ordenBandeja: true,
+      // Ajuste del 2026-12-13 (`pedidos-backend-postrevision-2026-12-13.md`).
+      /** El protocolo de contacto cierra por «No contacto» en el quinto intento sin éxito, no en el noveno (BE-PI-01). */
+      cierreQuintoIntento: true
     },
     mocks: {
       catalogos: true,

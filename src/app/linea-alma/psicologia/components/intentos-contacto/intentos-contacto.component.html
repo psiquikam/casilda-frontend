@@ -13,7 +13,7 @@
   @if (novedad().cerradaPorNoContacto) {
     <div class="casilda-alerta casilda-alerta--peligro" role="status">
       <mat-icon aria-hidden="true">phone_disabled</mat-icon>
-      <span><strong>Cerrada por «No contacto».</strong> Se agotaron los 9 intentos del protocolo sin lograr comunicación; el sistema cerró la novedad automáticamente.</span>
+      <span><strong>Cerrada por «No contacto».</strong> Se registraron {{ novedad().intentos.length }} intentos sin lograr comunicación y se agotó el protocolo; el sistema cerró la novedad automáticamente.</span>
     </div>
   }
 
@@ -22,7 +22,7 @@
       @if (!formularioAbierto()) {
         <button type="button" class="boton boton--secundario" (click)="abrir()">
           <mat-icon aria-hidden="true">add_call</mat-icon>
-          Registrar intento {{ siguiente() }} de {{ maximo }}
+          Registrar intento {{ siguiente() }} de {{ maximo() }}
         </button>
       }
       @if (!efectivoAbierto()) {
@@ -45,7 +45,7 @@
       @if (esElUltimo()) {
         <p class="casilda-alerta casilda-alerta--precaucion" role="status">
           <mat-icon aria-hidden="true">warning</mat-icon>
-          <span>Es el último intento del protocolo. Si no hay contacto, el sistema cerrará la novedad por «No contacto».</span>
+          <span>Es el intento {{ siguiente() }} de {{ maximo() }}, el último del protocolo. Si no hay contacto, el sistema cerrará la novedad por «No contacto».</span>
         </p>
       }
 
