@@ -118,12 +118,13 @@
         <div><dt>Plazo de primer contacto</dt><dd>{{ n.sla.horasLimite }} horas (hasta {{ n.sla.venceEn | date: 'd MMM, h:mm a' }})</dd></div>
         <div><dt>Teléfono</dt><dd>{{ n.persona.telefonoPrincipal ?? 'Sin dato' }}</dd></div>
         <div><dt>Correo</dt><dd>{{ n.persona.correoPersonal ?? 'Sin dato' }}</dd></div>
-        <div>
-          <dt>Consentimiento para derivar</dt>
-          <dd>
-            @if (n.consentimientoAph; as c) { {{ c.medio === 'VERBAL' ? 'Verbal' : 'Digital' }}, {{ c.fechaRegistro | date: 'd MMM y, h:mm a' }} } @else { Sin registro }
-          </dd>
-        </div>
+        <!-- APH ya no captura consentimiento: solo se muestra si la remisión de otro módulo lo trajo. -->
+        @if (n.consentimientoAph; as c) {
+          <div>
+            <dt>Consentimiento para derivar</dt>
+            <dd>{{ c.medio === 'VERBAL' ? 'Verbal' : 'Digital' }}, {{ c.fechaRegistro | date: 'd MMM y, h:mm a' }}</dd>
+          </div>
+        }
         @if (n.omisionTriaje; as o) { <div class="nov__ancho"><dt>Motivo por el que no se realizó el triaje</dt><dd>{{ o.justificacion }}</dd></div> }
         <div class="nov__ancho"><dt>Motivo de consulta</dt><dd>{{ n.motivoConsulta ?? 'Sin registrar' }}</dd></div>
       </dl>

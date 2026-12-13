@@ -759,6 +759,15 @@ Rama `fix/08/25/casilda/mod-postrevisiones-psicologia`. Pedidos a Backend, escri
 - **Hallazgos sin tocar:** «Datos de la persona» monta la caracterización con perfil APH (Psicología no ve allí dirección ni
   discapacidad) y «Ciudad de residencia» en texto libre duplica departamento y municipio.
 
+### 2026-12-12 — Línea Alma APH: sin consentimiento informado
+APH ya no captura el consentimiento informado: ni en «Derivar a Psicología» (`PasoDerivacionComponent`, `derivarAPsicologia` sin
+`consentimiento`) ni en las remisiones (`PanelDerivaciones` con `perfil = 'APH'`, que no pide ni exige el consentimiento). Psicología lo sigue
+pidiendo en el primer contacto y en sus remisiones; la novedad solo muestra «Consentimiento para derivar» si la atención lo trae. El mock replica
+la regla del servidor (`faltaConsentimiento()`): APH no lo exige, pero si viene lo valida. **Backend:** rama `fix/12/022/casilda/aph-sin-consentimiento`
+del backend; mientras no se despliegue, el servidor real responde `422 CONSENTIMIENTO_REQUERIDO` a esas derivaciones. `BandejaAphService` (remisiones
+de EA, SPyB y UAD hacia APH) **sigue exigiéndolo**. El manual de APH se actualizó en texto y capturas 10, 11 y 13; falta regenerar su PDF, porque
+`tools/compilar-manual-pdf.py alma` aún busca el manual en `docs/` y no en `docs/manual-linea-alma/`.
+
 ### 2026-12-13 — Línea Alma Psicología: cierre por «No contacto» en el quinto intento (front con mocks)
 Pedido a Backend: `docs/contratos/linea-alma/pedidos-backend-postrevision-2026-12-13.md` (BE-PI-01 y BE-PI-02).
 

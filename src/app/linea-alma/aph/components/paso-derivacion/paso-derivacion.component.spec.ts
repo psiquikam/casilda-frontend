@@ -17,8 +17,8 @@ import { PasoDerivacionComponent } from './paso-derivacion.component';
 registerLocaleData(localeEsCo);
 
 /**
- * H-1.4 / RN-ALMA-02: **sin consentimiento no hay derivación**. Se prueba contra el mock,
- * que replica el contrato, para cubrir pantalla + servicio + validación de servidor.
+ * H-1.4: APH deriva a Psicología sin capturar consentimiento (lo recoge Psicología). Se prueba contra
+ * el mock, para cubrir pantalla + servicio.
  */
 describe('PasoDerivacionComponent (H-1.4)', () => {
   const original = { ...environment.lineaAlma.mocks };
@@ -68,26 +68,22 @@ describe('PasoDerivacionComponent (H-1.4)', () => {
 
   afterEach(() => Object.assign(environment.lineaAlma.mocks, original));
 
-  it('«Derivar a Psicología» está deshabilitado mientras no haya consentimiento registrado', fakeAsync(() => {
+  it('APH no pide consentimiento informado', fakeAsync(() => {
     crear(atencionEnGestion());
     elegirSi();
     tick(600);
     fixture.detectChanges();
 
-    expect(boton('Derivar a Psicología')?.disabled).toBeTrue();
-    expect(dom().textContent).toContain('se habilita cuando el consentimiento queda registrado');
+    expect(dom().querySelector('app-consentimiento-informado')).toBeNull();
+    expect(boton('Derivar a Psicología')?.disabled).toBeFalse();
   }));
 
-  it('al registrar el consentimiento se habilita y deriva, mostrando estado y plazo del servidor', fakeAsync(() => {
+  it('deriva sin consentimiento, mostrando estado y plazo del servidor', fakeAsync(() => {
     const atencion = atencionEnGestion();
     crear(atencion);
     elegirSi();
     tick(600);
     fixture.detectChanges();
-
-    (dom().querySelector('app-consentimiento-informado mat-checkbox input') as HTMLInputElement).click();
-    fixture.detectChanges();
-    expect(boton('Derivar a Psicología')?.disabled).toBeFalse();
 
     boton('Derivar a Psicología')!.click();
     tick(600);
@@ -102,8 +98,6 @@ describe('PasoDerivacionComponent (H-1.4)', () => {
     crear(atencionEnGestion(false));
     elegirSi();
     tick(600);
-    fixture.detectChanges();
-    (dom().querySelector('app-consentimiento-informado mat-checkbox input') as HTMLInputElement).click();
     fixture.detectChanges();
 
     expect(dom().textContent).toContain('primero registre el triaje');

@@ -50,7 +50,8 @@ const ETIQUETA_ESTADO_RUTA: Record<EstadoRutaExterna, string> = {
  *
  * Consentimiento (RN-ALMA-02): toda derivación lo exige, **salvo peligro inminente hacia SPyB o
  * Línea 123**. Si el padre ya tiene un consentimiento vigente lo pasa en `consentimiento` y no se
- * pide de nuevo; si no, se captura aquí con `ConsentimientoInformado`.
+ * pide de nuevo; si no, se captura aquí con `ConsentimientoInformado`. **Con `perfil = 'APH'` no se pide
+ * consentimiento** (decisión 2026-12-12): lo recoge Psicología en el primer contacto.
  *
  * **Formulario Violeta (plan 2026-12-04, F5; bandera `remisionEspecialistas`).** Psicología ve además
  * «Especialistas por convenio con Bienestar»: se eligen varios y se registra **una remisión interna
@@ -101,6 +102,8 @@ export class PanelDerivacionesComponent implements OnInit {
   readonly soloLectura = input(false);
   /** Qué listado de remisiones se ofrece. */
   readonly perfil = input<PerfilPanelRutas>('PSICOLOGIA');
+  /** APH no pide el consentimiento informado: la remisión se registra sin él. Psicología sí lo exige. */
+  protected readonly pideConsentimiento = computed(() => this.perfil() !== 'APH');
   /** Con `false` el título queda solo para lectores de pantalla (la página ya titula el paso). */
   readonly conTitulo = input(true);
   /** Control en el que se registran las remisiones: 1 es el primer contacto. Viaja con la bandera `controlesVioleta`. */
@@ -347,7 +350,7 @@ export class PanelDerivacionesComponent implements OnInit {
   }
 
   protected faltaConsentimiento(peligro: boolean, codigo: string): boolean {
-    if (this.sinDerivacion(codigo)) return false;
+    if (!this.pideConsentimiento() || this.sinDerivacion(codigo)) return false;
     return !(peligro && this.admitePeligro(codigo)) && !this.consentimientoVigente();
   }
 

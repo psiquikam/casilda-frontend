@@ -176,8 +176,7 @@ const capturas = [
     pasos: [...A_REMISIONES, radio(/Sí, desea/)],
     marcas: [
       { n: 1, texto: /Sí, desea atención psicológica/, tag: 'mat-radio-button' },
-      { n: 2, sel: 'app-consentimiento-informado' },
-      { n: 3, texto: /Derivar a Psicología/, tag: 'button' }
+      { n: 2, texto: /Derivar a Psicología/, tag: 'button' }
     ]
   },
   {
