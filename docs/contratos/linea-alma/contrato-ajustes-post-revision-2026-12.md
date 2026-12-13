@@ -35,7 +35,7 @@ Convenciones de siempre: `ErrorResponse` con `codigo`, `mensaje` y `detalles`; `
 | `inicioAtencion` | `'AHORA' \| 'CONCERTADA'` | Obligatorio con `CONTACTO_EFECTIVO`. Con cualquier otro resultado es un campo no permitido. |
 | `fechaConcertada` | ISO 8601 | Obligatoria y futura con `CONCERTADA`. No se admite con `AHORA`. |
 
-El intento efectivo no exige justificación, no cuenta para el cierre por nueve intentos y no cierra la novedad.
+El intento efectivo no exige justificación, no cuenta para el cierre por agotar los intentos (nueve hoy, cinco con BE-PI-01 de `pedidos-backend-postrevision-2026-12-13.md`) y no cierra la novedad.
 
 **`NovedadPsicologiaDto`** suma `contactoEfectivo: { fechaHora, inicioAtencion, fechaConcertada, autor } | null` y `atencionIniciada: boolean`. `BandejaPsicologiaItemDto` suma `atencionConcertada: string | null` (fecha de la atención concertada que aún no inicia).
 
