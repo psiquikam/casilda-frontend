@@ -5,7 +5,6 @@ import {
   AtencionAphDto,
   AtencionAphGuardarDto,
   CierreAtencionRequestDto,
-  ConsentimientoDto,
   DerivacionPsicologiaDto,
   TriajeRequestDto
 } from '../../shared/types/alma-dto';
@@ -41,12 +40,9 @@ export class AtencionesAphService {
     return this.api.put<AtencionAphDto>(`/atenciones-aph/${idAtencion}/triaje`, cuerpo).pipe(map(aAtencion));
   }
 
-  /** F1 — deriva a Psicología. Sin consentimiento el servidor responde 422 `CONSENTIMIENTO_REQUERIDO`. */
-  derivarAPsicologia(idAtencion: string, version: number, consentimiento: ConsentimientoDto): Observable<DerivacionPsicologiaDto> {
-    return this.api.post<DerivacionPsicologiaDto>(`/atenciones-aph/${idAtencion}/derivaciones/psicologia`, {
-      version,
-      consentimiento
-    });
+  /** F1 — deriva a Psicología. APH ya no envía consentimiento (lo recoge Psicología). */
+  derivarAPsicologia(idAtencion: string, version: number): Observable<DerivacionPsicologiaDto> {
+    return this.api.post<DerivacionPsicologiaDto>(`/atenciones-aph/${idAtencion}/derivaciones/psicologia`, { version });
   }
 
   /** `POST /atenciones-aph/{id}/evidencias` (multipart, parte `evidencias`). Devuelve la atención con la lista al día. */

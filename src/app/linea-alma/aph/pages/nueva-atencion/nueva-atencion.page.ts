@@ -94,8 +94,8 @@ const CAMPOS_PERSONA: DescripcionCampos = Object.fromEntries(
  * `?atencion=ALMA-…`.
  *
  * Reglas que rigen la pantalla: una llamada nueva **siempre** genera una atención nueva (RN-ALMA-06,
- * la consulta previa solo informa); el Técnico APH **no ve notas clínicas** (RNF-ALMA-002); sin
- * consentimiento no hay derivación (RN-ALMA-02).
+ * la consulta previa solo informa); el Técnico APH **no ve notas clínicas** (RNF-ALMA-002); APH no
+ * captura consentimiento informado: lo recoge Psicología.
  */
 @Component({
   selector: 'app-nueva-atencion-page',

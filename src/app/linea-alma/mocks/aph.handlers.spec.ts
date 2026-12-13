@@ -170,9 +170,18 @@ describe('manejadores mock de APH', () => {
       return llamar('PUT', `/atenciones-aph/${a.idAtencion}/triaje`, { version: 1, triaje }).cuerpo as AtencionAphDto;
     }
 
-    it('sin consentimiento responde 422 CONSENTIMIENTO_REQUERIDO y no cambia el estado', () => {
+    it('sin consentimiento deriva igual: APH no lo captura', () => {
       const a = conTriaje('ALTO');
       const r = llamar('POST', `/atenciones-aph/${a.idAtencion}/derivaciones/psicologia`, { version: a.version });
+      expect(r.estado).toBe(201);
+      const guardada = almaMockStore.atenciones.get(a.idAtencion);
+      expect(guardada?.estado).toBe('PENDIENTE_PSICOLOGIA');
+      expect(guardada?.consentimiento).toBeNull();
+    });
+
+    it('un consentimiento enviado se valida: sin otorgar responde 422 y no cambia el estado', () => {
+      const a = conTriaje('ALTO');
+      const r = llamar('POST', `/atenciones-aph/${a.idAtencion}/derivaciones/psicologia`, { version: a.version, consentimiento: { otorgado: false } });
       expect(r.estado).toBe(422);
       expect((r.cuerpo as { codigo: string }).codigo).toBe('CONSENTIMIENTO_REQUERIDO');
       expect(almaMockStore.atenciones.get(a.idAtencion)?.estado).toBe('EN_GESTION_APH');
@@ -219,11 +228,12 @@ describe('manejadores mock de APH', () => {
       return llamar('PUT', `/atenciones-aph/${a.idAtencion}/triaje`, { version: 1, triaje: 'BAJO' }).cuerpo as AtencionAphDto;
     }
 
-    it('una derivación interna exige consentimiento, salvo peligro inminente', () => {
+    it('una derivación interna de APH no exige consentimiento, pero si viene lo valida', () => {
       const a = enGestion();
       const base = { tipoContexto: 'ATENCION_APH', idContexto: a.idAtencion, destino: 'EA', motivo: 'Acompañamiento presencial' };
-      expect(llamar('POST', '/derivaciones/internas', base).estado).toBe(422);
-      expect(llamar('POST', '/derivaciones/internas', { ...base, consentimiento }).estado).toBe(201);
+      expect(llamar('POST', '/derivaciones/internas', base).estado).toBe(201);
+      expect(llamar('POST', '/derivaciones/internas', { ...base, consentimiento: { otorgado: false } }).estado).toBe(422);
+      expect(llamar('POST', '/derivaciones/internas', { ...base, destino: 'UAD', consentimiento }).estado).toBe(201);
       expect(llamar('POST', '/derivaciones/internas', { ...base, destino: 'SPYB', peligroInminente: true }).estado).toBe(201);
     });
 
