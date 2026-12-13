@@ -166,6 +166,7 @@
                 }
               </td>
               <td>
+                <div class="bandeja__acciones-fila">
                 @if (!item.tomadaPorMi && puedeTomar()) {
                   <button type="button" class="boton boton--primario" [disabled]="tomando() !== null" (click)="tomarControl(item)">
                     {{ tomando() === clave(item) ? 'Tomando…' : 'Tomar' }}
@@ -175,6 +176,7 @@
                 <a class="boton boton--secundario" [routerLink]="['/linea-alma/psicologia/casos', control.numeroCaso]">
                   {{ item.tomadaPorMi ? 'Abrir el caso' : 'Ver' }} <span class="visually-hidden"> {{ control.numeroCaso }}</span>
                 </a>
+                </div>
               </td>
             </tr>
             } @else {
@@ -224,6 +226,7 @@
                 }
               </td>
               <td>
+                <div class="bandeja__acciones-fila">
                 @if (item.estado === 'PENDIENTE_PSICOLOGIA' && !item.tomadaPor && puedeTomar()) {
                   <button type="button" class="boton boton--primario" [disabled]="tomando() !== null" (click)="tomar(item)">
                     {{ tomando() === item.idAtencion ? 'Tomando…' : 'Tomar' }}
@@ -234,6 +237,7 @@
                     {{ item.tomadaPorMi ? 'Continuar' : 'Ver' }} <span class="visually-hidden"> la novedad {{ item.idAtencion }}</span>
                   </a>
                 }
+                </div>
               </td>
             </tr>
             }
