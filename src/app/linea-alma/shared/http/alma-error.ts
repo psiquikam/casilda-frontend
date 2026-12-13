@@ -44,7 +44,7 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   // Psicología (J-1.x; contrato `contrato-psicologia-*.md`).
   NOVEDAD_NO_TOMADA: 'Para registrar acciones sobre esta novedad primero debe tomarla desde la bandeja.',
   NOVEDAD_CERRADA: 'Esta novedad ya no está pendiente: no admite nuevas acciones.',
-  INTENTOS_AGOTADOS: 'Ya se registraron los 9 intentos del protocolo. El sistema cerró la novedad por «No contacto».',
+  INTENTOS_AGOTADOS: 'Ya se registraron todos los intentos del protocolo. El sistema cerró la novedad por «No contacto».',
   CASO_ACTIVO_EXISTENTE: 'La persona ya tiene un caso activo. Confirme si desea vincular esta atención o abrir un caso nuevo.',
   CASO_CERRADO: 'El caso está cerrado y no admite cambios. Si la persona vuelve a comunicarse, registre una contención después del cierre.',
   CASO_NO_ENCONTRADO: 'No encontramos el caso. Revise el número o vuelva a la bandeja.',

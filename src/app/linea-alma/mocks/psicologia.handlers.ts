@@ -1,5 +1,6 @@
 import { ClaveOrdenBandeja, compararBandeja } from '../psicologia/dominio/orden-bandeja';
 import { compararPorColumna, leerParametroSort } from '../psicologia/dominio/orden-columna-bandeja';
+import { maximoIntentosContacto } from '../psicologia/dominio/protocolo-intentos';
 import { REGEX_CORREO_UDEA } from '../shared/components/caracterizacion-form/caracterizacion-campos';
 import { semaforoDe } from '../shared/sla/sla';
 import { AtencionAphDto, CierreAtencionDto, NotaAtencionDto, PaginaAlma, PersonaAtencionDto } from '../shared/types/alma-dto';
@@ -27,7 +28,6 @@ import {
   ESTADOS_BANDEJA_PSICOLOGIA,
   ESTADOS_CASO_ACTIVOS,
   INTENTOS_SIN_JUSTIFICACION,
-  MAX_INTENTOS_CONTACTO,
   MOTIVO_CIERRE_NO_CONTACTO,
   PRIORIDAD_POR_TRIAJE,
   RESULTADO_CONTACTO_EFECTIVO,
@@ -417,8 +417,10 @@ const crearIntento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
 
   const novedad = s.novedadDe(atencion.idAtencion);
   const numero = novedad.intentos.length + 1;
-  if (numero > MAX_INTENTOS_CONTACTO) {
-    return errorMock(422, 'INTENTOS_AGOTADOS', 'Ya se registraron los 9 intentos del protocolo.', { intentos: novedad.intentos.length });
+  // BE-PI-01: con la bandera `cierreQuintoIntento` el protocolo termina en el quinto intento, no en el noveno.
+  const maximo = maximoIntentosContacto(s.bloques);
+  if (numero > maximo) {
+    return errorMock(422, 'INTENTOS_AGOTADOS', `Ya se registraron los ${maximo} intentos del protocolo.`, { intentos: novedad.intentos.length, maximo });
   }
   const faltantes: Record<string, string> = {};
   const resultados = s.catalogos.get('resultados-intento') ?? [];
@@ -458,21 +460,21 @@ const crearIntento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   novedad.intentos = [...novedad.intentos, intento];
 
   const cambios: Partial<AtencionAphDto> = {};
-  let detalle = `Intento de contacto ${numero}/${MAX_INTENTOS_CONTACTO} (${c.resultado}).`;
+  let detalle = `Intento de contacto ${numero}/${maximo} (${c.resultado}).`;
   if (efectivo) {
-    // Un contacto efectivo nunca cierra la novedad por «No contacto», aunque sea el noveno intento.
+    // Un contacto efectivo nunca cierra la novedad por «No contacto», aunque sea el último intento del protocolo.
     novedad.contactoEfectivo = { fechaHora: intento.fechaHora, inicioAtencion: c.inicioAtencion, fechaConcertada: intento.fechaConcertada ?? null, autor: p.usuario };
     novedad.atencionIniciada = c.inicioAtencion === 'AHORA';
     detalle = c.inicioAtencion === 'AHORA' ? 'Contacto efectivo: la atención inicia en la llamada.' : 'Contacto efectivo: la atención se concertó para otra fecha.';
-  } else if (numero === MAX_INTENTOS_CONTACTO) {
-    // RF-ALMA-PSI-002: con 9 intentos sin éxito el servidor cierra por «No contacto».
-    const cierre: CierreAtencionDto = { motivo: MOTIVO_CIERRE_NO_CONTACTO, observacion: 'Cierre automático: se agotaron los 9 intentos de contacto.', fecha: s.ahora().toISOString() };
+  } else if (numero === maximo) {
+    // RF-ALMA-PSI-002: al agotar los intentos sin éxito el servidor cierra por «No contacto».
+    const cierre: CierreAtencionDto = { motivo: MOTIVO_CIERRE_NO_CONTACTO, observacion: `Cierre automático: se agotaron los ${maximo} intentos de contacto.`, fecha: s.ahora().toISOString() };
     cambios.estado = 'CERRADO';
     cambios.cierre = cierre;
     detalle += ' Se agotó el protocolo: cierre automático por «No contacto».';
   }
   const nueva = guardarAtencion(s, atencion, cambios);
-  s.registrarAuditoria('ATENCION_APH', nueva.idAtencion, p.usuario, !efectivo && numero === MAX_INTENTOS_CONTACTO ? 'CAMBIO_ESTADO' : 'NOTA', detalle);
+  s.registrarAuditoria('ATENCION_APH', nueva.idAtencion, p.usuario, !efectivo && numero === maximo ? 'CAMBIO_ESTADO' : 'NOTA', detalle);
   return ok(aNovedadDto(s, nueva, p.usuario), 201);
 };
 

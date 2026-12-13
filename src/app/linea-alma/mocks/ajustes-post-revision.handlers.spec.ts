@@ -328,6 +328,61 @@ describe('manejadores mock: ajustes post-revisión de Psicología', () => {
     });
   });
 
+  describe('cierre en el quinto intento (BE-PI-01)', () => {
+    const idCuatroIntentos = `ALMA-${new Date().getFullYear()}-000005`;
+    const fallido = (idAtencion: string, extra: Record<string, unknown> = {}) =>
+      llamar('POST', `/psicologia/novedades/${idAtencion}/intentos`, {
+        version: novedad(idAtencion).version,
+        fechaHora: pasado(0.1),
+        resultado: 'NO_CONTESTA',
+        nota: 'No contesta la llamada.',
+        justificacion: 'Intento adicional de prueba.',
+        ...extra
+      });
+
+    it('la semilla deja una novedad a un intento del cierre', () => {
+      expect(novedad(idCuatroIntentos).intentos.length).toBe(4);
+    });
+
+    it('el quinto intento sin éxito cierra por «No contacto» y la novedad no admite más', () => {
+      tomar(idCuatroIntentos);
+      const quinto = fallido(idCuatroIntentos);
+      expect(quinto.estado).toBe(201);
+      const cerrada = quinto.cuerpo as NovedadPsicologiaDto;
+      expect(cerrada.estado).toBe('CERRADO');
+      expect(cerrada.cierre?.motivo).toBe('NO_CONTACTO');
+      expect(cerrada.cierre?.observacion).toContain('5 intentos');
+      expect(cerrada.intentos.length).toBe(5);
+      expect(codigo(fallido(idCuatroIntentos))).toBe('NOVEDAD_CERRADA');
+    });
+
+    it('el cuarto y el quinto siguen exigiendo justificación', () => {
+      tomar(idCuatroIntentos);
+      const sin = fallido(idCuatroIntentos, { justificacion: null });
+      expect(sin.estado).toBe(400);
+      expect(detalles(sin)['justificacion']).toBeDefined();
+    });
+
+    it('un contacto efectivo en el quinto intento no cierra la novedad, y ya no caben más intentos', () => {
+      tomar(idCuatroIntentos);
+      const efectivo = contactoEfectivo(idCuatroIntentos, 'AHORA');
+      expect(efectivo.estado).toBe(201);
+      expect((efectivo.cuerpo as NovedadPsicologiaDto).estado).toBe('PENDIENTE_PSICOLOGIA');
+      const sexto = fallido(idCuatroIntentos);
+      expect(sexto.estado).toBe(422);
+      expect(codigo(sexto)).toBe('INTENTOS_AGOTADOS');
+      expect(detalles(sexto)['maximo']).toBe(5);
+    });
+
+    it('con la bandera apagada el quinto intento no cierra: rige el máximo de 9', () => {
+      almaMockStore.bloques = { ...almaMockStore.bloques, cierreQuintoIntento: false };
+      tomar(idCuatroIntentos);
+      const quinto = fallido(idCuatroIntentos);
+      expect(quinto.estado).toBe(201);
+      expect((quinto.cuerpo as NovedadPsicologiaDto).estado).toBe('PENDIENTE_PSICOLOGIA');
+    });
+  });
+
   describe('con las banderas apagadas rige el contrato de siempre', () => {
     beforeEach(() => (almaMockStore.bloques = SIN_BLOQUES));
 

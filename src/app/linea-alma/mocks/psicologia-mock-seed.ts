@@ -1,6 +1,6 @@
 import { AtencionAphDto } from '../shared/types/alma-dto';
 import { CasoDto, ContactoEfectivoDto, DetalleResolucionRecontactoDto, IntentoContactoDto, SeguimientoDto } from '../shared/types/alma-psicologia-dto';
-import { DecisionRecontacto, ItemCatalogo, protocoloDeIntento } from '../shared/types/alma.types';
+import { DecisionRecontacto, ItemCatalogo, MAX_INTENTOS_CONTACTO, protocoloDeIntento } from '../shared/types/alma.types';
 import { atencion } from './alma-mock-seed';
 
 /**
@@ -55,7 +55,7 @@ export const CATALOGOS_PSICOLOGIA: Record<string, ItemCatalogo[]> = {
     ['OBJETIVOS_CUMPLIDOS', 'Se cumplieron los objetivos de la atención'],
     ['PERSONA_NO_DESEA_CONTINUAR', 'La persona decidió no continuar'],
     ['REMITIDA_A_OTRO_SERVICIO', 'Continúa su atención en otro servicio'],
-    ['NO_CONTACTO', 'No fue posible el contacto (9 intentos)'],
+    ['NO_CONTACTO', 'No fue posible el contacto (se agotaron los intentos)'],
     ['OTRO', 'Otro motivo (describir en la observación)']
   ),
   // Los 15 códigos y etiquetas de `database/hotfix_catalogos_linea_alma.sql` del backend (PR #28), en su orden.
@@ -212,8 +212,12 @@ function intento(idAtencion: string, numero: number, fecha: Date, resultado: str
   };
 }
 
-/** Intentos previos: 3 para CC 1000000006 (`ALMA-…-000004`) y 8 para CC 1000000007 (`ALMA-…-000005`). */
-export function crearNovedadesSemilla(ahora: Date): NovedadMock[] {
+/**
+ * Intentos previos: 3 para CC 1000000006 (`ALMA-…-000004`) y, para CC 1000000007 (`ALMA-…-000005`),
+ * todos menos el último del protocolo (8 con máximo 9, 4 con máximo 5): su siguiente intento sin
+ * éxito cierra la novedad por «No contacto».
+ */
+export function crearNovedadesSemilla(ahora: Date, maximoIntentos = MAX_INTENTOS_CONTACTO): NovedadMock[] {
   const anio = ahora.getFullYear();
   const id = (n: number) => `ALMA-${anio}-${String(n).padStart(6, '0')}`;
   const intentosDe = (idAtencion: string, cantidad: number): IntentoContactoDto[] =>
@@ -226,7 +230,7 @@ export function crearNovedadesSemilla(ahora: Date): NovedadMock[] {
   return [
     // Liberadas tras los intentos previos: cualquier sesión puede tomarlas y continuar el protocolo.
     { idAtencion: id(4), tomadaPor: null, tomadaEn: null, intentos: intentosDe(id(4), 3), recontactoResuelto: null },
-    { idAtencion: id(5), tomadaPor: null, tomadaEn: null, intentos: intentosDe(id(5), 8), recontactoResuelto: null },
+    { idAtencion: id(5), tomadaPor: null, tomadaEn: null, intentos: intentosDe(id(5), maximoIntentos - 1), recontactoResuelto: null },
     // CC 1000000009 — tomada por otra profesional: «Tomar» responde 409 NOVEDAD_YA_TOMADA.
     { idAtencion: id(6), tomadaPor: 'Otra profesional (prueba)', tomadaEn: new Date(ahora.getTime() - 1 * HORA).toISOString(), intentos: [], recontactoResuelto: null }
   ];

@@ -248,8 +248,15 @@ describe('manejadores mock de Psicología', () => {
       expect((con.cuerpo as NovedadPsicologiaDto).intentos[3].protocolo).toBe('ADICIONAL');
     });
 
-    it('con el noveno intento sin éxito cierra por «No contacto» y ya no admite más (CC 1000000007 tiene 8)', () => {
-      const n = tomar(id(5));
+    it('con el noveno intento sin éxito cierra por «No contacto» y ya no admite más (CC 1000000007)', () => {
+      let n = tomar(id(5));
+      // La semilla deja a esta persona a un intento del máximo del entorno; aquí rige el contrato de 9.
+      while (n.intentos.length < 8) {
+        const previo = intento(id(5), n.version, n.intentos.length + 1, { justificacion: 'Intento adicional de prueba.' });
+        expect(previo.estado).toBe(201);
+        n = previo.cuerpo as NovedadPsicologiaDto;
+        expect(n.estado).toBe('PENDIENTE_PSICOLOGIA');
+      }
       const noveno = intento(id(5), n.version, 9, { justificacion: 'Último intento del protocolo.' });
       expect(noveno.estado).toBe(201);
       const cerrada = noveno.cuerpo as NovedadPsicologiaDto;
