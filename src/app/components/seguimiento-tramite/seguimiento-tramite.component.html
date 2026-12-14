@@ -1,71 +1,89 @@
 <div class="container">
-  <mat-card class="search-card">
-    <div class="header-content">
-      <div class="icon-circle">
-        <mat-icon aria-hidden="true" color="primary">track_changes</mat-icon>
-      </div>
-      <div>
-        <h1>Seguimiento de trámites</h1>
-        <p>Ingrese su código <strong>CAS-</strong> o <strong>ACO-</strong> para conocer el estado.</p>
-      </div>
+  <header class="encabezado">
+    <mat-icon aria-hidden="true" class="icono">track_changes</mat-icon>
+    <div>
+      <h1>Seguimiento de trámite</h1>
+      <p>Aquí ve el estado de los reportes que usted ha enviado. Solo usted puede verlos.</p>
     </div>
+  </header>
 
-    <div class="search-box">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Código de seguimiento</mat-label>
-        <input matInput [(ngModel)]="codigoBusqueda"
-          placeholder="Ej: ACO-1234"
-          (keyup.enter)="buscarCaso()">
-          <mat-icon aria-hidden="true" matPrefix>qr_code</mat-icon>
-        </mat-form-field>
-        <button mat-raised-button color="primary" class="search-btn" (click)="buscarCaso()">
-          <mat-icon aria-hidden="true">search</mat-icon> Consultar
-        </button>
-      </div>
-    </mat-card>
-
-    @if (casoEncontrado) {
-      <div class="result-area animate-fade">
-        <div class="info-header">
-          <div class="type-badge" [ngClass]="casoEncontrado.codigo.startsWith('ACO') ? 'aco' : 'cas'">
-            {{ casoEncontrado.tipo }}: {{ casoEncontrado.codigo }}
-          </div>
-          <div class="meta-info">
-            <span><mat-icon aria-hidden="true">calendar_today</mat-icon> {{ casoEncontrado.fechaActualizacion }}</span>
-            <span class="days-badge">Días: {{ casoEncontrado.diasDesdeRecepcion }}</span>
-          </div>
-        </div>
-        <div class="timeline-vertical">
-          @for (etapa of etapas; track etapa) {
-            <div
-              class="timeline-item"
-              [class.completed]="etapa.id < casoEncontrado.estadoActual"
-              [class.active]="etapa.id === casoEncontrado.estadoActual">
-              <div class="timeline-icon">
-                <mat-icon aria-hidden="true">{{ etapa.id < casoEncontrado.estadoActual ? 'check' : etapa.icon }}</mat-icon>
-              </div>
-              <div class="timeline-content">
-                <h2>{{ etapa.nombre }}<span class="visually-hidden">{{ etapa.id < casoEncontrado.estadoActual ? ' (completada)' : etapa.id === casoEncontrado.estadoActual ? ' (etapa actual)' : ' (pendiente)' }}</span></h2>
-                @if (etapa.id === casoEncontrado.estadoActual) {
-                  <div class="active-detail">
-                    <p>{{ casoEncontrado.detalle }}</p>
-                  </div>
-                }
-                @if (etapa.id > casoEncontrado.estadoActual) {
-                  <span class="status-label">Pendiente</span>
-                }
-              </div>
-            </div>
+  @if (cargando()) {
+    <section class="estado" role="status" aria-live="polite">
+      <mat-spinner diameter="28" aria-hidden="true"></mat-spinner>
+      <span>Consultando sus reportes…</span>
+    </section>
+  } @else if (error()) {
+    <section class="estado" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <p>{{ error() }}</p>
+      <button mat-stroked-button type="button" (click)="cargar(pagina())">Intentar de nuevo</button>
+    </section>
+  } @else if (detalle(); as d) {
+    <article class="tarjeta" aria-labelledby="titulo-detalle">
+      <button mat-button type="button" (click)="cerrarDetalle()">
+        <mat-icon aria-hidden="true">arrow_back</mat-icon> Volver a mis reportes
+      </button>
+      <h2 id="titulo-detalle">Reporte {{ d.codigo }}</h2>
+      <dl class="datos">
+        <dt>Estado</dt>
+        <dd><mat-icon aria-hidden="true">info</mat-icon> {{ d.estadoEtiqueta }}</dd>
+        <dt>Fecha de envío</dt>
+        <dd>{{ d.fechaRegistro | date: 'longDate' }}</dd>
+        @if (d.rutaActivacion) {
+          <dt>Ruta activada</dt>
+          <dd>{{ d.rutaActivacion }}</dd>
+        }
+        @if (d.lugar) {
+          <dt>Lugar</dt>
+          <dd>{{ d.lugar }}</dd>
+        }
+        @if (d.descripcionHechos) {
+          <dt>Lo que usted contó</dt>
+          <dd>{{ d.descripcionHechos }}</dd>
+        }
+        <dt>Evidencias</dt>
+        <dd>
+          @if (d.evidencias.length) {
+            <ul>
+              @for (e of d.evidencias; track e.nombre) {
+                <li>{{ e.nombre }} ({{ etiquetaTamano(e.tamano) }})</li>
+              }
+            </ul>
+          } @else {
+            No adjuntó evidencias.
           }
-        </div>
-      </div>
+        </dd>
+      </dl>
+    </article>
+  } @else if (!reportes().length) {
+    <section class="estado">
+      <mat-icon aria-hidden="true">inbox</mat-icon>
+      <p>Todavía no ha enviado ningún reporte.</p>
+      <a mat-flat-button routerLink="/reportar-caso">Hacer un reporte</a>
+    </section>
+  } @else {
+    <ul class="lista" aria-label="Mis reportes">
+      @for (r of reportes(); track r.codigo) {
+        <li class="tarjeta">
+          <div>
+            <h2>{{ r.codigo }}</h2>
+            <p class="estado-texto"><mat-icon aria-hidden="true">info</mat-icon> {{ r.estadoEtiqueta }}</p>
+            <p class="meta">Enviado el {{ r.fechaRegistro | date: 'longDate' }} · {{ r.cantidadEvidencias }} evidencia(s)</p>
+            @if (r.resumen) {
+              <p>{{ r.resumen }}</p>
+            }
+          </div>
+          <button mat-stroked-button type="button" [disabled]="cargandoDetalle()" (click)="verDetalle(r.codigo)"
+            [attr.aria-label]="'Ver el reporte ' + r.codigo">Ver reporte</button>
+        </li>
+      }
+    </ul>
+    @if (totalPaginas() > 1) {
+      <nav class="paginas" aria-label="Páginas de reportes">
+        <button mat-stroked-button type="button" [disabled]="pagina() === 0" (click)="cargar(pagina() - 1)">Anterior</button>
+        <span>Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
+        <button mat-stroked-button type="button" [disabled]="pagina() + 1 >= totalPaginas()" (click)="cargar(pagina() + 1)">Siguiente</button>
+      </nav>
     }
-
-    @if (busquedaRealizada && !casoEncontrado) {
-      <mat-card class="error-card">
-        <mat-icon aria-hidden="true" color="warn">error_outline</mat-icon>
-        <p>No se encontró el radicado <strong>{{codigoBusqueda}}</strong></p>
-        <small>Verifique que el código incluya el guion y el prefijo correcto.</small>
-      </mat-card>
-    }
-  </div>
+  }
+</div>

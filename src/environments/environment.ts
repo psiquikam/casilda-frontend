@@ -122,6 +122,8 @@ export const environment = {
   features: {
     complaintIntakePrototype: true,
     publicTrackingPrototype: true,
+    /** «Seguimiento de trámite» real de la persona usuaria (`GET /reportes/mis-reportes`). Apagado en producción hasta que Backend despliegue y ejecute `update_consulta_reportes_notificaciones.sql`. */
+    consultaReportes: true,
     reviewerDashboardPrototype: true,
     assignmentsPrototype: true,
     /** Queja anónima ante la UAD (`/uad/queja-anonima`). El backend ya tiene `POST /uad/noticias-anonimas`; falta probarlo de punta a punta. */
