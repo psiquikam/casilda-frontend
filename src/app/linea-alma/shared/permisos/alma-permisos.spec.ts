@@ -76,8 +76,12 @@ describe('permisos de Línea Alma', () => {
       expect(tiene('REVISOR', 'alma.notasClinicas.consultar')).toBeTrue();
     });
 
-    it('no ve la auditoría: el servidor solo la sirve a Coordinación y Administración', () => {
-      expect(tiene('REVISOR', 'alma.auditoria.consultar')).toBeFalse();
+    it('ve la auditoría: es un rol auditor (decisión del Tech Lead, 2026-12-14)', () => {
+      expect(tiene('REVISOR', 'alma.auditoria.consultar')).toBeTrue();
+    });
+
+    it('lee exactamente lo mismo que Coordinación', () => {
+      expect([...permisosDeRoles(['REVISOR'])].sort()).toEqual([...permisosDeRoles(['ALMA_COORDINACION'])].sort());
     });
   });
 
@@ -126,7 +130,7 @@ describe('permisos de Línea Alma', () => {
       'alma.pdf.consultar': ['ADMIN', 'ALMA_PSICOLOGIA', 'ALMA_COORDINACION', 'REVISOR'],
       'alma.pdf.exportar': ['ADMIN', 'ALMA_PSICOLOGIA'],
       'alma.alertaSeguimiento.consultar': ['ADMIN', 'ALMA_APH', 'ALMA_PSICOLOGIA', 'ALMA_COORDINACION', 'REVISOR'],
-      'alma.auditoria.consultar': ['ADMIN', 'ALMA_COORDINACION']
+      'alma.auditoria.consultar': ['ADMIN', 'ALMA_COORDINACION', 'REVISOR']
     };
     for (const permiso of PERMISOS_ALMA) {
       expect<string[]>([...rolesConPermiso(permiso)].sort()).withContext(permiso).toEqual([...esperado[permiso]].sort());

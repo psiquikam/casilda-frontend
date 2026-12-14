@@ -11,7 +11,8 @@
  *  - `ALMA_APH` opera APH. No entra a Psicología ni ve notas clínicas, PDF ni auditoría.
  *  - `ALMA_PSICOLOGIA` opera Psicología y consulta las atenciones de APH.
  *  - `ALMA_COORDINACION` y `REVISOR` son **solo lectura** de todo el módulo, incluidas remisiones,
- *    notas y la agenda de todo el equipo. La auditoría la ve Coordinación, no Revisión.
+ *    notas, la agenda de todo el equipo y la auditoría (Revisión es un rol auditor: decisión del
+ *    Tech Lead del 2026-12-14, iteración 2).
  *  - `ADMIN` tiene todo.
  *  - `COORDINADOR` y `PROFESIONAL` (Equipo de Atención) ya no tienen permisos en Línea Alma.
  *
@@ -52,14 +53,15 @@ export type RolAlma =
   | 'USUARIO'
   | 'GESTOR_CONTENIDO';
 
-/** Todo lo que se puede leer en el módulo. Lo comparten Coordinación y Revisión; la auditoría va aparte. */
+/** Todo lo que se puede leer en el módulo, auditoría incluida. Lo comparten Coordinación y Revisión. */
 const SOLO_LECTURA: readonly PermisoAlma[] = [
   'alma.aph.consultar',
   'alma.aph.bandeja',
   'alma.psicologia.consultar',
   'alma.notasClinicas.consultar',
   'alma.pdf.consultar',
-  'alma.alertaSeguimiento.consultar'
+  'alma.alertaSeguimiento.consultar',
+  'alma.auditoria.consultar'
 ];
 
 const PERMISOS_POR_ROL: Record<RolAlma, readonly PermisoAlma[]> = {
@@ -85,7 +87,7 @@ const PERMISOS_POR_ROL: Record<RolAlma, readonly PermisoAlma[]> = {
     'alma.pdf.exportar',
     'alma.alertaSeguimiento.consultar'
   ],
-  ALMA_COORDINACION: [...SOLO_LECTURA, 'alma.auditoria.consultar'],
+  ALMA_COORDINACION: SOLO_LECTURA,
   REVISOR: SOLO_LECTURA,
   // Roles del Equipo de Atención y de otros módulos: sin acceso a Línea Alma.
   COORDINADOR: [],

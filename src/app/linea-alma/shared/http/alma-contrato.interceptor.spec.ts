@@ -105,6 +105,47 @@ describe('almaContratoInterceptor', () => {
       });
     });
 
+    describe('nombres en cuatro campos fuera de `persona` (iteración 2, F3-05 y F3-08)', () => {
+      const agresor = { nombres: 'Persona Ficticia', apellidos: 'De Prueba Uno', vinculo: 'OTRO', vinculoOtro: 'Vecino' };
+
+      it('con `violencias` el presunto agresor viaja en cuatro campos y sin `nombres` ni `apellidos`', () => {
+        const salida = aContratoServidor({ presuntoAgresor: agresor }, true, { ...SIN_BLOQUES, violencias: true }) as { presuntoAgresor: Record<string, unknown> };
+        expect(salida.presuntoAgresor).toEqual({ primerNombre: 'Persona', segundoNombre: 'Ficticia', primerApellido: 'De', segundoApellido: 'Prueba Uno', vinculo: 'OTRO', vinculoOtro: 'Vecino' });
+      });
+
+      it('sin `violencias` el presunto agresor sigue en `nombres` y `apellidos`, que es lo que admite el servidor anterior', () => {
+        const salida = aContratoServidor({ presuntoAgresor: agresor }, true, SIN_BLOQUES) as { presuntoAgresor: Record<string, unknown> };
+        expect(salida.presuntoAgresor).toEqual({ nombres: 'Persona Ficticia', apellidos: 'De Prueba Uno', vinculo: 'OTRO' });
+      });
+
+      it('un presunto agresor en `null` (sin relación con violencias) pasa igual', () => {
+        expect(aContratoServidor({ presuntoAgresor: null }, true, TODOS_LOS_BLOQUES)).toEqual({ presuntoAgresor: null });
+      });
+
+      it('`registro.persona` y `registro.presuntoAgresor` del control viajan en cuatro campos', () => {
+        const control = { version: 3, nota: 'Nota del control', registro: { persona, presuntoAgresor: agresor, dimensiones: ['ANSIEDAD'], relacionadaConViolencias: true, evaluacion: { analisis: 'Análisis del control.' } } };
+        const salida = aContratoServidor(control, true, TODOS_LOS_BLOQUES) as { registro: { persona: Record<string, unknown>; presuntoAgresor: Record<string, unknown> } & Record<string, unknown> };
+        expect(salida.registro.persona['nombres']).toBeUndefined();
+        expect(salida.registro.persona['apellidos']).toBeUndefined();
+        expect(salida.registro.persona['primerNombre']).toBe('Ana');
+        expect(salida.registro.persona['segundoNombre']).toBe('María');
+        expect(salida.registro.persona['primerApellido']).toBe('Pérez');
+        expect(salida.registro.presuntoAgresor['primerNombre']).toBe('Persona');
+        expect(salida.registro.presuntoAgresor['nombres']).toBeUndefined();
+        expect(salida.registro['evaluacion']).toEqual({ analisis: 'Análisis del control.' });
+        expect(control.registro.persona.nombres).toBe('Ana María');
+      });
+
+      it('dentro del registro cada bloque sigue dependiendo de su bandera', () => {
+        const control = { nota: 'Nota', registro: { persona: { ...persona, sexo: 'MUJER' }, relacionadaConViolencias: true, evaluacion: { analisis: 'Análisis del control.' } } };
+        const salida = aContratoServidor(control, true, { ...SIN_BLOQUES, controlesVioleta: true }) as { registro: Record<string, unknown> & { persona: Record<string, unknown> } };
+        expect(salida.registro['relacionadaConViolencias']).toBeUndefined();
+        expect(salida.registro['evaluacion']).toBeUndefined();
+        expect(salida.registro.persona['sexo']).toBeUndefined();
+        expect(salida.registro.persona['primerNombre']).toBe('Ana');
+      });
+    });
+
     it('no modifica el cuerpo original ni toca lo que no es un objeto', () => {
       const original = { persona: { ...persona } };
       aContratoServidor(original, false);
