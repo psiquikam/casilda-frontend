@@ -29,10 +29,10 @@ escritas, sin desplegar; nada de lo que sigue se probó contra QA.
 | `contrato-psicologia-bandeja-novedades.md` | Vigente con cambios | Bandeja, novedad, intentos y primer contacto. No aplica: 9 intentos, orden por defecto del §3.1 |
 | `contrato-psicologia-casos-seguimientos-recontactos.md` | Reemplazado en parte | Sirve como contexto. Las formas reales están en 0.3 |
 | `pedidos-backend-revision-2026-12-05.md` | Atendido en la rama del backend | B-2 |
-| `pedidos-backend-postrevision-2026-12-11.md` | Parcial | BE-PP-02 atendido; BE-PP-01 y BE-PP-03 pendientes |
+| `pedidos-backend-postrevision-2026-12-11.md` | En implementación (iteración 2) | BE-PP-02 atendido; BE-PP-01 y BE-PP-03 son las banderas `caracterizacionAmpliada` y `ordenBandeja` (ver 0.4) |
 | `pedidos-backend-postrevision-2026-12-13.md` | Atendido en la rama del backend | BE-PI-01 y BE-PI-02 |
-| `contrato-formulario-violeta-2026-12.md` | Propuesta, fase 3 | Bloques del Formulario Violeta, con banderas apagadas en producción |
-| `contrato-ajustes-post-revision-2026-12.md` | Propuesta, fase 3 | Contacto efectivo, reserva de caso, controles y bandeja con seguimientos |
+| `contrato-formulario-violeta-2026-12.md` | Fase 3, en implementación (iteración 2) | Bloques del Formulario Violeta. Estado de cada bandera en 0.4 |
+| `contrato-ajustes-post-revision-2026-12.md` | Fase 3, en implementación (iteración 2) | Contacto efectivo, reserva de caso, controles y bandeja con seguimientos. Estado de cada bandera en 0.4 |
 | `plan-formulario-violeta-pendientes-psicologia-2026-12-04.md` | Plan, fase 3 | Plan y pedidos a Backend del Formulario Violeta |
 | `analisis-pendientes-psicologia-formulario-2026-12-04.md` | Histórico | Foto del 4 de diciembre |
 | `estado-actual-front-back-2026-11-30.md` | Histórico | Foto del 30 de noviembre |
@@ -60,6 +60,10 @@ escritas, sin desplegar; nada de lo que sigue se probó contra QA.
 | Teléfono | El servidor admite 7 a 10 dígitos o internacional con `+`. El frontend solo deja escribir 7 a 10 dígitos | `shared/components/caracterizacion-form/caracterizacion-campos.ts` |
 | Contención post-cierre | Cuerpo `{idAtencion, numeroCaso, nota}`, sin `tipoContexto`. `numeroCaso` puede ser un caso anterior cerrado o un `CAS-` de Psicología cerrado, de la misma persona | `aph/services/contenciones-alma.service.ts` |
 | Cierre heredado del caso | Al cerrar el caso, sus atenciones quedan con `cierre: {motivo, observacion, fecha, numeroCaso}`. Con `numeroCaso` el cierre viene del caso y no cuenta como cierre por «No contacto» | `psicologia/services/novedades-psicologia.service.ts` (`cerradaPorNoContacto`) |
+| Auditoría | La consultan `ADMIN`, `ALMA_COORDINACION` y `REVISOR` (decisión del Tech Lead, iteración 2) | `shared/permisos/alma-permisos.ts` |
+| Nombre del presunto agresor | Con la bandera `violencias` viaja en `primerNombre`, `segundoNombre`, `primerApellido` y `segundoApellido`; con la bandera apagada, en `nombres` y `apellidos`. Nunca mezclados (el servidor responde 400). Al leer, el servidor devuelve las dos formas | `shared/http/alma-contrato.interceptor.ts` |
+| Registro de un control (`registro`) | Pasa por la misma capa de contrato del primer contacto: `registro.persona` y `registro.presuntoAgresor` en cuatro campos de nombre y cada bloque con su bandera | `shared/http/alma-contrato.interceptor.ts` |
+| `perfilOrigen` de una remisión | El frontend lo envía; el servidor lo deriva del rol y solo usa el que llega si quien registra es `ADMIN` | `shared/components/panel-derivaciones/` |
 | Errores de seguridad | `401 NO_AUTENTICADO` y `403 SIN_PERMISO`, con `{codigo, mensaje, detalles}` | `shared/http/alma-error.ts` |
 | Límite de consultas | `429 LIMITE_CONSULTAS` en `GET /bandeja/aph`, `/auditoria` y `/personas/consulta`, sin `Retry-After` | `shared/http/alma-error.ts` (tipo `limite`) |
 
@@ -82,11 +86,39 @@ y cada operación tiene su prueba de contrato en `psicologia/services/*.spec.ts`
 Catálogo `motivos-cierre-psicologia` (provisional, pendiente de validar con el equipo): `OBJETIVOS_CUMPLIDOS`,
 `PERSONA_NO_DESEA_CONTINUAR`, `REMITIDA_A_OTRO_SERVICIO`, `NO_CONTACTO`, `OTRO`.
 
-### 0.4 Lo que el frontend tiene y el backend todavía no
+### 0.4 Fase 3: banderas de `environment.lineaAlma.bloques` (iteración 2, 14 de diciembre de 2026)
 
-Todo esto va detrás de banderas de `environment.lineaAlma.bloques`, apagadas en producción: bloques del Formulario
-Violeta, `POST /casos/{n}/control/tomar`, `POST /psicologia/novedades/{id}/iniciar-atencion`, `POST .../reserva-caso`,
-`GET /diagnosticos`, `registro` en el seguimiento, orden por columna de la bandeja y discapacidad múltiple.
+El contrato exacto de cada bandera (método, ruta, campos y errores) se acordó con Backend en
+`COORDINACION_FRONT_BACK_LINEA_ALMA.md`, sección 5 (documento de trabajo del equipo, fuera de este repositorio), y está
+fijado en los specs `*.fase3.spec.ts` de `aph/services` y `psicologia/services` y en `shared/http/alma-contrato.interceptor.spec.ts`.
+Una bandera se enciende en producción solo cuando Backend confirma por escrito que su parte está implementada y con
+pruebas en verde. **Nada de esto se probó contra QA.**
+
+| Bandera | Tarea | Qué destapa | En `environment.prod.ts` |
+|---|---|---|---|
+| `ordenBandeja` | F3-02 | `sort=columna,direccion` en la bandeja de Psicología | Encendida |
+| `remisionEspecialistas` | F3-03 | `grupo` en el catálogo de destinos y `entidadOtra` en rutas externas | Encendida |
+| `caracterizacionAmpliada` | F3-04 | 16 campos de persona, `discapacidades[]` y 12 catálogos | Encendida |
+| `violencias` | F3-05 | Tipología, contexto de los hechos y presunto agresor en cuatro campos de nombre | Encendida |
+| `evaluacion` | F3-06 | Bloque `evaluacion` y `GET /diagnosticos` | Encendida |
+| `contactoEfectivo` | F3-07 | Intento `CONTACTO_EFECTIVO`, `iniciar-atencion` y sus dos errores 422 | Encendida |
+| `controlesVioleta` | F3-08 | `registro` en el seguimiento, origen de las remisiones y `409 REMISION_YA_ABIERTA` | Encendida |
+| `reservaCaso` | F3-09 | `POST .../reserva-caso` y `numeroCasoReservado` | Encendida |
+| `seguimientosEnBandeja` | F3-10 | Controles en la bandeja, filtro `tipo` y `POST /casos/{n}/control/tomar` | Encendida |
+
+**Requisitos del despliegue con las banderas encendidas.** El backend de la misma iteración, con
+`update_fase3_formulario_violeta.sql` aplicado (paso 17 de su guía de despliegue). Además, tres banderas dependen de una
+propiedad del servidor que nace apagada: `contactoEfectivo` de `APP_ALMA_FASE3_CONTACTO_EFECTIVO`, `controlesVioleta` de
+`APP_ALMA_FASE3_CONTROLES_VIOLETA` y `seguimientosEnBandeja` de `APP_ALMA_FASE3_SEGUIMIENTOS_EN_BANDEJA`. Sin la propiedad
+la regla del servidor no se aplica (no llegan `ATENCION_NO_INICIADA` ni `REMISION_YA_ABIERTA`), y en el caso de
+`seguimientosEnBandeja` el filtro «Tipo» de la bandeja responde `400`. La tabla de diagnósticos del servidor tiene solo ocho
+de prueba: falta cargar el CIE-10 oficial antes de usar `evaluacion` con datos reales. `CONTACTO_EFECTIVO` no viene en el
+catálogo `resultados-intento`; la pantalla pone su etiqueta.
+
+En desarrollo y en la demo todas están encendidas, contra el servidor simulado. Siguen provisionales, a la espera de
+producto (preguntas P-06 a P-09 del diagnóstico de brechas): si la atención concertada cambia el semáforo, si «Tomar
+control» reasigna todo el caso, qué pasa con un código de caso reservado que no se usa, y los catálogos del Formulario
+Violeta (incluidos los 15 o 18 vínculos del agresor).
 
 ---
 
@@ -185,7 +217,7 @@ Los permisos los aplica la interfaz (acción oculta y `almaPermisoGuard`); **el 
 | `alma.pdf.consultar` | sí | **no** | sí | sí | sí |
 | `alma.pdf.exportar` | sí | **no** | sí | no | no |
 | `alma.alertaSeguimiento.consultar` | sí | sí | sí | sí | sí |
-| `alma.auditoria.consultar` | sí | no | no | sí | no |
+| `alma.auditoria.consultar` | sí | no | no | sí | sí |
 
 La interfaz queda más cerrada que el servidor en dos puntos, a propósito: descargar el PDF (el servidor también lo
 permite a `ALMA_COORDINACION` y `REVISOR`) y la contención post-cierre desde Psicología (el servidor la permite a

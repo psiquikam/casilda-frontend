@@ -3,7 +3,7 @@
 > Archivo vivo. Se actualiza al cerrar cada fase de trabajo para que cualquier
 > sesión posterior (humana o asistida) retome sin repetir el análisis.
 >
-> **Última actualización:** 14 de diciembre de 2026 (Línea Alma: integración con el backend, roles del catálogo, recontactos completos, evidencias con límites propios y `extensiones` encendida en producción; antes, Línea Alma Psicología: cierre por «No contacto» en el quinto intento, con pedido BE-PI-01 para Backend; antes, cinco observaciones de producto, con pedidos BE-PP-01…03; antes, manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
+> **Última actualización:** 14 de diciembre de 2026 (Línea Alma, iteración 2: fase 3 con sus nueve banderas encendidas en producción y `REVISOR` con auditoría; antes, Línea Alma: integración con el backend, roles del catálogo, recontactos completos, evidencias con límites propios y `extensiones` encendida en producción; antes, Línea Alma Psicología: cierre por «No contacto» en el quinto intento, con pedido BE-PI-01 para Backend; antes, cinco observaciones de producto, con pedidos BE-PP-01…03; antes, manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
 > apagadas en producción; antes, Formulario Violeta en el primer contacto; antes, recontactos al contrato real del backend y ajustes que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
 > al día con el backend y calendario en los campos de fecha; antes, Entregas 1 a 3 del módulo UAD, reporte de caso v2 y Línea Alma)
 
@@ -124,7 +124,7 @@ espaciados ni radios literales**: siempre `var(--token)`.
 | `BloqueoOptimista` | `src/app/linea-alma/shared/concurrencia/` | `version` en cada acción; ante 409 avisa, recarga y relanza; nunca reintenta solo (RNF-ALMA-001, F7). Equivale a `useBloqueoOptimista`. |
 | `AlertaGestionSimultaneaComponent` | `src/app/linea-alma/shared/components/alerta-gestion-simultanea/` | Caso con actuaciones activas en Equipo de Atención y Línea Alma (Q15). La usan APH y Psicología. |
 | `ROLES_HABILITADOS_PSICOLOGIA` · `psicologiaHabilitadaGuard` · `AlmaPermisosService.psicologiaHabilitada()` | `src/app/linea-alma/psicologia/psicologia-habilitacion.ts` | Roles que ven y entran al submódulo Psicología: `ADMIN`, `ALMA_PSICOLOGIA`, `ALMA_COORDINACION` y `REVISOR` (menú, catálogo y guard leen la lista). Qué hace cada uno dentro lo decide la matriz. |
-| `alma-permisos.ts` (`PERMISOS_POR_ROL`, `permisosDeRoles`, `rolesConPermiso`) | `src/app/linea-alma/shared/permisos/` | **Único lugar** de la matriz de permisos de Línea Alma, igual a la tabla acordada con Backend el 2026-12-14. `ALMA_COORDINACION` y `REVISOR` solo leen; la auditoría es de `ADMIN` y `ALMA_COORDINACION`. Un permiso de más aquí es un botón que termina en `403`. |
+| `alma-permisos.ts` (`PERMISOS_POR_ROL`, `permisosDeRoles`, `rolesConPermiso`) | `src/app/linea-alma/shared/permisos/` | **Único lugar** de la matriz de permisos de Línea Alma, igual a la tabla acordada con Backend el 2026-12-14. `ALMA_COORDINACION` y `REVISOR` solo leen, auditoría incluida. Un permiso de más aquí es un botón que termina en `403`. |
 | `ROLES_LINEA_ALMA` · `AuthService.isSoloLineaAlma()` | `src/app/services/auth.service.ts` | Roles `ALMA_APH`, `ALMA_PSICOLOGIA` y `ALMA_COORDINACION`. `normalizarCodigoRol` reconoce primero el código exacto del catálogo; `TECNICO_APH` solo vale como alias de `ALMA_APH` en sesiones guardadas. |
 | `evidencias-alma.ts` (`LIMITES_EVIDENCIAS_ALMA`, `validarEvidenciasAlma`, `mensajeErrorEvidencia`) | `src/app/linea-alma/shared/evidencias/` | Límites **propios** de las evidencias de la atención APH (5 archivos; PDF, JPG o PNG; 10 MB cada uno; 25 MB en total, contando lo guardado). **No usar `LIMITES_EVIDENCIAS` del reporte de caso en Línea Alma.** |
 | `dominio/recontactos.ts` (`construirResolucion`, `pideEstadoAtencion`, `pideReapertura`) | `src/app/linea-alma/psicologia/dominio/` | Cuerpo de la resolución de un recontacto: `estadoAtencion` solo con contención puntual y `reabrirCaso: true` solo al vincular a un caso cerrado, con confirmación en pantalla. |
@@ -814,7 +814,35 @@ sin desplegar.
   consulta y cuerpo con `HttpTestingController`).
 - **Sin hacer:** recorrido manual en el navegador, prueba contra QA con una cuenta de cada rol, y el selector de caso en Recontactos.
 
+### 2026-12-14. Línea Alma, iteración 2: fase 3 (banderas) y decisiones del Tech Lead
+Rama `feat/08/023/casilda/alma-integracion-backend` (la misma de la iteración 1; el Tech Lead la renombró). Contrato por bandera
+acordado con Backend en `COORDINACION_FRONT_BACK_LINEA_ALMA.md`, sección 5. Estado de cada bandera:
+`docs/contratos/linea-alma/README.md`, sección 0.4. **Nada se probó contra QA.**
+
+- **`REVISOR` ve la auditoría** de Línea Alma (rol auditor), en solo lectura. Lee lo mismo que `ALMA_COORDINACION`.
+- **Asignación de roles.** El diálogo de usuarios carga los roles de `GET /maestros/roles` y muestra su `nombre`: los roles de
+  Línea Alma aparecen sin tocar el frontend. Limitación sin resolver: el diálogo envía un solo `idRol` y el servidor reemplaza
+  los demás roles de la persona.
+- **Capa de contrato.** `registro` de un control pasa por las mismas reglas del primer contacto (`registro.persona` en cuatro
+  campos de nombre y cada bloque con su bandera). Con `violencias`, el presunto agresor viaja en `primerNombre`, `segundoNombre`,
+  `primerApellido` y `segundoApellido`; con la bandera apagada sigue en `nombres` y `apellidos`.
+- **Pruebas.** Specs `*.fase3.spec.ts` (novedades, casos, bandeja y remisiones) que fijan método, ruta, cuerpo y errores
+  (`REMISION_YA_ABIERTA`, `ATENCION_NO_INICIADA`, `CONTACTO_EFECTIVO_REQUERIDO`, `CONTROL_NO_PROGRAMADO`) con las banderas encendidas
+  y la capa de contrato real. Total: 1150 pruebas.
+- **Historial de intentos.** El servidor no publica `CONTACTO_EFECTIVO` en `resultados-intento`; la pantalla muestra
+  «Contacto efectivo» en vez del código.
+- **Banderas en producción.** Encendidas: `ordenBandeja`, `remisionEspecialistas`, `caracterizacionAmpliada`, `violencias`, `evaluacion`, `contactoEfectivo`, `controlesVioleta`, `reservaCaso`, `seguimientosEnBandeja`. Apagadas: ninguna. Backend confirmó cada una por escrito con su suite en
+  verde (519 pruebas, 0 fallos). **Este frontend ya no se puede desplegar sin ese backend**, con
+  `update_fase3_formulario_violeta.sql` aplicado y las tres propiedades `APP_ALMA_FASE3_*` en `true` (README de contratos, 0.4).
+- **Sin hacer:** recorrido manual en el navegador, prueba contra QA, y el envío de varios roles desde el diálogo de usuarios.
+
 ### Pendiente
+0. **Fase 3 de Línea Alma (2026-12-14, iteración 2):** banderas encendidas en producción: `ordenBandeja`, `remisionEspecialistas`, `caracterizacionAmpliada`, `violencias`, `evaluacion`, `contactoEfectivo`, `controlesVioleta`, `reservaCaso`, `seguimientosEnBandeja`; apagadas: ninguna. Antes de
+   desplegar: backend de la misma iteración, `update_fase3_formulario_violeta.sql`, las tres propiedades `APP_ALMA_FASE3_*`
+   en `true` y un recorrido en QA con una cuenta de cada rol (nada se probó contra QA). Falta cargar el CIE-10 oficial. El
+   Tech Lead debe decidir si el diálogo de usuarios pasa a enviar varios roles (`idsRoles`): hoy asignar `ALMA_PSICOLOGIA`
+   desde la pantalla le quita a la persona sus otros roles. Producto debe responder P-06 a P-09 (atención concertada y
+   semáforo, alcance de «Tomar control», reservas sin usar, catálogos).
 0. **Integración de Línea Alma (2026-12-14):** este frontend solo puede desplegarse junto con la rama `feat/linea-alma-integracion-frontend`
    del backend (roles nuevos, 5 intentos, `extensiones`). Antes de producción: recorrer el módulo en QA con una cuenta de cada rol y
    registrar una atención completa con evidencias. El Tech Lead debe decidir si `ALMA_COORDINACION` y `REVISOR` descargan el PDF, si
