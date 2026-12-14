@@ -62,4 +62,21 @@ describe('SeguimientoTramiteComponent', () => {
     expect(mensajeConsultaReportes(new HttpErrorResponse({ status: 404 }))).toContain('No encontramos');
     expect(mensajeConsultaReportes(new HttpErrorResponse({ status: 0 }))).toContain('conexión');
   });
+
+  it('no desborda horizontalmente a 320 px, ni en la lista ni en el detalle (reflujo)', () => {
+    const largo = 'palabra'.repeat(40);
+    servicio.misReportes.and.returnValue(of({ content: [{ ...resumen, resumen: largo }], totalElements: 1, totalPages: 1, number: 0 }));
+    servicio.miReporte.and.returnValue(of({ ...detalle, descripcionHechos: largo, lugar: largo }));
+    crear();
+    const caja = document.createElement('div');
+    caja.style.width = '320px';
+    caja.style.fontSize = '32px'; // texto al 200 %
+    document.body.appendChild(caja);
+    caja.appendChild(fixture.nativeElement);
+    expect(fixture.nativeElement.scrollWidth).toBeLessThanOrEqual(320);
+    fixture.componentInstance.verDetalle('CAS-2026-00001');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.scrollWidth).toBeLessThanOrEqual(320);
+    caja.remove();
+  });
 });

@@ -14,6 +14,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { LoadingService } from './services/loading.service';
 import { CasildaIconRegistryService } from './core/icons/casilda-icon-registry.service';
 import { QuickExitComponent } from './components/quick-exit/quick-exit.component';
+import { VolverInicioComponent } from './components/volver-inicio/volver-inicio.component';
 import { EnfoqueRutaService } from './core/a11y/enfoque-ruta.service';
 
 import { HorizontalNavComponent } from './components/layout/horizontal-nav/horizontal-nav.component';
@@ -39,6 +40,7 @@ export const PUNTO_CORTE_SIDENAV = '(max-width: 900px)';
         PublicHeaderComponent,
         PublicFooterComponent,
         QuickExitComponent,
+        VolverInicioComponent,
         MatProgressSpinnerModule
     ],
     templateUrl: './app.component.html',

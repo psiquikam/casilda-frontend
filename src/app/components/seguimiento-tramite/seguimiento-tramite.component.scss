@@ -12,3 +12,16 @@ article.tarjeta { display: block; }
 .datos dd { margin: 0; }
 .paginas { display: flex; justify-content: center; align-items: center; gap: var(--space-4, 1rem); margin-top: var(--space-5, 1.25rem); }
 @media (max-width: 600px) { .tarjeta { flex-direction: column; align-items: stretch; } .datos { grid-template-columns: 1fr; } }
+// Reflujo a 320 px (WCAG 1.4.10): nada se corta aunque el texto sea largo.
+.tarjeta, .datos dd, .estado p, h1, h2 { overflow-wrap: anywhere; min-width: 0; }
+.datos { min-width: 0; }
+.tarjeta > div, .tarjeta p { min-width: 0; overflow-wrap: anywhere; }
+.container { box-sizing: border-box; max-width: 100%; }
+.lista, .lista li { min-width: 0; }
+// No depende del ancho de la ventana sino del ancho disponible (reflujo real).
+li.tarjeta { flex-wrap: wrap; }
+li.tarjeta > div { flex: 1 1 12rem; }
+.datos { grid-template-columns: max-content minmax(0, 1fr); }
+// Etiqueta encima del dato: con texto al 200 % una columna de etiquetas no cabe en 320 px.
+.datos { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.datos dt { margin-top: var(--space-3, .75rem); }
