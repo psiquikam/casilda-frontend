@@ -1,5 +1,7 @@
 # Contrato de API — Línea Alma · Psicología: bandeja, novedades, intentos y primer contacto
 
+> **Vigencia (2026-12-14):** vigente en rutas y formas, con cuatro cambios. El protocolo es de **5 intentos**, no 9, y la novedad trae `maximoIntentos`. El orden por defecto de la bandeja es el de BE-PR-01: en plazo, después vencidos, al final cerrados. `PATCH .../novedades/{id}/persona` existe en el backend. Los roles son `ALMA_PSICOLOGIA` y `ADMIN` para editar, `ALMA_COORDINACION` y `REVISOR` para consultar. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Para:** equipo de Backend de CASILDA (y desarrollo de APH en el front, por las fronteras F1/F2/F3/F5)
 > **De:** equipo de Frontend (`casilda-frontend`) — submódulo Psicología (Jonathan)
 > **Fecha:** 9 de noviembre de 2026

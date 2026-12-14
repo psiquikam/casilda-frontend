@@ -1,5 +1,7 @@
 # Lo que Frontend necesita de Backend — rama `feature/alma-aph/H-aph-linea-alma`
 
+> **Vigencia (2026-12-14):** histórico (noviembre de 2026). El backend ya publicó estos endpoints. Lo que aquí exige consentimiento en APH y el rol `TECNICO_APH` ya no aplica. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Para:** equipo de Backend de CASILDA
 > **De:** equipo de Frontend (`casilda-frontend`, Angular 21)
 > **Fecha:** 10 de noviembre de 2026

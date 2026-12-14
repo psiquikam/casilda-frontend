@@ -3,7 +3,7 @@
 > Archivo vivo. Se actualiza al cerrar cada fase de trabajo para que cualquier
 > sesión posterior (humana o asistida) retome sin repetir el análisis.
 >
-> **Última actualización:** 13 de diciembre de 2026 (Línea Alma Psicología: cierre por «No contacto» en el quinto intento, con pedido BE-PI-01 para Backend; antes, cinco observaciones de producto, con pedidos BE-PP-01…03; antes, manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
+> **Última actualización:** 14 de diciembre de 2026 (Línea Alma: integración con el backend, roles del catálogo, recontactos completos, evidencias con límites propios y `extensiones` encendida en producción; antes, Línea Alma Psicología: cierre por «No contacto» en el quinto intento, con pedido BE-PI-01 para Backend; antes, cinco observaciones de producto, con pedidos BE-PP-01…03; antes, manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
 > apagadas en producción; antes, Formulario Violeta en el primer contacto; antes, recontactos al contrato real del backend y ajustes que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
 > al día con el backend y calendario en los campos de fecha; antes, Entregas 1 a 3 del módulo UAD, reporte de caso v2 y Línea Alma)
 
@@ -34,7 +34,7 @@ Documentos de referencia, en orden de precedencia para decisiones de diseño:
 | `docs/contratos/contrato-contenidos-home.md` | Contrato del endpoint público `GET {apiBaseUrl}/contenidos/home` y del CRUD de administración del gestor de contenidos del home. |
 | `docs/contratos/contrato-reportar-caso.md` | Contrato con Backend para crear reportes desde `/reportar-caso` y el reporte anónimo. El §0 (2026-11-11) recoge el contrato v2 implementado (víctima, contacto, presunto agresor, evidencias multipart, maestros) y los pendientes P-REP-01…05. |
 | `docs/contratos/contrato-consultar-reporte.md` | Propuesta de `GET /reportes/{codigo}` para «Seguimiento de trámite». Hoy no existe ningún endpoint de consulta por código. |
-| `docs/contratos/linea-alma/` | Contratos para Backend de Línea Alma: APH (`README.md` con guía, plantilla y decisiones D-ALMA-01…13; atenciones/triaje/derivación; derivaciones, bandeja, contención y auditoría) y **Psicología** (`contrato-psicologia-bandeja-novedades.md`, `contrato-psicologia-casos-seguimientos-recontactos.md`, decisiones D-PSI-01…19). Plan: `docs/plan-implementacion-front-linea-alma.md`. **Pedidos vigentes para Backend de Psicología:** `pedidos-backend-postrevision-2026-12-11.md` (BE-PP-01…03) y `pedidos-backend-postrevision-2026-12-13.md` (BE-PI-01…02, protocolo de intentos), escritos para ejecutarse sin leer el front. |
+| `docs/contratos/linea-alma/` | **Empiece por la sección 0 del `README.md`: índice de vigencia de los 17 documentos y contrato vigente al 2026-12-14.** Contratos para Backend de Línea Alma: APH (`README.md` con guía, plantilla y decisiones D-ALMA-01…13; atenciones/triaje/derivación; derivaciones, bandeja, contención y auditoría) y **Psicología** (`contrato-psicologia-bandeja-novedades.md`, `contrato-psicologia-casos-seguimientos-recontactos.md`, decisiones D-PSI-01…19). Plan: `docs/plan-implementacion-front-linea-alma.md`. **Pedidos vigentes para Backend de Psicología:** `pedidos-backend-postrevision-2026-12-11.md` (BE-PP-01…03) y `pedidos-backend-postrevision-2026-12-13.md` (BE-PI-01…02, protocolo de intentos), escritos para ejecutarse sin leer el front. |
 | `docs/contratos/seguridad-personas-bienes/` | Diseño técnico de SPyB y `contrato-registro-solicitud-canal-virtual.md`: lo que Backend necesita para `/seguridad/registro-solicitud` (permisos, canal virtual, evidencias). |
 | `docs/contratos/uad/` | Módulo UAD Equipos 3 y 4: `openapi-uad.yaml` (**fuente de verdad** de los contratos; cada operación lleva su `x-estado`: Entregas 1 y 2 ya implementadas en el backend), auditoría de ambos repos al 2026-11-14, matriz requisito→contrato y `DECISIONES_PENDIENTES_UAD.md` (D-UAD-01…32). |
 | `.claude/skills/contrato-backend/SKILL.md` | Skill para redactar contratos de API para Backend a partir del código del front. ⚠️ **Solo local**: misma regla `skills/` de `.gitignore` (ver pendiente 11). |
@@ -123,7 +123,12 @@ espaciados ni radios literales**: siempre `var(--token)`.
 | `BorradorLocal` (`crearBorrador`) | `src/app/linea-alma/shared/borrador/` | «Guardar progreso» local en `sessionStorage` con prefijo `casilda_` (lo borra la Salida rápida). Equivale a `useBorrador`. |
 | `BloqueoOptimista` | `src/app/linea-alma/shared/concurrencia/` | `version` en cada acción; ante 409 avisa, recarga y relanza; nunca reintenta solo (RNF-ALMA-001, F7). Equivale a `useBloqueoOptimista`. |
 | `AlertaGestionSimultaneaComponent` | `src/app/linea-alma/shared/components/alerta-gestion-simultanea/` | Caso con actuaciones activas en Equipo de Atención y Línea Alma (Q15). La usan APH y Psicología. |
-| `ROLES_HABILITADOS_PSICOLOGIA` · `psicologiaHabilitadaGuard` · `AlmaPermisosService.psicologiaHabilitada()` | `src/app/linea-alma/psicologia/psicologia-habilitacion.ts` | Despliegue controlado del submódulo Psicología: **hoy solo ADMIN** ve y entra; para abrirlo a otro rol basta añadirlo a la lista (menú, catálogo y guard la leen). |
+| `ROLES_HABILITADOS_PSICOLOGIA` · `psicologiaHabilitadaGuard` · `AlmaPermisosService.psicologiaHabilitada()` | `src/app/linea-alma/psicologia/psicologia-habilitacion.ts` | Roles que ven y entran al submódulo Psicología: `ADMIN`, `ALMA_PSICOLOGIA`, `ALMA_COORDINACION` y `REVISOR` (menú, catálogo y guard leen la lista). Qué hace cada uno dentro lo decide la matriz. |
+| `alma-permisos.ts` (`PERMISOS_POR_ROL`, `permisosDeRoles`, `rolesConPermiso`) | `src/app/linea-alma/shared/permisos/` | **Único lugar** de la matriz de permisos de Línea Alma, igual a la tabla acordada con Backend el 2026-12-14. `ALMA_COORDINACION` y `REVISOR` solo leen; la auditoría es de `ADMIN` y `ALMA_COORDINACION`. Un permiso de más aquí es un botón que termina en `403`. |
+| `ROLES_LINEA_ALMA` · `AuthService.isSoloLineaAlma()` | `src/app/services/auth.service.ts` | Roles `ALMA_APH`, `ALMA_PSICOLOGIA` y `ALMA_COORDINACION`. `normalizarCodigoRol` reconoce primero el código exacto del catálogo; `TECNICO_APH` solo vale como alias de `ALMA_APH` en sesiones guardadas. |
+| `evidencias-alma.ts` (`LIMITES_EVIDENCIAS_ALMA`, `validarEvidenciasAlma`, `mensajeErrorEvidencia`) | `src/app/linea-alma/shared/evidencias/` | Límites **propios** de las evidencias de la atención APH (5 archivos; PDF, JPG o PNG; 10 MB cada uno; 25 MB en total, contando lo guardado). **No usar `LIMITES_EVIDENCIAS` del reporte de caso en Línea Alma.** |
+| `dominio/recontactos.ts` (`construirResolucion`, `pideEstadoAtencion`, `pideReapertura`) | `src/app/linea-alma/psicologia/dominio/` | Cuerpo de la resolución de un recontacto: `estadoAtencion` solo con contención puntual y `reabrirCaso: true` solo al vincular a un caso cerrado, con confirmación en pantalla. |
+| `conCuerpoLegible()` · `AlmaApiClient.descargar()` | `src/app/linea-alma/shared/http/` | Descargas binarias: la capa de contrato no las transforma y el `codigo` de un error que llega como `Blob` se lee antes de traducirlo. |
 | `SelectorFechaComponent` · `fecha-hora.ts` | `src/app/linea-alma/shared/components/selector-fecha/` | Fecha, o fecha y hora, **por selección**: calendario y lista de horas cada 5 minutos; nadie digita. Control de formulario cuyo valor es el mismo texto de los campos nativos (`YYYY-MM-DD` o `YYYY-MM-DDTHH:mm`). **Todo campo de fecha u hora nuevo de Línea Alma lo usa.** |
 | `RecontactosPsicologiaService.resolucionDe()` | `src/app/linea-alma/psicologia/services/` | Decisión ya tomada sobre un recontacto (`GET .../recontactos/{id}/resolucion`). La recuerda por sesión, también el «no tiene»: la novedad no avisa si existe, y así se pregunta una sola vez. |
 | `bloqueActivo()` · `BLOQUES_ALMA` | `src/app/linea-alma/shared/bloques/bloques-alma.ts` | Banderas por bloque del Formulario Violeta (`environment.lineaAlma.bloques`) y las claves que aporta cada uno. **Todo campo nuevo del primer contacto va detrás de una.** |
@@ -146,7 +151,7 @@ espaciados ni radios literales**: siempre `var(--token)`.
 | `construirDireccion()` · `ModalDireccionComponent` (`DatosModalDireccion`) | `src/app/core/direccion/`, `src/app/components/modal-direccion/` | Texto único de una dirección a partir de sus piezas, y el modal que las captura. Con `sinBarrio` y `longitudMaxima` lo reutiliza Línea Alma; sin datos se comporta como en Equipo de Atención. **Toda captura nueva de dirección de residencia los usa.** |
 | `alternarOpcion()` · tipo `multiple` de `CAMPOS_CARACTERIZACION` | `src/app/linea-alma/shared/components/caracterizacion-form/` | Campo de casillas sobre un catálogo, con una opción excluyente. El valor del control es `string[]` (`ValoresCaracterizacion`). Lo usa la discapacidad. |
 | `remisionesDeOrigen()` · `PanelDerivaciones` (`soloOrigen`, `titulo`, `listado`) | `src/app/linea-alma/shared/remisiones/`, `shared/components/panel-derivaciones/` | Lista solo las remisiones que abrió un perfil; una sin origen cuenta como de APH. Lo usa la novedad antes del contacto efectivo. |
-| `protocolo-intentos.ts` · `seguimientos.ts` | `src/app/linea-alma/psicologia/dominio/` | Reglas puras con pruebas: protocolo de intentos (RN-ALMA-03), cuyo tope sale de `maximoIntentosContacto()` (9, o 5 con la bandera `cierreQuintoIntento`; **nadie escribe el número fijo**), contador de controles que no bloquea (RN-ALMA-05), fecha futura, conversión `datetime-local` ↔ ISO. |
+| `protocolo-intentos.ts` · `seguimientos.ts` | `src/app/linea-alma/psicologia/dominio/` | Reglas puras con pruebas: protocolo de intentos (RN-ALMA-03), cuyo tope sale de `maximoIntentosContacto()` (5 en todos los entornos; la novedad usa `maximoIntentos` si el servidor lo envía; **nadie escribe el número fijo**), contador de controles que no bloquea (RN-ALMA-05), fecha futura, conversión `datetime-local` ↔ ISO. |
 
 ## 5. Bitácora de avances
 
@@ -784,10 +789,38 @@ Pedido a Backend: `docs/contratos/linea-alma/pedidos-backend-postrevision-2026-1
 - **Datos de prueba:** `CC 1000000007` queda a un intento del cierre (4 con máximo 5, 8 con máximo 9).
 - **Sin hacer:** recorrido manual en el navegador y prueba de componente de `IntentosContactoComponent`.
 
+### 2026-12-14. Línea Alma: integración con el backend (roles, recontactos, evidencias, ciclo del caso)
+Rama `feat/12/023/casilda/alma-integracion-backend`, en paralelo con `feat/linea-alma-integracion-frontend` del backend. Lo que rige
+hoy está en `docs/contratos/linea-alma/README.md`, sección 0. **Nada se probó contra QA**: el backend de esa rama estaba compilado y
+sin desplegar.
+
+- **Corrige entradas anteriores de esta bitácora.** El backend ya tiene `PATCH .../novedades/{id}/persona`; expediente, seguimientos,
+  cierre, PDF y agenda están en su rama de integración. El máximo de intentos es 5 sin bandera (`cierreQuintoIntento` se retiró). El
+  código de «no acepta» volvió a `SIN_DECISION`. La contención puntual y vincular a un caso cerrado ya no responden `400`.
+- **Roles del catálogo.** `ALMA_APH` (reemplaza a `TECNICO_APH`), `ALMA_PSICOLOGIA` y `ALMA_COORDINACION`. `COORDINADOR` y
+  `PROFESIONAL` salen de Línea Alma. `ALMA_COORDINACION` y `REVISOR` leen todo el módulo; la auditoría solo la ven `ADMIN` y
+  `ALMA_COORDINACION`. Psicología se abre a los cuatro roles que la leen. Tres cuentas de prueba nuevas (`alma.aph@`,
+  `alma.psicologia@`, `alma.coordinacion@udea.edu.co`).
+- **Recontactos.** La contención puntual pide cómo queda la atención nueva y vincular a un caso cerrado pide confirmar la reapertura.
+  Con varios casos elegibles, vincular y contención siguen deshabilitadas.
+- **Evidencias.** Límites propios de Línea Alma y mensajes para cada rechazo del servidor.
+- **Capa HTTP.** Las descargas pasan sin transformarse, el error que llega como `Blob` conserva su `codigo` y el `429` tiene mensaje
+  propio (tipo `limite`).
+- **Ciclo del caso.** El PDF solo está disponible con el caso cerrado; la agenda valida 92 días; el recordatorio del próximo control
+  queda «pendiente» porque el servidor todavía no envía correo.
+- **`extensiones` en `true` en producción** (F1-13). Las banderas de `bloques` siguen apagadas.
+- **Ruta `linea-alma/atencion-pr` retirada.** El componente y `LineaAlmaService` siguen en el repositorio, sin ruta.
+- **Pruebas.** Un spec de contrato HTTP por servicio de `linea-alma/aph/services` y `linea-alma/psicologia/services` (método, ruta,
+  consulta y cuerpo con `HttpTestingController`).
+- **Sin hacer:** recorrido manual en el navegador, prueba contra QA con una cuenta de cada rol, y el selector de caso en Recontactos.
+
 ### Pendiente
-0. **Protocolo de intentos (2026-12-13):** Backend debe implementar BE-PI-01 antes de encender `cierreQuintoIntento` en producción y
-   revisar si hay novedades pendientes con cinco o más intentos. Producto debe responder qué pasa si el quinto intento es un contacto
-   efectivo concertado y la persona no llega (hoy no quedan intentos ni hay cierre manual de la novedad).
+0. **Integración de Línea Alma (2026-12-14):** este frontend solo puede desplegarse junto con la rama `feat/linea-alma-integracion-frontend`
+   del backend (roles nuevos, 5 intentos, `extensiones`). Antes de producción: recorrer el módulo en QA con una cuenta de cada rol y
+   registrar una atención completa con evidencias. El Tech Lead debe decidir si `ALMA_COORDINACION` y `REVISOR` descargan el PDF, si
+   `REVISOR` (rol general) debe leer notas clínicas de Línea Alma y si se retiran `atencion-pr` y `LineaAlmaService`. Producto debe
+   responder qué pasa si el quinto intento es un contacto efectivo concertado y la persona no llega, y si el sistema enviará el
+   recordatorio del próximo control por correo.
 0. **Observaciones del 2026-12-11:** Backend debe implementar BE-PP-01…03 antes de encender `caracterizacionAmpliada` u `ordenBandeja`
    en producción; con `caracterizacionAmpliada` encendida y sin BE-PP-02, el servidor rechazará el primer contacto por el correo
    institucional. Producto debe validar los textos nuevos («Remisiones registradas por APH», ayudas de discapacidad y dirección) y
@@ -799,22 +832,15 @@ Pedido a Backend: `docs/contratos/linea-alma/pedidos-backend-postrevision-2026-1
 0. **Formulario Violeta (2026-12-04):** Backend debe revisar `contrato-formulario-violeta-2026-12.md` §5 y la Parte C del plan antes de
    encender cualquier bandera en producción. Producto debe entregar los catálogos provisionales, decidir si `PROCURADURIA` sigue en
    las rutas externas y validar los textos con el equipo de atención.
-0. **Línea Alma Psicología, decisiones y backend (2026-11-30):** el equipo debe resolver las tres preguntas de recontactos
-   (`estado-actual-front-back-2026-11-30.md` §5.3): si el recontacto sobre un caso cerrado es lo que quiere producto, quién decide
-   el estado final de la contención puntual y si la toma se hace desde Recontactos. De ellas dependen `reabrirCaso`,
-   `estadoAtencion`, elegir entre varios casos y los textos de «caso activo». Backend debe crear agenda y `/alma/casos/*`, cargar el
-   texto de consentimiento (sin él no llega ninguna novedad real) y confirmar qué hay desplegado en QA. Producto debe responder
-   E-1 a E-11 del documento de brecha. Sugerencia para Backend: que la novedad indique si tiene resolución de recontacto, para
-   no preguntarlo aparte.
+0. **Línea Alma Psicología, decisiones abiertas (2026-11-30, actualizado el 2026-12-14):** `reabrirCaso` y `estadoAtencion` ya se
+   envían. Sigue abierto cómo elegir entre varios casos en Recontactos y si la toma se hace desde esa pantalla. Backend debe cargar el
+   texto de consentimiento aprobado (sin él no llega ninguna novedad real) y confirmar qué hay desplegado en QA. Producto debe
+   responder E-1 a E-11 del documento de brecha.
 18. **Registro de solicitud SPyB (2026-11-24):** Backend debe dar permisos a `SPB_ANALISTA`/`SPB_CENTRAL`/`SPB_COORDINACION`, guardar canal y
     contacto virtual, y crear `POST /solicitudes/acompanamiento/{id}/evidencias`, **que hoy tampoco existe para el Equipo de
     Atención** (revisado en `origin/main` del backend). Al resolverlo, actualizar el aviso «Estado actual» del manual de SPyB.
-0. **Línea Alma Psicología:** Backend debe revisar D-PSI-01…19 (entidad de la novedad antes del caso, `tomadaPorMi`,
-   SLA, PDF síncrono, contención puntual); el equipo debe decidir qué roles se habilitan además de ADMIN
-   (`ROLES_HABILITADOS_PSICOLOGIA`) y resolver la inconsistencia COORD (matriz §11 vs J-3.2); validar textos y
-   catálogos placeholder (Q6) y los umbrales del semáforo (Q3) con Laura Murillo.
-0. **Línea Alma APH:** Backend debe revisar los contratos (decisiones D-ALMA-01…13, p. ej. código del rol
-   `TECNICO_APH`); validar textos y catálogos placeholder (Q6, Q9); decidir si se retira `atencion-pr`.
+0. **Línea Alma, textos y catálogos:** validar con Laura Murillo los textos, los catálogos provisionales (Q6, Q9, motivos de cierre
+   de Psicología) y los umbrales del semáforo (Q3). Los roles ya no están pendientes: rige el catálogo del 2026-12-14.
 1. Accesibilidad — tareas abiertas priorizadas en
    `docs/evidencias/accesibilidad/plan_accesibilidad.md` §6: fases 0.1/0.2/0.4 (axe,
    Lighthouse, recorrido con teclado), 2.4 (conectar `ResumenErroresComponent` a

@@ -1,5 +1,7 @@
 # Línea Alma: estado actual de Frontend y Backend
 
+> **Vigencia (2026-12-14):** histórico. Ya no es la foto técnica vigente: el frontend volvió a `SIN_DECISION`, sí usa `GET .../recontactos/{id}/resolucion`, y el backend ya tiene expediente, seguimientos, cierre, PDF y agenda en su rama de integración. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Para:** equipo de desarrollo de CASILDA (Frontend y Backend), como insumo del análisis interno.
 > **Fecha de corte:** 30 de noviembre de 2026.
 > **Qué se comparó:** `casilda-frontend` en `867950d` (igual a `origin/main`, rama de trabajo

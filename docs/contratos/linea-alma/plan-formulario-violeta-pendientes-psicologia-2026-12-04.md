@@ -1,5 +1,7 @@
 # Línea Alma: plan para complementar el formulario de Psicología con el Formulario Violeta
 
+> **Vigencia (2026-12-14):** plan de la fase 3, vigente como plan. Dos correcciones: el punto I-4 se revirtió (el código de «no acepta» es `SIN_DECISION` en ambos lados) y la discapacidad es el arreglo `persona.discapacidades`. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Estado:** borrador para revisión del equipo antes de entregarlo al agente de desarrollo.
 > **Para:** equipo de desarrollo de CASILDA (Frontend y Backend) y producto.
 > **Fecha:** 4 de diciembre de 2026.

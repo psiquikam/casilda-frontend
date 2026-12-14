@@ -1,5 +1,7 @@
 # Contrato de API — Revisión de flujos de Línea Alma (unificación APH + primer respondiente)
 
+> **Vigencia (2026-12-14):** vigente. Backend lo implementa en la rama `feat/linea-alma-integracion-frontend` del backend (compilado; sin desplegar ni probar contra QA al 14 de diciembre). Confirmado con Backend: evidencias de hasta 5 archivos PDF, JPG o PNG, 10 MB por archivo y 25 MB en total; y `SIN_DECISION` como código de «no acepta». Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Estado:** PROPUESTO — el frontend ya lo consume con mocks (`environment.lineaAlma.mocks`).
 > **Origen:** documento «Revisión de Flujos Línea Alma y revisión para ajustes» y formulario de referencia
 > «Violeta Te Orienta (ahora Línea Alma)», noviembre de 2026.

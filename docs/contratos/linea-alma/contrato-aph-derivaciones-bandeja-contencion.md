@@ -1,5 +1,7 @@
 # Contrato de API — Línea Alma · APH: derivaciones, rutas, bandeja, contención, auditoría y catálogos
 
+> **Vigencia (2026-12-14):** vigente en rutas y formas, con cuatro cambios. APH no exige consentimiento en sus remisiones. Los catálogos que lista este documento tienen códigos anteriores: rigen los de `contrato-revision-flujos-2026-11.md` y la constancia «no acepta» es `SIN_DECISION`. La auditoría la consultan solo `ADMIN` y `ALMA_COORDINACION`. La contención post-cierre acepta también casos `CAS-` de Psicología cerrados. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Para:** equipo de Backend de CASILDA (y desarrollo de Psicología en el front, que reutiliza F6)
 > **De:** equipo de Frontend (`casilda-frontend`) — submódulo APH
 > **Fecha:** 6 de noviembre de 2026

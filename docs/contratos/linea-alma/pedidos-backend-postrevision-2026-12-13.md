@@ -1,5 +1,7 @@
 # Línea Alma Psicología: pedido a Backend sobre el protocolo de intentos de contacto (13 de diciembre de 2026)
 
+> **Vigencia (2026-12-14):** BE-PI-01 y BE-PI-02 están implementados en la rama `feat/linea-alma-integracion-frontend` del backend, según lo que Backend reportó (tope de 5 configurable y `maximoIntentos` en la novedad). El frontend retiró la bandera `cierreQuintoIntento`: usa 5 en todos los entornos. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Fecha:** 13 de diciembre de 2026.
 > **Fuente:** observación de producto sobre «Intentos de contacto» en `/linea-alma/psicologia/novedades/{id}`: el protocolo se
 > construyó con 9 intentos, pero lo que el equipo busca es **cerrar en el quinto intento**.
