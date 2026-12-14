@@ -73,6 +73,7 @@ export class SpybEstadoBadgeComponent {
       case 'PENDIENTE_VINCULACION':
         return 'estado-pendiente-vinculacion';
       case 'VINCULADO_CASO':
+      case 'CASO_SOLICITADO':
         return 'estado-vinculado';
       case 'ACTUACION_INDEPENDIENTE':
         return 'estado-independiente';
@@ -95,6 +96,8 @@ export class SpybEstadoBadgeComponent {
         return 'Pendiente vinculación';
       case 'VINCULADO_CASO':
         return 'Vinculado a caso';
+      case 'CASO_SOLICITADO':
+        return 'Caso solicitado';
       case 'ACTUACION_INDEPENDIENTE':
         return 'Actuación independiente';
       case 'CERRADO':

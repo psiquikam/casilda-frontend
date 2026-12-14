@@ -7,6 +7,7 @@ import {
 } from '../models/spyb-dtos';
 import {
   ConsultaMedidaActivaResponse,
+  EvidenciaSpyb,
   RegistroSeguridad
 } from '../models/spyb.models';
 
@@ -24,6 +25,17 @@ export class SpybRegistroService {
 
   obtenerRegistro(id: number): Observable<RegistroSeguridad> {
     return this.api.get<RegistroSeguridad>(`/registros/${id}`);
+  }
+
+  /** Adjunta archivos (parte repetida `archivos`). Solo quien hizo el registro, mientras esté nuevo o en subsanación. */
+  adjuntarEvidencias(id: number, archivos: File[]): Observable<EvidenciaSpyb[]> {
+    const cuerpo = new FormData();
+    archivos.forEach((archivo) => cuerpo.append('archivos', archivo, archivo.name));
+    return this.api.post<EvidenciaSpyb[]>(`/registros/${id}/evidencias`, cuerpo);
+  }
+
+  descargarEvidencia(id: number, idEvidencia: number): Observable<Blob> {
+    return this.api.getBlob(`/registros/${id}/evidencias/${idEvidencia}`);
   }
 
   consultarMedidaActiva(documento: string): Observable<ConsultaMedidaActivaResponse> {

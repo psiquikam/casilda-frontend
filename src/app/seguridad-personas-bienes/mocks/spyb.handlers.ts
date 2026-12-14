@@ -216,14 +216,15 @@ export const RUTAS_MOCK_SPYB: readonly RutaMockSpyb[] = [
       if (!registro) return { estado: 404, cuerpo: { mensaje: 'Registro no encontrado' } };
       if (registro.idCaso) return { estado: 409, cuerpo: { mensaje: 'La actuación ya tiene un caso.' } };
       if (cuerpo.esVbg && cuerpo.categorias.length === 0) return { estado: 400, cuerpo: { mensaje: 'Elija al menos una categoría de violencia.' } };
-      const idCaso = 900 + id;
+      if (registro.idSolicitud) return { estado: 409, cuerpo: { mensaje: 'La actuación ya tiene una solicitud.' } };
+      // Como el servidor: no abre el caso, radica una solicitud en la bandeja de reparto del Equipo de Atención.
+      const idSolicitud = 800 + id;
       const actualizado = spybMockStore.actualizarRegistro(id, {
-        estado: 'VINCULADO_CASO',
-        estadoNombre: 'Convertido en caso CASILDA',
-        idCaso,
-        codigoCaso: `CAS-2026-${String(idCaso).padStart(4, '0')}`,
+        estado: 'CASO_SOLICITADO',
+        estadoNombre: 'Caso solicitado al Equipo de Atención',
+        idSolicitud,
+        codigoSolicitud: `SOL-${idSolicitud}`,
         clasificacionVbg: { esVbg: cuerpo.esVbg, categorias: cuerpo.esVbg ? cuerpo.categorias : [] },
-        criterioVinculacion: 'Caso creado por el analista tras clasificar el reporte.',
         fechaVinculacion: new Date().toISOString(),
         usuarioVinculacion: p.usuario
       });

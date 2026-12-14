@@ -124,6 +124,12 @@ export class SolicitudesAcompanamientoSpybComponent {
   private readonly fb = inject(FormBuilder);
   private readonly notificacion = inject(NotificacionService);
 
+  constructor() {
+    this.store.cargar().subscribe({
+      error: (error) => this.notificacion.error('No se pudieron cargar las solicitudes de acompañamiento.', error)
+    });
+  }
+
   protected readonly columnas = ['codigo', 'solicitante', 'fecha', 'actor', 'asignacion', 'acciones'];
   protected etiquetaDe(actor: ActorSolicitudSpyb): string {
     return ETIQUETA_ACTOR_SOLICITUD[actor];
@@ -153,8 +159,12 @@ export class SolicitudesAcompanamientoSpybComponent {
       return;
     }
     const v = this.form.getRawValue();
-    this.store.asignar(s.id, { nombreCompleto: v.nombreCompleto.trim(), cargo: v.cargo.trim(), correo: v.correo.trim(), celular: v.celular.trim() });
-    this.enAsignacion.set(null);
-    this.notificacion.exito(`La solicitud ${s.codigo} quedó asignada.`);
+    this.store.asignar(s.id, { nombreCompleto: v.nombreCompleto.trim(), cargo: v.cargo.trim(), correo: v.correo.trim(), celular: v.celular.trim() }).subscribe({
+      next: () => {
+        this.enAsignacion.set(null);
+        this.notificacion.exito(`La solicitud ${s.codigo} quedó asignada.`);
+      },
+      error: (error) => this.notificacion.error('No se pudo asignar la solicitud. Los datos siguen en el formulario.', error)
+    });
   }
 }

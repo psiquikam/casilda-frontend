@@ -3,6 +3,7 @@ import { SpybSoloNumerosDirective, SpybSoloLetrasDirective } from '../../shared/
 import { Component, ViewChild, inject } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, map, of, switchMap } from 'rxjs';
 
 import { FormBuilder, FormGroup, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -207,11 +208,24 @@ export class ReporteNovedadVigilanteComponent {
       }
     };
 
-    this.registroService.crearRegistroRestringido(req).subscribe({
-      next: (res) => {
+    const archivos = this.archivos;
+    this.registroService.crearRegistro(req).pipe(
+      // El servidor guarda los archivos en una segunda llamada, con el id del registro recién creado.
+      switchMap((res) => (archivos.length === 0 ? of({ res, archivosSubidos: true }) : this.registroService.adjuntarEvidencias(res.id, archivos).pipe(
+        map(() => ({ res, archivosSubidos: true })),
+        catchError(() => of({ res, archivosSubidos: false }))
+      )))
+    ).subscribe({
+      next: ({ res, archivosSubidos }) => {
         this.guardando = false;
         this.consecutivoGenerado = res.consecutivo;
-        this.snackBar.open(`Reporte enviado con consecutivo ${res.consecutivo}`, 'Aceptar', { duration: 6000 });
+        this.snackBar.open(
+          archivosSubidos
+            ? `Reporte enviado con consecutivo ${res.consecutivo}`
+            : `Reporte ${res.consecutivo} enviado, pero los archivos no se pudieron adjuntar. Avise a la Central para agregarlos.`,
+          'Aceptar',
+          { duration: archivosSubidos ? 6000 : 9000 }
+        );
         this.archivos = [];
         this.errorArchivos = null;
         if (this.formDir) {
