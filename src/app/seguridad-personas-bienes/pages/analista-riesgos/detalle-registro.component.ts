@@ -105,6 +105,11 @@ export class DetalleRegistroComponent implements OnInit {
     }
   }
 
+  /** Coordinación consulta, pero el servidor solo deja decidir al analista y observar a analista y Central. */
+  get soloLectura(): boolean {
+    return this.auth.isSpbCoordinacion();
+  }
+
   cargarDetalle(id: number): void {
     this.cargando = true;
     this.registroService.obtenerRegistro(id).subscribe({

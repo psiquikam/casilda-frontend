@@ -20,6 +20,7 @@
               Fecha de reporte: {{ registro.fechaReporte | date:'medium' }} | Canal: {{ registro.canalRecepcionNombre || registro.canalRecepcion }}
             </p>
           </div>
+          @if (!soloLectura) {
           <div class="action-bar">
             @if (!registro.idCaso && !registro.idSolicitud && sugerencias.length > 0) {
               <button mat-flat-button color="accent" (click)="abrirModalVincular()">
@@ -39,6 +40,7 @@
               <mat-icon>send</mat-icon> Remitir
             </button>
           </div>
+          }
         </div>
       </mat-card-header>
       <mat-divider></mat-divider>
@@ -222,6 +224,7 @@
           } @else {
             <p>Todavía no hay observaciones.</p>
           }
+          @if (!soloLectura) {
           <form [formGroup]="formObservacion" (ngSubmit)="agregarObservacion()" novalidate>
             <mat-form-field appearance="outline" class="full-width">
               <mat-label>Nueva observación</mat-label>
@@ -231,10 +234,11 @@
             </mat-form-field>
             <button type="submit" mat-flat-button color="primary" [disabled]="guardandoObservacion">Agregar observación</button>
           </form>
+          }
         </div>
 
         <!-- BLOQUE 6: CLASIFICAR Y CREAR EL CASO -->
-        @if (!registro.idCaso && !registro.idSolicitud && registro.estado !== 'CERRADO' && registro.estado !== 'ACTUACION_INDEPENDIENTE') {
+        @if (!soloLectura && !registro.idCaso && !registro.idSolicitud && registro.estado !== 'CERRADO' && registro.estado !== 'ACTUACION_INDEPENDIENTE') {
           <div class="seccion-bloque">
             <h3><mat-icon>assignment_turned_in</mat-icon> Clasificar el reporte y crear el caso</h3>
             <form [formGroup]="formCaso" (ngSubmit)="crearCaso()" novalidate>
