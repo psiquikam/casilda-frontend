@@ -5,7 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { LIMITE_DIAGNOSTICOS } from './diagnosticos.service';
 import { DiagnosticosService } from './diagnosticos.service';
 
-/** G6: `GET /alma/diagnosticos` (bloque `evaluacion`, apagado en producción). */
+/** G6: `GET /alma/diagnosticos` (bloque `evaluacion`, encendido en producción desde la fase 3). */
 describe('DiagnosticosService: contrato HTTP', () => {
   const BASE = `${environment.apiBaseUrl}/alma`;
   let http: HttpTestingController;
