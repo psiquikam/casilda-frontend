@@ -96,7 +96,8 @@ export const environment = {
    */
   seguridadPyB: {
     mocks: {
-      catalogos: true,
+      // Sin manejadores propios: los catálogos de SPyB son constantes del front.
+      catalogos: false,
       registros: false,
       bandejaAnalista: false,
       medidas: true,
