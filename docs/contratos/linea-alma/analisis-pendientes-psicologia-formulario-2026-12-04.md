@@ -1,5 +1,7 @@
 # Línea Alma: estado del módulo y del formulario de «Pendientes atención por psicología»
 
+> **Vigencia (2026-12-14):** histórico. Fue la foto técnica del 4 de diciembre; la reemplaza el diagnóstico de brechas del 13 de diciembre de 2026 (documento de trabajo del equipo, fuera de este repositorio) y lo acordado con Backend el 14 de diciembre. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Para:** equipo de desarrollo de CASILDA (Frontend y Backend), como insumo de la sesión de planeación.
 > **Fecha de corte:** 4 de diciembre de 2026.
 > **Qué se revisó:** `casilda-frontend` `main` en `9ddfd77` (3 dic.) y `casilda-backend` `main` en `b9a4cd4` (2 dic.). Ambos iguales a `origin/main` tras `git fetch`.

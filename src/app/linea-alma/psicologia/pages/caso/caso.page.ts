@@ -112,6 +112,8 @@ export class CasoPage implements OnInit {
   });
   protected readonly puedeExportarPdf = computed(() => this.permisos.tiene('alma.pdf.exportar'));
   protected readonly puedeVerAph = computed(() => this.permisos.tiene('alma.aph.consultar'));
+  /** El historial de cambios solo lo sirve el servidor a Coordinación y Administración. */
+  protected readonly puedeVerAuditoria = computed(() => this.permisos.tiene('alma.auditoria.consultar'));
   /** El registro del primer contacto trae datos clínicos y sensibles (Formulario Violeta, F6). */
   protected readonly puedeVerRegistroClinico = computed(() => this.permisos.tiene('alma.notasClinicas.consultar'));
   protected readonly contexto = computed(() => ({ tipo: 'CASO' as const, id: this.caso()?.numeroCaso ?? '' }));

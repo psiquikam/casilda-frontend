@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, catchError, throwError } from 'rxjs';
+import { Observable, catchError, from, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { ErrorAlma, interpretarErrorAlma } from './alma-error';
+import { ErrorAlma, conCuerpoLegible, interpretarErrorAlma } from './alma-error';
 
 export type ParametrosAlma = Record<string, string | number | boolean | null | undefined>;
 
@@ -37,9 +37,19 @@ export class AlmaApiClient {
     return this.http.delete<T>(this.url(ruta)).pipe(this.traducir());
   }
 
-  /** Descarga binaria (p. ej. `GET /casos/{n}/pdf`, J-1.6). El servidor responde el archivo; la UI lo ofrece para guardar. */
+  /**
+   * Descarga binaria (p. ej. `GET /casos/{n}/pdf`, J-1.6). El servidor responde el archivo; la UI lo
+   * ofrece para guardar. Si falla, el cuerpo del error también llega como `Blob`: se lee antes de
+   * traducirlo para no perder el `codigo`.
+   */
   descargar(ruta: string, parametros?: ParametrosAlma): Observable<Blob> {
-    return this.http.get(this.url(ruta), { params: this.params(parametros), responseType: 'blob' }).pipe(this.traducir<Blob>());
+    return this.http
+      .get(this.url(ruta), { params: this.params(parametros), responseType: 'blob' })
+      .pipe(
+        catchError((error: unknown) =>
+          from(conCuerpoLegible(error)).pipe(switchMap((legible) => throwError((): ErrorAlma => interpretarErrorAlma(legible))))
+        )
+      );
   }
 
   private url(ruta: string): string {

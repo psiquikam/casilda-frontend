@@ -123,7 +123,7 @@
             <span>Remisiones recibidas</span>
           </a>
         }
-        <!-- Psicología: despliegue controlado por rol (`ROLES_HABILITADOS_PSICOLOGIA`, hoy solo ADMIN) -->
+        <!-- Psicología: roles de `ROLES_HABILITADOS_PSICOLOGIA` -->
         @if (alma.psicologiaHabilitada()) {
           <a mat-menu-item routerLink="/linea-alma/psicologia/bandeja" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
             <mat-icon aria-hidden="true">psychology</mat-icon>
@@ -144,7 +144,7 @@
     }
 
     <!-- 4. UAD (Equipos 3 y 4 - Funcionarios) -->
-    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isTecnicoAph()) {
+    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma()) {
       <button type="button" class="hnav-dropdown-btn" [matMenuTriggerFor]="uadMenu"
         aria-label="Abrir menú de UAD">
         <mat-icon class="hnav-icon" aria-hidden="true">balance</mat-icon>
@@ -187,7 +187,7 @@
     }
 
     <!-- 6. Ruta Violeta (Transversal para funcionarios) -->
-    @if (features.publicTrackingPrototype && !auth.isUsuario() && !auth.isGestorContenido() && !auth.isTecnicoAph()) {
+    @if (features.publicTrackingPrototype && !auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma()) {
       <a routerLink="/seguimiento" routerLinkActive="hnav-item--active" ariaCurrentWhenActive="page" class="hnav-link">
         <mat-icon class="hnav-icon" aria-hidden="true">diversity_1</mat-icon>
         <span class="hnav-text">Ruta Violeta</span>
@@ -418,7 +418,7 @@
       }
 
       <!-- 4. UAD (Funcionarios) -->
-      @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isTecnicoAph()) {
+      @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma()) {
         <div class="hnav-mobile-group">
           <button type="button" class="hnav-mobile-group-header" (click)="toggleSection('uad')"
             [attr.aria-expanded]="isSectionExpanded('uad')">
@@ -462,7 +462,7 @@
       }
 
       <!-- 6. Ruta Violeta -->
-      @if (features.publicTrackingPrototype && !auth.isUsuario() && !auth.isGestorContenido() && !auth.isTecnicoAph()) {
+      @if (features.publicTrackingPrototype && !auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma()) {
         <a routerLink="/seguimiento" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
           class="hnav-mobile-item" (click)="closeMobileMenu()">
           <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">diversity_1</mat-icon>

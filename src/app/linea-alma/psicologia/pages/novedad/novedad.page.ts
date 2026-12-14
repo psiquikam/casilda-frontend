@@ -96,6 +96,8 @@ export class NovedadPage implements OnInit, ConCambiosPendientes {
 
   protected readonly puedeEditar = computed(() => this.permisos.tiene('alma.psicologia.editar'));
   protected readonly puedeVerClinico = computed(() => this.permisos.tiene('alma.notasClinicas.consultar'));
+  /** El historial de cambios solo lo sirve el servidor a Coordinación y Administración. */
+  protected readonly puedeVerAuditoria = computed(() => this.permisos.tiene('alma.auditoria.consultar'));
   protected readonly puedeTomar = computed(() => {
     const n = this.novedad();
     return !!n && n.pendiente && !n.tomadaPor && this.puedeEditar();

@@ -1,5 +1,7 @@
 # Línea Alma Psicología: contrato del Formulario Violeta (front con mocks)
 
+> **Vigencia (2026-12-14):** propuesta para la fase 3 (banderas apagadas en producción). Tres correcciones: el código de «no acepta» vuelve a ser `SIN_DECISION` en ambos lados (lo que dice la sección de diferencias sobre `NO_ACEPTA_NO_DECIDE` ya no aplica); la discapacidad es el arreglo `persona.discapacidades` (BE-PP-01); y los vínculos del agresor son 15 en el código de ambos lados, no 18, sin que producto haya resuelto la diferencia. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 **Fecha:** 4 de diciembre de 2026
 **Rama:** `fix/07/21/casilda/ajustes-form-psicologia`
 **Origen:** `plan-formulario-violeta-pendientes-psicologia-2026-12-04.md` (Parte A, fases F0 a F7; Parte B, contrato propuesto).

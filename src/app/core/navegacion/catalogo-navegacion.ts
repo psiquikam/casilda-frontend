@@ -146,7 +146,7 @@ export const CATALOGO_MODULOS: readonly ModuloCasilda[] = [
     nombre: 'Registrar nueva atención',
     icono: 'add_ic_call',
     ruta: '/linea-alma/aph/nueva',
-    roles: ['COORDINADOR', 'TECNICO_APH'],
+    roles: ['ALMA_APH'],
     seccion: 'Línea Alma'
   },
   {
@@ -154,17 +154,17 @@ export const CATALOGO_MODULOS: readonly ModuloCasilda[] = [
     nombre: 'Remisiones recibidas',
     icono: 'forward_to_inbox',
     ruta: '/linea-alma/aph/remisiones',
-    roles: ['COORDINADOR', 'TECNICO_APH', 'REVISOR'],
+    roles: ['ALMA_APH', 'ALMA_COORDINACION', 'REVISOR'],
     seccion: 'Línea Alma'
   },
-  // Psicología (Línea Alma): despliegue controlado. Los roles deben coincidir con
-  // `ROLES_HABILITADOS_PSICOLOGIA` (`linea-alma/psicologia/psicologia-habilitacion.ts`), hoy solo ADMIN.
+  // Psicología (Línea Alma). Los roles deben coincidir con `ROLES_HABILITADOS_PSICOLOGIA`
+  // (`linea-alma/psicologia/psicologia-habilitacion.ts`); ADMIN ve todos los módulos sin estar en la lista.
   {
     id: 'alma-psicologia-bandeja',
     nombre: 'Pendientes atención por psicología',
     icono: 'psychology',
     ruta: '/linea-alma/psicologia/bandeja',
-    roles: ['ADMIN'],
+    roles: ['ALMA_PSICOLOGIA', 'ALMA_COORDINACION', 'REVISOR'],
     seccion: 'Línea Alma'
   },
   {
@@ -172,7 +172,7 @@ export const CATALOGO_MODULOS: readonly ModuloCasilda[] = [
     nombre: 'Recontactos',
     icono: 'event_repeat',
     ruta: '/linea-alma/psicologia/recontactos',
-    roles: ['ADMIN'],
+    roles: ['ALMA_PSICOLOGIA', 'ALMA_COORDINACION', 'REVISOR'],
     seccion: 'Línea Alma'
   },
   {
@@ -180,7 +180,7 @@ export const CATALOGO_MODULOS: readonly ModuloCasilda[] = [
     nombre: 'Mi agenda',
     icono: 'event_note',
     ruta: '/linea-alma/psicologia/agenda',
-    roles: ['ADMIN'],
+    roles: ['ALMA_PSICOLOGIA', 'ALMA_COORDINACION', 'REVISOR'],
     seccion: 'Línea Alma'
   },
 

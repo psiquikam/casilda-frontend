@@ -1,5 +1,7 @@
 # Contrato de API — Línea Alma · Psicología: expediente, seguimientos, cierre, PDF, agenda y recontactos
 
+> **Vigencia (2026-12-14):** reemplazado en dos partes. Recontactos (§3.6 y §3.7): el servidor entrega `casosDisponibles[]`, exige la toma y pide `estadoAtencion` y `reabrirCaso`. Seguimiento (§3.2): el cuerpo lleva `valoracionRiesgo` y la nota admite de 5 a 3000 caracteres. Las formas reales de expediente, seguimientos, cierre, PDF, agenda y recontactos están en `README.md`, sección 0.3. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Para:** equipo de Backend de CASILDA (y desarrollo de APH en el front, por las fronteras F2/F6)
 > **De:** equipo de Frontend (`casilda-frontend`) — submódulo Psicología (Jonathan)
 > **Fecha:** 9 de noviembre de 2026

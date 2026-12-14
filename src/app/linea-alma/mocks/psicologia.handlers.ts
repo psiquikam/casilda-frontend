@@ -403,11 +403,6 @@ const obtenerNovedad = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
 
 // ───────────────────────── intentos de contacto (J-1.3, RN-ALMA-03) ─────────────────────────
 
-const listarIntentos = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
-  const atencion = buscarNovedad(s, p.parametros[0]);
-  return esRespuesta(atencion) ? atencion : ok([...s.novedadDe(atencion.idAtencion).intentos]);
-};
-
 const crearIntento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const atencion = buscarNovedad(s, p.parametros[0]);
   if (esRespuesta(atencion)) return atencion;
@@ -417,8 +412,8 @@ const crearIntento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
 
   const novedad = s.novedadDe(atencion.idAtencion);
   const numero = novedad.intentos.length + 1;
-  // BE-PI-01: con la bandera `cierreQuintoIntento` el protocolo termina en el quinto intento, no en el noveno.
-  const maximo = maximoIntentosContacto(s.bloques);
+  // BE-PI-01: el protocolo termina en el quinto intento.
+  const maximo = maximoIntentosContacto();
   if (numero > maximo) {
     return errorMock(422, 'INTENTOS_AGOTADOS', `Ya se registraron los ${maximo} intentos del protocolo.`, { intentos: novedad.intentos.length, maximo });
   }
@@ -653,7 +648,8 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
       notas: [notaPrimerContacto],
       cierre: null,
       gestionSimultanea: atencion.gestionSimultanea,
-      pdfDisponible: true,
+      // Igual que el servidor: el PDF solo existe con el caso cerrado.
+      pdfDisponible: false,
       fechaActualizacion: ahora,
       primerContacto: registro
     };
@@ -676,11 +672,6 @@ const primerContacto = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
 const obtenerCaso = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const caso = buscarCaso(s, p.parametros[0]);
   return esRespuesta(caso) ? caso : ok(aCasoDto(s, caso, p.usuario));
-};
-
-const listarSeguimientos = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
-  const caso = buscarCaso(s, p.parametros[0]);
-  return esRespuesta(caso) ? caso : ok([...caso.seguimientos]);
 };
 
 function estadoAtencionesVinculadas(s: AlmaMockStore, caso: CasoDto, estado: AtencionAphDto['estado'], cierre: CierreAtencionDto | null = null): void {
@@ -762,10 +753,10 @@ const crearSeguimiento = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
     valoracionRiesgo: c.valoracionRiesgo,
     deseaContinuar: continua,
     proximoControl,
-    // RNF-ALMA-004: el correo lo envía el servidor; aquí se simula según haya correo registrado.
+    // Igual que el servidor (provisional): todavía no se envía correo, el recordatorio queda pendiente.
     recordatorio: continua
       ? caso.persona.correoPersonal
-        ? { estado: 'ENVIADO', correo: caso.persona.correoPersonal, fechaEnvio: ahora }
+        ? { estado: 'PENDIENTE', correo: caso.persona.correoPersonal, fechaEnvio: null }
         : { estado: 'SIN_CORREO', correo: null, fechaEnvio: null }
       : null,
     autor: p.usuario,
@@ -894,7 +885,10 @@ const agenda = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const alcance = p.query.get('alcance') ?? 'mios';
   const inicio = desde ? Date.parse(desde) : s.ahora().getTime() - 86_400_000;
   const fin = hasta ? Date.parse(hasta) + 86_400_000 : s.ahora().getTime() + 14 * 86_400_000;
-  if (Number.isNaN(inicio) || Number.isNaN(fin)) return validacion({ desde: 'El rango de fechas no es válido.' });
+  if (Number.isNaN(inicio) || Number.isNaN(fin) || fin <= inicio) return validacion({ desde: 'El rango de fechas no es válido.' });
+  // Mismo tope del servidor: 92 días con los dos extremos incluidos.
+  if (fin - inicio > 92 * 86_400_000) return validacion({ desde: 'El rango no puede superar 92 días.' });
+  if (!['mios', 'todos'].includes(alcance)) return validacion({ alcance: 'El alcance no es válido.' });
   const items: AgendaItemDto[] = [...s.casos.values()]
     .filter((c) => ESTADOS_CASO_ACTIVOS.includes(c.estado) && !!c.proximoControl)
     .filter((c) => alcance === 'todos' || c.profesional === p.usuario)
@@ -1071,14 +1065,12 @@ export const RUTAS_MOCK_PSICOLOGIA: readonly RutaMock[] = [
   { metodo: 'POST', patron: /^\/bandeja\/psicologia\/([\w-]+)\/liberar$/, grupo: 'bandejaPsicologia', manejador: liberarNovedad },
   { metodo: 'GET', patron: /^\/psicologia\/novedades\/([\w-]+)$/, grupo: 'novedades', manejador: obtenerNovedad },
   { metodo: 'PATCH', patron: /^\/psicologia\/novedades\/([\w-]+)\/persona$/, grupo: 'novedades', manejador: actualizarPersonaNovedad },
-  { metodo: 'GET', patron: /^\/psicologia\/novedades\/([\w-]+)\/intentos$/, grupo: 'novedades', manejador: listarIntentos },
   { metodo: 'POST', patron: /^\/psicologia\/novedades\/([\w-]+)\/intentos$/, grupo: 'novedades', manejador: crearIntento },
   { metodo: 'POST', patron: /^\/psicologia\/novedades\/([\w-]+)\/iniciar-atencion$/, grupo: 'novedades', manejador: iniciarAtencion },
   { metodo: 'POST', patron: /^\/psicologia\/novedades\/([\w-]+)\/reserva-caso$/, grupo: 'novedades', manejador: reservarCaso },
   { metodo: 'POST', patron: /^\/psicologia\/novedades\/([\w-]+)\/primer-contacto$/, grupo: 'novedades', manejador: primerContacto },
   { metodo: 'GET', patron: /^\/diagnosticos$/, grupo: 'catalogos', manejador: buscarDiagnosticos },
   { metodo: 'GET', patron: /^\/casos\/([\w-]+)$/, grupo: 'casos', manejador: obtenerCaso },
-  { metodo: 'GET', patron: /^\/casos\/([\w-]+)\/seguimientos$/, grupo: 'casos', manejador: listarSeguimientos },
   { metodo: 'POST', patron: /^\/casos\/([\w-]+)\/seguimientos$/, grupo: 'casos', manejador: crearSeguimiento },
   { metodo: 'POST', patron: /^\/casos\/([\w-]+)\/control\/tomar$/, grupo: 'casos', manejador: tomarControl },
   { metodo: 'POST', patron: /^\/casos\/([\w-]+)\/cierre$/, grupo: 'casos', manejador: cerrarCaso },

@@ -1,5 +1,7 @@
 # Línea Alma — Backend vs. Frontend: qué falta y qué hay que corregir
 
+> **Vigencia (2026-12-14):** histórico. Lo reemplazaron `estado-actual-front-back-2026-11-30.md` y después el diagnóstico de brechas del 13 de diciembre de 2026. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Para:** equipo de Backend de CASILDA (con copia al equipo de Frontend)
 > **De:** equipo de Frontend (`casilda-frontend`)
 > **Fecha:** 20 de noviembre de 2026 · **Actualizada el 24 de noviembre de 2026** (ver §0; lo que debe hacer Backend, en el §0.5)

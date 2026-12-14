@@ -25,17 +25,25 @@ describe('almaPermisoGuard', () => {
     return TestBed.inject(Router).serializeUrl(resultado as UrlTree);
   }
 
-  it('deja pasar al Técnico APH a las pantallas de APH', () => {
-    expect(ejecutar('TECNICO_APH', ['alma.aph.crear'])).toBeTrue();
+  it('deja pasar a ALMA_APH a las pantallas de APH', () => {
+    expect(ejecutar('ALMA_APH', ['alma.aph.crear'])).toBeTrue();
   });
 
-  it('rechaza al Técnico APH en las pantallas de Psicología con «Acceso denegado»', () => {
-    const resultado = ejecutar('TECNICO_APH', ['alma.psicologia.consultar']);
+  it('rechaza a ALMA_APH en las pantallas de Psicología con «Acceso denegado»', () => {
+    const resultado = ejecutar('ALMA_APH', ['alma.psicologia.consultar']);
     expect(destino(resultado)).toBe('/acceso-denegado');
   });
 
-  it('rechaza al Profesional en la bandeja de remisiones de APH', () => {
-    expect(destino(ejecutar('PROFESIONAL', ['alma.aph.bandeja']))).toBe('/acceso-denegado');
+  it('rechaza a ALMA_PSICOLOGIA en la bandeja de remisiones de APH', () => {
+    expect(destino(ejecutar('ALMA_PSICOLOGIA', ['alma.aph.bandeja']))).toBe('/acceso-denegado');
+  });
+
+  it('rechaza al Profesional del Equipo de Atención en Psicología', () => {
+    expect(destino(ejecutar('PROFESIONAL', ['alma.psicologia.consultar']))).toBe('/acceso-denegado');
+  });
+
+  it('rechaza al Coordinador del Equipo de Atención en APH', () => {
+    expect(destino(ejecutar('COORDINADOR', ['alma.aph.consultar']))).toBe('/acceso-denegado');
   });
 
   it('deja pasar al Admin a todo', () => {

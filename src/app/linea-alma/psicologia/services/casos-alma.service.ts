@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, timeout } from 'rxjs';
 import { AlmaApiClient } from '../../shared/http/alma-api.client';
-import { AgendaItemDto, AlcanceAgenda, CasoDto, CierreCasoRequestDto, SeguimientoCrearDto, SeguimientoDto } from '../../shared/types/alma-psicologia-dto';
+import { AgendaItemDto, AlcanceAgenda, CasoDto, CierreCasoRequestDto, SeguimientoCrearDto } from '../../shared/types/alma-psicologia-dto';
 import { ESTADOS_CASO_ACTIVOS } from '../../shared/types/alma.types';
 import { ContadorControles, contadorControles } from '../dominio/seguimientos';
 
@@ -34,11 +34,7 @@ export class CasosAlmaService {
     return this.api.get<CasoDto>(`/casos/${numeroCaso}`).pipe(map(aCaso));
   }
 
-  listarSeguimientos(numeroCaso: string): Observable<SeguimientoDto[]> {
-    return this.api.get<SeguimientoDto[]>(`/casos/${numeroCaso}/seguimientos`);
-  }
-
-  /** Registra el seguimiento; el recordatorio por correo lo envía el servidor y vuelve en `recordatorio.estado`. */
+  /** Registra el seguimiento. El servidor devuelve `recordatorio.estado` (`PENDIENTE` o `SIN_CORREO`); todavía no envía correo. */
   registrarSeguimiento(numeroCaso: string, cuerpo: SeguimientoCrearDto): Observable<CasoAlma> {
     return this.api.post<CasoDto>(`/casos/${numeroCaso}/seguimientos`, cuerpo).pipe(map(aCaso));
   }
@@ -57,7 +53,7 @@ export class CasosAlmaService {
     return this.api.descargar(`/casos/${numeroCaso}/pdf`).pipe(timeout(TIEMPO_MAXIMO_PDF_MS));
   }
 
-  /** Controles programados en el rango (`YYYY-MM-DD`). `mios` = de la sesión actual. */
+  /** Controles programados en el rango (`YYYY-MM-DD`, días de Bogotá, `hasta` incluido, máximo 92 días). `mios` = de la sesión actual. */
   agenda(desde: string, hasta: string, alcance: AlcanceAgenda = 'mios'): Observable<AgendaItemDto[]> {
     return this.api.get<AgendaItemDto[]>('/psicologia/agenda', { desde, hasta, alcance });
   }

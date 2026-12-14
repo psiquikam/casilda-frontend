@@ -1,5 +1,7 @@
 # Línea Alma APH — Pedidos a Backend de la «Revisión Alma ACTUALIZADO 05/12»
 
+> **Vigencia (2026-12-14):** B-2 (correo institucional) está implementado en la rama `feat/linea-alma-integracion-frontend` del backend, según lo que Backend reportó. Se corrigió una errata: la ruta de creación es `POST /alma/atenciones-aph`. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Fecha:** 5 de diciembre de 2026 · **Fuente:** `docs/revisión alma ACTUALIZADO 05 12.docx`.
 > **Alcance:** solo lo que Backend debe crear o confirmar para que los ajustes ya hechos en el front de **APH** funcionen con el
 > servidor real. Mientras tanto el front los oculta o los retira del cuerpo con `environment.lineaAlma.extensiones = false`.
@@ -7,7 +9,7 @@
 | # | Pedido | Endpoint |
 |---|---|---|
 | B-1 | Fecha y hora de cierre de derivaciones y rutas | `PATCH /derivaciones/internas/{id}`, `PATCH /rutas-externas/{id}` |
-| B-2 | Correo institucional de la persona | `POST /alma/atenciones` y respuestas con `persona` |
+| B-2 | Correo institucional de la persona | `POST /alma/atenciones-aph` y respuestas con `persona` |
 | B-3 | Rango del teléfono de quien solicita | `solicitante.telefono` |
 | B-4 | Cierre de la ruta externa con resultado | `PATCH /rutas-externas/{id}` y catálogo `resultados-ruta-externa` |
 | B-5 | Observaciones en la novedad de una remisión | `POST .../seguimientos` |

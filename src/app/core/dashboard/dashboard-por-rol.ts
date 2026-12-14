@@ -24,7 +24,10 @@ export type WidgetId =
   | 'accesos-frecuentes'
   | 'ayuda-protocolos';
 
-export type RolCasilda = 'ADMIN' | 'COORDINADOR' | 'PROFESIONAL' | 'REVISOR' | 'USUARIO' | 'GESTOR_CONTENIDO' | 'TECNICO_APH';
+export type RolCasilda = 'ADMIN' | 'COORDINADOR' | 'PROFESIONAL' | 'REVISOR' | 'USUARIO' | 'GESTOR_CONTENIDO'
+  | 'ALMA_APH'
+  | 'ALMA_PSICOLOGIA'
+  | 'ALMA_COORDINACION';
 
 export const DASHBOARD_POR_ROL: Record<RolCasilda, readonly WidgetId[]> = {
   // ¿La plataforma está bien configurada y funcionando? (§4.1)
@@ -46,8 +49,10 @@ export const DASHBOARD_POR_ROL: Record<RolCasilda, readonly WidgetId[]> = {
   // protocolos del equipo de atención no le corresponden.
   GESTOR_CONTENIDO: ['accesos-frecuentes'],
 
-  // Técnico APH (Línea Alma): su trabajo vive en el módulo; el panel solo lo lleva allí.
-  TECNICO_APH: ['accesos-frecuentes'],
+  // Roles de Línea Alma: su trabajo vive en el módulo; el panel solo los lleva allí.
+  ALMA_APH: ['accesos-frecuentes'],
+  ALMA_PSICOLOGIA: ['accesos-frecuentes'],
+  ALMA_COORDINACION: ['accesos-frecuentes'],
 
   // El dashboard del rol Usuario se rediseña completo en la Subfase 4 con
   // enfoque informado en trauma (§5). Hasta entonces conserva su vista actual:

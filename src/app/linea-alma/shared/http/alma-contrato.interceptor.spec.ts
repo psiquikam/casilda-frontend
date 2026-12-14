@@ -1,5 +1,10 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { SIN_BLOQUES, TODOS_LOS_BLOQUES } from '../bloques/bloques-alma';
-import { aContratoServidor, desdeContratoServidor } from './alma-contrato.interceptor';
+import { AlmaApiClient } from './alma-api.client';
+import { aContratoServidor, almaContratoInterceptor, desdeContratoServidor } from './alma-contrato.interceptor';
+import { ErrorAlma } from './alma-error';
 
 /** Contrato real del backend (rama `feat/psicologia-bandeja-novedades`): nombres separados y lista cerrada de campos. */
 describe('almaContratoInterceptor', () => {
@@ -100,6 +105,47 @@ describe('almaContratoInterceptor', () => {
       });
     });
 
+    describe('nombres en cuatro campos fuera de `persona` (iteración 2, F3-05 y F3-08)', () => {
+      const agresor = { nombres: 'Persona Ficticia', apellidos: 'De Prueba Uno', vinculo: 'OTRO', vinculoOtro: 'Vecino' };
+
+      it('con `violencias` el presunto agresor viaja en cuatro campos y sin `nombres` ni `apellidos`', () => {
+        const salida = aContratoServidor({ presuntoAgresor: agresor }, true, { ...SIN_BLOQUES, violencias: true }) as { presuntoAgresor: Record<string, unknown> };
+        expect(salida.presuntoAgresor).toEqual({ primerNombre: 'Persona', segundoNombre: 'Ficticia', primerApellido: 'De', segundoApellido: 'Prueba Uno', vinculo: 'OTRO', vinculoOtro: 'Vecino' });
+      });
+
+      it('sin `violencias` el presunto agresor sigue en `nombres` y `apellidos`, que es lo que admite el servidor anterior', () => {
+        const salida = aContratoServidor({ presuntoAgresor: agresor }, true, SIN_BLOQUES) as { presuntoAgresor: Record<string, unknown> };
+        expect(salida.presuntoAgresor).toEqual({ nombres: 'Persona Ficticia', apellidos: 'De Prueba Uno', vinculo: 'OTRO' });
+      });
+
+      it('un presunto agresor en `null` (sin relación con violencias) pasa igual', () => {
+        expect(aContratoServidor({ presuntoAgresor: null }, true, TODOS_LOS_BLOQUES)).toEqual({ presuntoAgresor: null });
+      });
+
+      it('`registro.persona` y `registro.presuntoAgresor` del control viajan en cuatro campos', () => {
+        const control = { version: 3, nota: 'Nota del control', registro: { persona, presuntoAgresor: agresor, dimensiones: ['ANSIEDAD'], relacionadaConViolencias: true, evaluacion: { analisis: 'Análisis del control.' } } };
+        const salida = aContratoServidor(control, true, TODOS_LOS_BLOQUES) as { registro: { persona: Record<string, unknown>; presuntoAgresor: Record<string, unknown> } & Record<string, unknown> };
+        expect(salida.registro.persona['nombres']).toBeUndefined();
+        expect(salida.registro.persona['apellidos']).toBeUndefined();
+        expect(salida.registro.persona['primerNombre']).toBe('Ana');
+        expect(salida.registro.persona['segundoNombre']).toBe('María');
+        expect(salida.registro.persona['primerApellido']).toBe('Pérez');
+        expect(salida.registro.presuntoAgresor['primerNombre']).toBe('Persona');
+        expect(salida.registro.presuntoAgresor['nombres']).toBeUndefined();
+        expect(salida.registro['evaluacion']).toEqual({ analisis: 'Análisis del control.' });
+        expect(control.registro.persona.nombres).toBe('Ana María');
+      });
+
+      it('dentro del registro cada bloque sigue dependiendo de su bandera', () => {
+        const control = { nota: 'Nota', registro: { persona: { ...persona, sexo: 'MUJER' }, relacionadaConViolencias: true, evaluacion: { analisis: 'Análisis del control.' } } };
+        const salida = aContratoServidor(control, true, { ...SIN_BLOQUES, controlesVioleta: true }) as { registro: Record<string, unknown> & { persona: Record<string, unknown> } };
+        expect(salida.registro['relacionadaConViolencias']).toBeUndefined();
+        expect(salida.registro['evaluacion']).toBeUndefined();
+        expect(salida.registro.persona['sexo']).toBeUndefined();
+        expect(salida.registro.persona['primerNombre']).toBe('Ana');
+      });
+    });
+
     it('no modifica el cuerpo original ni toca lo que no es un objeto', () => {
       const original = { persona: { ...persona } };
       aContratoServidor(original, false);
@@ -122,6 +168,73 @@ describe('almaContratoInterceptor', () => {
     it('deja igual lo que ya trae `nombres` o no tiene nombres', () => {
       expect(desdeContratoServidor({ persona: { nombres: 'Ya viene' } })).toEqual({ persona: { nombres: 'Ya viene' } });
       expect(desdeContratoServidor([1, 'a', null])).toEqual([1, 'a', null]);
+    });
+
+    it('no recorre ni copia el contenido binario', () => {
+      const archivo = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+      expect(desdeContratoServidor(archivo)).toBe(archivo);
+      expect(aContratoServidor(archivo, false)).toBe(archivo);
+    });
+  });
+
+  /** Con el servidor real (sin mock) la descarga pasa por esta capa: antes llegaba convertida en `{}`. */
+  describe('descargas (`responseType: blob`)', () => {
+    const RUTA = `${AlmaApiClient.PREFIJO}/casos/CAS-2026-000001/pdf`;
+    let api: AlmaApiClient;
+    let http: HttpTestingController;
+
+    beforeEach(() => {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([almaContratoInterceptor])), provideHttpClientTesting()] });
+      api = TestBed.inject(AlmaApiClient);
+      http = TestBed.inject(HttpTestingController);
+    });
+
+    afterEach(() => http.verify());
+
+    it('entrega el archivo tal como lo envió el servidor', async () => {
+      const pdf = new Blob(['%PDF-1.4 contenido'], { type: 'application/pdf' });
+      let recibido: Blob | undefined;
+      api.descargar('/casos/CAS-2026-000001/pdf').subscribe((archivo) => (recibido = archivo));
+      const peticion = http.expectOne(RUTA);
+      expect(peticion.request.responseType).toBe('blob');
+      peticion.flush(pdf);
+      expect(recibido).toBe(pdf);
+      expect(await recibido?.text()).toBe('%PDF-1.4 contenido');
+    });
+
+    it('lee el `codigo` de un error que llega como Blob', (done) => {
+      const cuerpo = new Blob([JSON.stringify({ codigo: 'PDF_NO_DISPONIBLE', mensaje: 'texto del servidor', detalles: {} })], { type: 'application/json' });
+      api.descargar('/casos/CAS-2026-000001/pdf').subscribe({
+        next: () => done.fail('no debía responder con éxito'),
+        error: (e: ErrorAlma) => {
+          expect(e.estado).toBe(422);
+          expect(e.tipo).toBe('regla-negocio');
+          expect(e.codigo).toBe('PDF_NO_DISPONIBLE');
+          expect(e.mensaje).toContain('cuando el caso esté cerrado');
+          done();
+        }
+      });
+      http.expectOne(RUTA).flush(cuerpo, { status: 422, statusText: 'Unprocessable Entity' });
+    });
+
+    it('un error binario sin JSON se clasifica por su estado', (done) => {
+      api.descargar('/casos/CAS-2026-000001/pdf').subscribe({
+        next: () => done.fail('no debía responder con éxito'),
+        error: (e: ErrorAlma) => {
+          expect(e.tipo).toBe('sin-permiso');
+          expect(e.codigo).toBeNull();
+          done();
+        }
+      });
+      http.expectOne(RUTA).flush(new Blob(['<html>403</html>'], { type: 'text/html' }), { status: 403, statusText: 'Forbidden' });
+    });
+
+    it('las respuestas JSON siguen pasando por la capa de contrato', () => {
+      let persona: Record<string, unknown> | undefined;
+      api.get<{ persona: Record<string, unknown> }>('/casos/CAS-2026-000001').subscribe((caso) => (persona = caso.persona));
+      http.expectOne(`${AlmaApiClient.PREFIJO}/casos/CAS-2026-000001`).flush({ persona: { primerNombre: 'Ana', primerApellido: 'Pérez' } });
+      expect(persona?.['nombres']).toBe('Ana');
+      expect(persona?.['apellidos']).toBe('Pérez');
     });
   });
 });

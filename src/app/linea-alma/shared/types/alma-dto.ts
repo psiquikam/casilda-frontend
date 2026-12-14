@@ -151,6 +151,8 @@ export interface CierreAtencionDto {
   motivo: string;
   observacion: string | null;
   fecha: string;
+  /** Solo cuando la atención se cerró porque se cerró su caso: distingue ese cierre del cierre por «No contacto». */
+  numeroCaso?: string | null;
 }
 
 export interface DerivacionInternaDto {

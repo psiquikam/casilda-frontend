@@ -54,9 +54,16 @@
           </button>
         }
         @if (puedeExportarPdf()) {
-          <button type="button" class="boton boton--secundario" [disabled]="descargandoPdf() || !c.pdfDisponible" (click)="descargarPdf()">
+          <button
+            type="button"
+            class="boton boton--secundario"
+            [disabled]="descargandoPdf() || !c.pdfDisponible"
+            [attr.title]="c.pdfDisponible ? null : 'Disponible cuando el caso esté cerrado'"
+            (click)="descargarPdf()"
+          >
             <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
             {{ descargandoPdf() ? 'Generando PDF…' : 'Descargar PDF' }}
+            @if (!c.pdfDisponible) { <span class="visually-hidden"> (disponible cuando el caso esté cerrado)</span> }
           </button>
         }
         @if (puedeCerrar()) {
@@ -191,8 +198,10 @@
     </section>
     }
 
+    @if (puedeVerAuditoria()) {
     <section class="caso__bloque alma-tarjeta" aria-labelledby="audit-titulo">
       <app-audit-trail [contexto]="contexto()" [version]="versionAuditoria()" />
     </section>
+    }
   }
 </div>

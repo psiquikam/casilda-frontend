@@ -9,9 +9,21 @@ describe('Entornos desplegables', () => {
     expect(produccion.datosDemostracion).toBeFalse();
     expect(produccion.features.assignmentsPrototype).toBeTrue();
     expect(Object.values(produccion.seguridadPyB.mocks).some(Boolean)).toBeFalse();
-    // Lo que el backend real aún no admite no se muestra ni se envía.
-    expect(produccion.lineaAlma.extensiones).toBeFalse();
-    expect(Object.values(produccion.lineaAlma.bloques).some(Boolean)).toBeFalse();
+    // `extensiones` va encendida desde el 2026-12-14 (F1-13): el backend ya admite esos campos y servicios.
+    expect(produccion.lineaAlma.extensiones).toBeTrue();
+    // Fase 3 (2026-12-14): Backend confirmó las nueve banderas con pruebas en verde. Una bandera nueva obliga a
+    // revisar esta lista: no se enciende en producción sin esa confirmación.
+    expect(produccion.lineaAlma.bloques).toEqual({
+      caracterizacionAmpliada: true,
+      violencias: true,
+      evaluacion: true,
+      remisionEspecialistas: true,
+      contactoEfectivo: true,
+      reservaCaso: true,
+      controlesVioleta: true,
+      seguimientosEnBandeja: true,
+      ordenBandeja: true
+    });
     // Sin endpoint en el backend, un formulario público que falla no se publica.
     expect(produccion.features.uadQuejaAnonima).toBeFalse();
     expect(produccion.features.uadMisReportes).toBeFalse();

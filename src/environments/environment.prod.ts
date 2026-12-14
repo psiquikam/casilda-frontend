@@ -39,40 +39,42 @@ export const environment = {
    */
   lineaAlma: {
     /**
-     * Campos y servicios de la revisión de flujos de noviembre de 2026 que el backend **aún no implementa**:
-     * fecha de nacimiento, identidad de género y vínculo con la universidad de la persona, lugar de
-     * ocurrencia, evidencias, correo y «¿Cuál?» del solicitante, novedades y cierre de remisiones, y
-     * «Datos de la persona» en Psicología. Con `false` la interfaz los oculta y el interceptor
-     * `almaContratoInterceptor` los retira de lo que se envía. Detalle en
-     * `docs/contratos/linea-alma/revision-backend-vs-front-2026-11-20.md`.
+     * Campos y servicios de la revisión de flujos de noviembre de 2026: fecha de nacimiento, identidad de
+     * género, vínculo con la universidad y correo institucional de la persona, lugar de ocurrencia,
+     * evidencias, correo y «¿Cuál?» del solicitante, novedades y cierre de remisiones, y «Datos de la
+     * persona» en Psicología. El backend los admite desde la integración de diciembre de 2026 (F1-13), así
+     * que va en `true` en todos los entornos. Con `false` la interfaz los oculta y el interceptor
+     * `almaContratoInterceptor` los retira de lo que se envía: sirve para volver atrás si el servidor
+     * desplegado es anterior a esa integración.
      */
-    extensiones: false,
+    extensiones: true,
     /**
      * Bloques del Formulario Violeta en Psicología (plan `plan-formulario-violeta-pendientes-psicologia-2026-12-04.md`).
      * Una bandera por bloque para que Backend los habilite de a uno: con `false` el bloque no se ve y sus
-     * campos no viajan (`almaContratoInterceptor`). **Ninguna se enciende en producción** hasta que el
-     * servidor valide y devuelva el bloque.
+     * campos no viajan (`almaContratoInterceptor`). Encendidas en producción el 2026-12-14: Backend confirmó
+     * cada una con pruebas en verde (`COORDINACION_FRONT_BACK_LINEA_ALMA.md`, sección 4, 08:23).
+     * **Requisitos del despliegue:** el backend de la misma iteración con `update_fase3_formulario_violeta.sql`
+     * aplicado y, en el servidor, `APP_ALMA_FASE3_CONTACTO_EFECTIVO`, `APP_ALMA_FASE3_CONTROLES_VIOLETA` y
+     * `APP_ALMA_FASE3_SEGUIMIENTOS_EN_BANDEJA` en `true`. Sin esa propiedad, `seguimientosEnBandeja` rompe el
+     * filtro «Tipo» de la bandeja (400). Una bandera nueva nace apagada hasta que el servidor la confirme.
      */
     bloques: {
-      caracterizacionAmpliada: false,
-      violencias: false,
-      evaluacion: false,
-      remisionEspecialistas: false,
+      caracterizacionAmpliada: true,
+      violencias: true,
+      evaluacion: true,
+      remisionEspecialistas: true,
       // Ajustes post-revisión de producto (2026-12, `contrato-ajustes-post-revision-2026-12.md`).
       /** Intento de contacto efectivo: abre «Datos de la persona» y condiciona derivaciones y primer contacto. */
-      contactoEfectivo: false,
+      contactoEfectivo: true,
       /** El código del caso se reserva al documentar violencias, antes de guardar el primer contacto. */
-      reservaCaso: false,
+      reservaCaso: true,
       /** Cada control de seguimiento usa el Formulario Violeta; las remisiones guardan origen y no se duplican. */
-      controlesVioleta: false,
+      controlesVioleta: true,
       /** Los controles programados aparecen en la bandeja compartida y otra profesional puede tomarlos. */
-      seguimientosEnBandeja: false,
+      seguimientosEnBandeja: true,
       // Ajustes del 2026-12-11 (`pedidos-backend-postrevision-2026-12-11.md`).
       /** La bandeja de Psicología se ordena por columna: envía `sort=columna,direccion` (BE-PP-03). */
-      ordenBandeja: false,
-      // Ajuste del 2026-12-13 (`pedidos-backend-postrevision-2026-12-13.md`).
-      /** El protocolo de contacto cierra por «No contacto» en el quinto intento sin éxito, no en el noveno (BE-PI-01). */
-      cierreQuintoIntento: false
+      ordenBandeja: true
     },
     mocks: {
       catalogos: false,

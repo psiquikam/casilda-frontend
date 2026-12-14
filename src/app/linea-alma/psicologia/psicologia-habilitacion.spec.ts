@@ -4,13 +4,16 @@ import { AlmaPermisosService } from '../shared/permisos/alma-permisos.service';
 import { psicologiaHabilitadaGuard } from './psicologia-habilitada.guard';
 import { ROLES_HABILITADOS_PSICOLOGIA, psicologiaHabilitadaPara } from './psicologia-habilitacion';
 
-/** Despliegue controlado del submódulo: por ahora solo ADMIN (decisión del equipo, 2026-11-09). */
-describe('habilitación temporal de Psicología', () => {
-  it('hoy solo habilita a ADMIN; los demás roles de la matriz esperan la decisión del equipo', () => {
-    expect(ROLES_HABILITADOS_PSICOLOGIA).toEqual(['ADMIN']);
-    expect(psicologiaHabilitadaPara(['ADMIN'])).toBeTrue();
+/** Quién entra al submódulo (decisión del Tech Lead, 2026-12-14). */
+describe('habilitación de Psicología', () => {
+  it('entran ADMIN, ALMA_PSICOLOGIA, ALMA_COORDINACION y REVISOR; APH y el Equipo de Atención no', () => {
+    expect([...ROLES_HABILITADOS_PSICOLOGIA].sort()).toEqual(['ADMIN', 'ALMA_COORDINACION', 'ALMA_PSICOLOGIA', 'REVISOR']);
+    for (const rol of ['ADMIN', 'ALMA_PSICOLOGIA', 'ALMA_COORDINACION', 'REVISOR']) {
+      expect(psicologiaHabilitadaPara([rol])).withContext(rol).toBeTrue();
+    }
+    expect(psicologiaHabilitadaPara(['ALMA_APH'])).toBeFalse();
     expect(psicologiaHabilitadaPara(['PROFESIONAL'])).toBeFalse();
-    expect(psicologiaHabilitadaPara(['COORDINADOR', 'REVISOR'])).toBeFalse();
+    expect(psicologiaHabilitadaPara(['COORDINADOR'])).toBeFalse();
     expect(psicologiaHabilitadaPara([])).toBeFalse();
   });
 

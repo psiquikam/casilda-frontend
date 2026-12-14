@@ -126,7 +126,7 @@
       </section>
     }
 
-    @if (permisos.tiene('alma.aph.consultar')) {
+    @if (permisos.tiene('alma.auditoria.consultar')) {
       <section class="detalle__bloque alma-tarjeta" aria-labelledby="audit-titulo">
         <app-audit-trail [contexto]="contexto()" [version]="versionAuditoria()" />
       </section>

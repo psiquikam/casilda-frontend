@@ -6,12 +6,14 @@ describe('registro de widgets por rol', () => {
 
   it('cubre los siete roles reales del código', () => {
     expect(Object.keys(DASHBOARD_POR_ROL).sort()).toEqual(
-      ['ADMIN', 'COORDINADOR', 'PROFESIONAL', 'REVISOR', 'USUARIO', 'GESTOR_CONTENIDO', 'TECNICO_APH'].sort()
+      ['ADMIN', 'COORDINADOR', 'PROFESIONAL', 'REVISOR', 'USUARIO', 'GESTOR_CONTENIDO', 'ALMA_APH', 'ALMA_PSICOLOGIA', 'ALMA_COORDINACION'].sort()
     );
   });
 
-  it('al Técnico APH solo le ofrece accesos a su módulo', () => {
-    expect(widgetsDelRol('TECNICO_APH', false)).toEqual(['accesos-frecuentes']);
+  it('a los roles de Línea Alma solo les ofrece accesos a su módulo', () => {
+    expect(widgetsDelRol('ALMA_APH', false)).toEqual(['accesos-frecuentes']);
+    expect(widgetsDelRol('ALMA_PSICOLOGIA', false)).toEqual(['accesos-frecuentes']);
+    expect(widgetsDelRol('ALMA_COORDINACION', false)).toEqual(['accesos-frecuentes']);
   });
 
   it('al gestor de contenidos solo le ofrece el acceso a su módulo', () => {

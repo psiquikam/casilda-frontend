@@ -1,5 +1,7 @@
 # Línea Alma Psicología: ajustes post-revisión de producto (diciembre de 2026)
 
+> **Vigencia (2026-12-14):** propuesta para la fase 3. Sus banderas siguen apagadas en producción y el backend aún no implementa nada de esto. Una corrección: el contacto efectivo **sí ocupa número de intento** (lo fija BE-PI-01, `pedidos-backend-postrevision-2026-12-13.md`), contra lo que dice el §2.1. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Estado:** implementado en el frontend con el servidor simulado (`src/app/linea-alma/mocks/`). **Nada de esto existe en el backend.**
 > Cada cambio de contrato va detrás de una bandera de `environment.lineaAlma.bloques`, encendida en desarrollo y demo y **apagada en producción**.
 > Ninguna se enciende en producción antes de que Backend admita sus campos: el servidor valida con lista cerrada.

@@ -1,5 +1,7 @@
 # Línea Alma: brecha entre lo pedido y lo construido
 
+> **Vigencia (2026-12-14):** histórico. Sirve como cruce con lo pedido por producto al 30 de noviembre; las preguntas que sigan abiertas están en el diagnóstico de brechas del 13 de diciembre de 2026. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 Psicología («Pendientes atención por psicología»), Recontactos y Mi agenda. Corte: 30 de noviembre de 2026.
 
 ## Cómo leer este documento

@@ -41,7 +41,9 @@ export class AccesosFrecuentesWidget {
     PROFESIONAL: ['registro-atencion', 'citas', 'mis-asignaciones', 'nueva-solicitud'],
     REVISOR: ['indicadores', 'consulta', 'seguimiento'],
     GESTOR_CONTENIDO: ['contenidos-home'],
-    TECNICO_APH: ['alma-aph-nueva', 'alma-aph-remisiones']
+    ALMA_APH: ['alma-aph-nueva', 'alma-aph-remisiones'],
+    ALMA_PSICOLOGIA: ['alma-psicologia-bandeja', 'alma-psicologia-recontactos', 'alma-psicologia-agenda'],
+    ALMA_COORDINACION: ['alma-psicologia-bandeja', 'alma-aph-remisiones', 'alma-psicologia-agenda']
   };
 
   readonly accesos = computed(() => {

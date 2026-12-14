@@ -1,7 +1,6 @@
 import {
   INTENTOS_SIN_JUSTIFICACION,
   MAX_INTENTOS_CONTACTO,
-  MAX_INTENTOS_CONTACTO_AJUSTADO,
   PRIORIDAD_POR_TRIAJE,
   esIdAtencionValido,
   esNumeroCasoValido,
@@ -50,9 +49,8 @@ describe('tipos de dominio de Línea Alma', () => {
       expect(protocoloDeIntento(MAX_INTENTOS_CONTACTO)).toBe('ADICIONAL');
     });
 
-    it('el máximo es 9 (5 con el ajuste de producto) y la justificación se exige desde el cuarto', () => {
-      expect(MAX_INTENTOS_CONTACTO).toBe(9);
-      expect(MAX_INTENTOS_CONTACTO_AJUSTADO).toBe(5);
+    it('el máximo es 5 y la justificación se exige desde el cuarto', () => {
+      expect(MAX_INTENTOS_CONTACTO).toBe(5);
       expect(INTENTOS_SIN_JUSTIFICACION).toBe(3);
     });
   });

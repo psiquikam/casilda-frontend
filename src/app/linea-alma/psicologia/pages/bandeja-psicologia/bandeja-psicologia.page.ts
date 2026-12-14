@@ -87,7 +87,7 @@ export class BandejaPsicologiaPage implements OnInit {
   protected readonly tipo = signal<TipoBandejaPsicologia | ''>('');
   /** Orden por columna pedido al servidor; `null` es el orden por defecto. */
   protected readonly conOrden = bloqueActivo('ordenBandeja');
-  /** Tope del protocolo de contacto que rige (9, o 5 con la bandera `cierreQuintoIntento`). */
+  /** Tope del protocolo de contacto que rige. */
   protected readonly maximoIntentos = maximoIntentosContacto();
   protected readonly orden = signal<OrdenBandeja | null>(null);
   protected readonly columnas = computed<{ id: ColumnaOrdenBandeja; texto: string }[]>(() => [

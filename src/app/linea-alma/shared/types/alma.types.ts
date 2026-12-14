@@ -133,7 +133,7 @@ export const DESTINOS_PELIGRO_INMINENTE: readonly string[] = ['SPYB', 'LINEA_123
  * persona no tomó ninguna decisión o de que no aplica (Violeta Te Orienta, sección 6). No exigen
  * consentimiento ni llegan a ninguna bandeja.
  */
-export const DESTINOS_SIN_DERIVACION: readonly string[] = ['NO_ACEPTA_NO_DECIDE', 'NO_APLICA'];
+export const DESTINOS_SIN_DERIVACION: readonly string[] = ['SIN_DECISION', 'NO_APLICA'];
 
 /** Grupo de `destinos-internos` con las remisiones a especialistas por convenio con Bienestar (Violeta, sección 6). */
 export const GRUPO_CONVENIO_BIENESTAR = 'CONVENIO_BIENESTAR';
@@ -167,16 +167,11 @@ export const PARENTESCO_OTRO = 'OTRO';
 // ───────────────────────── protocolo de contacto (RN-ALMA-03) ─────────────────────────
 
 /**
- * Máximo de intentos de contacto antes del cierre automático por «No contacto», según el contrato
- * vigente del backend. El que rige en cada entorno lo da `maximoIntentosContacto()`
- * (`psicologia/dominio/protocolo-intentos.ts`).
+ * Máximo de intentos de contacto: la novedad se cierra por «No contacto» en el quinto intento sin
+ * éxito (validado por producto el 2026-12-13; el backend usa el mismo tope desde BE-PI-01). Las
+ * pantallas lo leen con `maximoIntentosContacto()` (`psicologia/dominio/protocolo-intentos.ts`).
  */
-export const MAX_INTENTOS_CONTACTO = 9;
-/**
- * Máximo que pidió producto el 2026-12-13: la novedad se cierra en el quinto intento sin éxito.
- * Rige con la bandera `cierreQuintoIntento` (pedido BE-PI-01).
- */
-export const MAX_INTENTOS_CONTACTO_AJUSTADO = 5;
+export const MAX_INTENTOS_CONTACTO = 5;
 /** Intentos del protocolo base; del siguiente en adelante se exige justificación (Q11). */
 export const INTENTOS_SIN_JUSTIFICACION = 3;
 
@@ -234,7 +229,7 @@ export const ESTADOS_RECORDATORIO = ['PENDIENTE', 'ENVIADO', 'FALLIDO', 'SIN_COR
 export type EstadoRecordatorio = (typeof ESTADOS_RECORDATORIO)[number];
 
 export const ETIQUETA_ESTADO_RECORDATORIO: Record<EstadoRecordatorio, string> = {
-  PENDIENTE: 'Recordatorio pendiente de envío',
+  PENDIENTE: 'Recordatorio por correo pendiente',
   ENVIADO: 'Recordatorio enviado por correo',
   FALLIDO: 'No fue posible enviar el recordatorio',
   SIN_CORREO: 'Sin correo registrado: no se envía recordatorio'

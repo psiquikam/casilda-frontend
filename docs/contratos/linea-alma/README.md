@@ -3,13 +3,124 @@
 > **Para:** equipo de Backend de CASILDA (y, por las fronteras, el desarrollo de Psicología en el front)
 > **De:** equipo de Frontend (`casilda-frontend`, Angular 21) — submódulo APH
 > **Fecha:** 6 de noviembre de 2026
-> **Estado:** **propuesta v0**. Backend **no ha publicado ningún endpoint de Línea Alma** que el front haya
-> verificado (no se consultó su OpenAPI ni su repositorio). Todo lo que sigue sobre el servidor es **propuesta
-> pendiente de confirmar**. El front ya construyó las pantallas contra un mock que replica estos contratos
-> (`src/app/linea-alma/mocks/`).
+> **Estado (actualizado el 14 de diciembre de 2026):** el backend ya publicó los endpoints de Línea Alma. Este
+> documento nació como propuesta el 6 de noviembre; lo que rige hoy está en la **sección 0**. Las secciones 1 a 3
+> y 5 a 7 se conservan como guía y como registro de las decisiones tomadas.
 >
-> Nota de existencia previa: el front ya consume `{apiBaseUrl}/linea-alma/registros…` (`src/app/services/linea-alma.service.ts`,
-> pantalla heredada `/linea-alma/atencion-pr`). **Es otro recurso y este contrato no lo toca**; ver D-ALMA-12.
+> Nota de existencia previa: el front tiene un servicio heredado hacia `{apiBaseUrl}/linea-alma/registros…`
+> (`src/app/services/linea-alma.service.ts`). Su pantalla `/linea-alma/atencion-pr` **ya no tiene ruta** desde el 14 de
+> diciembre de 2026; el componente y el servicio siguen en el repositorio como candidatos a retiro. Ver D-ALMA-12.
+
+## 0. Vigencia y contrato vigente (14 de diciembre de 2026)
+
+Esta sección manda sobre el resto de la carpeta. Lo que dice sale de dos fuentes: el código del frontend
+(verificado con sus pruebas) y lo que Backend acordó por escrito el 14 de diciembre de 2026 para la rama
+`feat/linea-alma-integracion-frontend`. **Supuesto a confirmar:** ese backend estaba compilado y con pruebas
+escritas, sin desplegar; nada de lo que sigue se probó contra QA.
+
+### 0.1 Índice de vigencia
+
+| Documento | Estado | Qué usar de él |
+|---|---|---|
+| `README.md` (este) | Vigente | Sección 0 completa, convenciones (§3), matriz (§4) e interruptores (§5). Las decisiones D-ALMA del §7 son históricas |
+| `contrato-aph-atenciones.md` | Vigente con cambios | Rutas y formas de `/atenciones-aph` y `/personas/consulta`. No aplica: consentimiento en APH, rol `TECNICO_APH` |
+| `contrato-aph-derivaciones-bandeja-contencion.md` | Vigente con cambios | Remisiones, rutas, bandeja APH, contención y auditoría. No aplica: sus catálogos, consentimiento en APH |
+| `contrato-revision-flujos-2026-11.md` | Vigente | Solicitante, lugar de ocurrencia, evidencias, listados por perfil, novedades de remisión. Prevalece sobre los dos anteriores |
+| `contrato-psicologia-bandeja-novedades.md` | Vigente con cambios | Bandeja, novedad, intentos y primer contacto. No aplica: 9 intentos, orden por defecto del §3.1 |
+| `contrato-psicologia-casos-seguimientos-recontactos.md` | Reemplazado en parte | Sirve como contexto. Las formas reales están en 0.3 |
+| `pedidos-backend-revision-2026-12-05.md` | Atendido en la rama del backend | B-2 |
+| `pedidos-backend-postrevision-2026-12-11.md` | En implementación (iteración 2) | BE-PP-02 atendido; BE-PP-01 y BE-PP-03 son las banderas `caracterizacionAmpliada` y `ordenBandeja` (ver 0.4) |
+| `pedidos-backend-postrevision-2026-12-13.md` | Atendido en la rama del backend | BE-PI-01 y BE-PI-02 |
+| `contrato-formulario-violeta-2026-12.md` | Fase 3, en implementación (iteración 2) | Bloques del Formulario Violeta. Estado de cada bandera en 0.4 |
+| `contrato-ajustes-post-revision-2026-12.md` | Fase 3, en implementación (iteración 2) | Contacto efectivo, reserva de caso, controles y bandeja con seguimientos. Estado de cada bandera en 0.4 |
+| `plan-formulario-violeta-pendientes-psicologia-2026-12-04.md` | Plan, fase 3 | Plan y pedidos a Backend del Formulario Violeta |
+| `analisis-pendientes-psicologia-formulario-2026-12-04.md` | Histórico | Foto del 4 de diciembre |
+| `estado-actual-front-back-2026-11-30.md` | Histórico | Foto del 30 de noviembre |
+| `linea-alma-brecha-pedido-vs-construido-2026-11-30.md` | Histórico | Cruce con lo pedido por producto |
+| `revision-backend-vs-front-2026-11-20.md` | Histórico | Foto del 20 de noviembre |
+| `pendientes-backend-rama-aph.md` | Histórico | Pedido inicial de APH |
+
+### 0.2 Lo que rige donde los documentos se contradicen
+
+| Tema | Rige | Dónde se ve en el frontend |
+|---|---|---|
+| Máximo de intentos de contacto | 5 en todos los entornos, sin bandera. Si la novedad trae `maximoIntentos`, se usa ese valor | `shared/types/alma.types.ts` (`MAX_INTENTOS_CONTACTO`), `psicologia/services/novedades-psicologia.service.ts` |
+| Contacto efectivo y conteo | Ocupa número de intento y nunca cierra la novedad | `psicologia/dominio/protocolo-intentos.ts` |
+| Consentimiento en APH | APH no lo captura ni lo envía, ni al derivar a Psicología ni en sus remisiones. Psicología sí | `aph/services/atenciones-aph.service.ts` (`derivarAPsicologia` envía solo `version`) |
+| Estado del backend | Tiene publicados los endpoints de APH, bandeja, novedades, intentos, primer contacto y recontactos; expediente, seguimientos, cierre, PDF y agenda están en su rama de integración | No hay «propuesta v0»: lo que falta está en 0.4 |
+| Recontactos | `casosDisponibles[]`, toma obligatoria, `estadoAtencion` y `reabrirCaso` (ver 0.3) | `psicologia/dominio/recontactos.ts` |
+| Ruta de creación de la atención | `POST /alma/atenciones-aph` | `aph/services/atenciones-aph.service.ts` |
+| Evidencias de la atención | Hasta 5 archivos; PDF, JPG o PNG; 10 MB por archivo; 25 MB en total. Son límites propios, distintos de los del reporte de caso | `shared/evidencias/evidencias-alma.ts` |
+| Código de «no acepta / no decide» | `SIN_DECISION`. `NO_APLICA` sigue igual | `shared/types/alma.types.ts` (`DESTINOS_SIN_DERIVACION`) |
+| Orden por defecto de la bandeja de Psicología | En plazo (vence antes, primero), después vencidos, al final cerrados | `psicologia/dominio/orden-bandeja.ts` |
+| Seguimiento del caso | Lleva `valoracionRiesgo`; nota de 5 a 3000 caracteres | `psicologia/components/seguimientos/` |
+| Catálogos de APH | Los de `contrato-revision-flujos-2026-11.md` | `mocks/alma-mock-seed.ts` |
+| Discapacidad | Arreglo `persona.discapacidades` (fase 3, BE-PP-01 pendiente) | `shared/components/caracterizacion-form/` |
+| Vínculos del agresor | 15 en el código de ambos lados. Los documentos hablan de 18. **Sin resolver**: lo decide producto | `mocks/alma-mock-seed.ts` |
+| Teléfono | El servidor admite 7 a 10 dígitos o internacional con `+`. El frontend solo deja escribir 7 a 10 dígitos | `shared/components/caracterizacion-form/caracterizacion-campos.ts` |
+| Contención post-cierre | Cuerpo `{idAtencion, numeroCaso, nota}`, sin `tipoContexto`. `numeroCaso` puede ser un caso anterior cerrado o un `CAS-` de Psicología cerrado, de la misma persona | `aph/services/contenciones-alma.service.ts` |
+| Cierre heredado del caso | Al cerrar el caso, sus atenciones quedan con `cierre: {motivo, observacion, fecha, numeroCaso}`. Con `numeroCaso` el cierre viene del caso y no cuenta como cierre por «No contacto» | `psicologia/services/novedades-psicologia.service.ts` (`cerradaPorNoContacto`) |
+| Auditoría | La consultan `ADMIN`, `ALMA_COORDINACION` y `REVISOR` (decisión del Tech Lead, iteración 2) | `shared/permisos/alma-permisos.ts` |
+| Nombre del presunto agresor | Con la bandera `violencias` viaja en `primerNombre`, `segundoNombre`, `primerApellido` y `segundoApellido`; con la bandera apagada, en `nombres` y `apellidos`. Nunca mezclados (el servidor responde 400). Al leer, el servidor devuelve las dos formas | `shared/http/alma-contrato.interceptor.ts` |
+| Registro de un control (`registro`) | Pasa por la misma capa de contrato del primer contacto: `registro.persona` y `registro.presuntoAgresor` en cuatro campos de nombre y cada bloque con su bandera | `shared/http/alma-contrato.interceptor.ts` |
+| `perfilOrigen` de una remisión | El frontend lo envía; el servidor lo deriva del rol y solo usa el que llega si quien registra es `ADMIN` | `shared/components/panel-derivaciones/` |
+| Errores de seguridad | `401 NO_AUTENTICADO` y `403 SIN_PERMISO`, con `{codigo, mensaje, detalles}` | `shared/http/alma-error.ts` |
+| Límite de consultas | `429 LIMITE_CONSULTAS` en `GET /bandeja/aph`, `/auditoria` y `/personas/consulta`, sin `Retry-After` | `shared/http/alma-error.ts` (tipo `limite`) |
+
+### 0.3 Formas reales del ciclo del caso y de los recontactos
+
+Rutas relativas a `{apiBaseUrl}/alma`. Los tipos del frontend están en `src/app/linea-alma/shared/types/alma-psicologia-dto.ts`
+y cada operación tiene su prueba de contrato en `psicologia/services/*.spec.ts`.
+
+| Operación | Cuerpo o consulta | Respuesta y reglas |
+|---|---|---|
+| `GET /casos/{numeroCaso}` | Sin consulta | `CasoDto`. `404 CASO_NO_ENCONTRADO`. `primerContacto` viene siempre (objeto o `null`). `pdfDisponible` es `true` solo con el caso `CERRADO`. `numeroSeguimientos` cuenta solo los seguimientos (0 en un caso nuevo): el frontend suma el primer contacto como control 1 |
+| `POST /casos/{numeroCaso}/seguimientos` | `{version, nota (5 a 3000), valoracionRiesgo, deseaContinuar, proximoControl?}`. Lista cerrada: otro campo responde `400` | `201` con el `CasoDto`. `recordatorio`: `null` si no continúa; `{estado: "PENDIENTE", correo, fechaEnvio: null}` con correo; `{estado: "SIN_CORREO"}` sin correo. Todavía no se envía ningún correo. Errores: `409 CONFLICTO_VERSION`, `422 CASO_CERRADO`, `400 VALIDACION` |
+| `POST /casos/{numeroCaso}/cierre` | `{version, motivo, observacion?}`. `observacion` hasta 2000; con `OTRO` es obligatoria, mínimo 10 | `200` con el `CasoDto`. Cierra también las atenciones vinculadas |
+| `GET /casos/{numeroCaso}/pdf` | Sin consulta | Síncrono. `200 application/pdf`. `422 PDF_NO_DISPONIBLE` si el caso no está cerrado. El error llega en JSON aunque la petición sea binaria |
+| `GET /psicologia/agenda` | `desde`, `hasta` (`YYYY-MM-DD`, días de Bogotá, `hasta` incluido, máximo 92 días), `alcance` (`mios` o `todos`) | Arreglo de `AgendaItemDto`. `alcance=todos` lo puede usar cualquier rol que lea la agenda. Rango inválido: `400` con `detalles.desde` |
+| `GET /psicologia/recontactos` | Sin consulta | Arreglo de `RecontactoDto` con `casosDisponibles[]` (puede traer casos cerrados), `tomadaPorMi` y `tomadaPor` |
+| `POST /psicologia/recontactos/{id}/resolucion` | `{version, decision, numeroCaso, nota}` más `estadoAtencion` (`CERRADO` o `EN_SEGUIMIENTO`) **solo** con `CONTENCION_PUNTUAL`, y `reabrirCaso: true` **solo** al vincular a un caso `CERRADO` | Exige que la novedad esté tomada por quien resuelve. Un campo condicional de más o de menos responde `400` |
+| `GET /psicologia/recontactos/{id}/resolucion` | Sin consulta | Decisión ya tomada, o `404 RESOLUCION_NO_ENCONTRADA` |
+
+Catálogo `motivos-cierre-psicologia` (provisional, pendiente de validar con el equipo): `OBJETIVOS_CUMPLIDOS`,
+`PERSONA_NO_DESEA_CONTINUAR`, `REMITIDA_A_OTRO_SERVICIO`, `NO_CONTACTO`, `OTRO`.
+
+### 0.4 Fase 3: banderas de `environment.lineaAlma.bloques` (iteración 2, 14 de diciembre de 2026)
+
+El contrato exacto de cada bandera (método, ruta, campos y errores) se acordó con Backend en
+`COORDINACION_FRONT_BACK_LINEA_ALMA.md`, sección 5 (documento de trabajo del equipo, fuera de este repositorio), y está
+fijado en los specs `*.fase3.spec.ts` de `aph/services` y `psicologia/services` y en `shared/http/alma-contrato.interceptor.spec.ts`.
+Una bandera se enciende en producción solo cuando Backend confirma por escrito que su parte está implementada y con
+pruebas en verde. **Nada de esto se probó contra QA.**
+
+| Bandera | Tarea | Qué destapa | En `environment.prod.ts` |
+|---|---|---|---|
+| `ordenBandeja` | F3-02 | `sort=columna,direccion` en la bandeja de Psicología | Encendida |
+| `remisionEspecialistas` | F3-03 | `grupo` en el catálogo de destinos y `entidadOtra` en rutas externas | Encendida |
+| `caracterizacionAmpliada` | F3-04 | 16 campos de persona, `discapacidades[]` y 12 catálogos | Encendida |
+| `violencias` | F3-05 | Tipología, contexto de los hechos y presunto agresor en cuatro campos de nombre | Encendida |
+| `evaluacion` | F3-06 | Bloque `evaluacion` y `GET /diagnosticos` | Encendida |
+| `contactoEfectivo` | F3-07 | Intento `CONTACTO_EFECTIVO`, `iniciar-atencion` y sus dos errores 422 | Encendida |
+| `controlesVioleta` | F3-08 | `registro` en el seguimiento, origen de las remisiones y `409 REMISION_YA_ABIERTA` | Encendida |
+| `reservaCaso` | F3-09 | `POST .../reserva-caso` y `numeroCasoReservado` | Encendida |
+| `seguimientosEnBandeja` | F3-10 | Controles en la bandeja, filtro `tipo` y `POST /casos/{n}/control/tomar` | Encendida |
+
+**Requisitos del despliegue con las banderas encendidas.** El backend de la misma iteración, con
+`update_fase3_formulario_violeta.sql` aplicado (paso 17 de su guía de despliegue). Además, tres banderas dependen de una
+propiedad del servidor que nace apagada: `contactoEfectivo` de `APP_ALMA_FASE3_CONTACTO_EFECTIVO`, `controlesVioleta` de
+`APP_ALMA_FASE3_CONTROLES_VIOLETA` y `seguimientosEnBandeja` de `APP_ALMA_FASE3_SEGUIMIENTOS_EN_BANDEJA`. Sin la propiedad
+la regla del servidor no se aplica (no llegan `ATENCION_NO_INICIADA` ni `REMISION_YA_ABIERTA`), y en el caso de
+`seguimientosEnBandeja` el filtro «Tipo» de la bandeja responde `400`. La tabla de diagnósticos del servidor tiene solo ocho
+de prueba: falta cargar el CIE-10 oficial antes de usar `evaluacion` con datos reales. `CONTACTO_EFECTIVO` no viene en el
+catálogo `resultados-intento`; la pantalla pone su etiqueta.
+
+En desarrollo y en la demo todas están encendidas, contra el servidor simulado. Siguen provisionales, a la espera de
+producto (preguntas P-06 a P-09 del diagnóstico de brechas): si la atención concertada cambia el semáforo, si «Tomar
+control» reasigna todo el caso, qué pasa con un código de caso reservado que no se usa, y los catálogos del Formulario
+Violeta (incluidos los 15 o 18 vínculos del agresor).
+
+---
 
 ## Documentos de este paquete
 
@@ -18,7 +129,7 @@
 | `README.md` (este) | Guía para proponer contratos (H-0.4), plantilla, convenciones, permisos, interruptores, decisiones. |
 | `contrato-aph-atenciones.md` | `GET /personas/consulta` (F2), `/atenciones-aph` (crear, leer, actualizar, triaje, derivar a Psicología F1/F3, cierre). |
 | `contrato-aph-derivaciones-bandeja-contencion.md` | Derivaciones internas, rutas externas (F6), bandeja APH, tomar remisión, contención post-cierre, auditoría, catálogos. |
-| `contrato-psicologia-bandeja-novedades.md` | **Psicología (Jonathan):** bandeja con SLA, notificaciones, tomar/liberar, detalle de la novedad, intentos (1–9), primer contacto (`CAS-…`). Decisiones D-PSI-01…11. |
+| `contrato-psicologia-bandeja-novedades.md` | **Psicología (Jonathan):** bandeja con SLA, notificaciones, tomar/liberar, detalle de la novedad, intentos (1 a 5), primer contacto (`CAS-…`). Decisiones D-PSI-01…11. |
 | `contrato-psicologia-casos-seguimientos-recontactos.md` | **Psicología (Jonathan):** expediente, seguimientos, cierre, PDF, agenda y recontactos. Decisiones D-PSI-12…19. |
 | `contrato-revision-flujos-2026-11.md` | **Revisión de flujos (2026-11):** unificación APH + primer respondiente. Solicitud directa/indirecta, lugar de ocurrencia, evidencias, listados de remisión por perfil, novedades por remisión y datos de la persona desde Psicología. Prevalece donde difiera. |
 
@@ -88,23 +199,32 @@ Verificado en `shared/http/alma-error.ts` (`MENSAJES_POR_CODIGO`): `CONSENTIMIEN
 
 ## 4. Matriz de roles y permisos (verificado en `shared/permisos/alma-permisos.ts`)
 
-Los permisos los aplica la UI (acción oculta + `almaPermisoGuard`); **el Backend es la autoridad y debe devolver
-`403`** a lo que la UI oculta. «Eliminar» no existe (Q13).
+Los permisos los aplica la interfaz (acción oculta y `almaPermisoGuard`); **el Backend es la autoridad y responde
+`403 SIN_PERMISO`** a lo que no corresponde. «Eliminar» no existe (Q13). Roles desde el 14 de diciembre de 2026:
+`ALMA_APH` (reemplaza a `TECNICO_APH`), `ALMA_PSICOLOGIA`, `ALMA_COORDINACION`, `REVISOR` y `ADMIN`. `COORDINADOR` y
+`PROFESIONAL` (Equipo de Atención) ya no tienen permisos en Línea Alma.
 
-| Permiso (clave) | ADMIN | COORD | PROF (psicólogo) | TAPH | REV | USUARIO |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| `alma.aph.crear` | ✔ | ✔ | – | ✔ | – | – |
-| `alma.aph.consultar` | ✔ | ✔ | ✔ (solo notas APH) | ✔ | ✔ | – |
-| `alma.aph.editar` | ✔ | ✔ | – | ✔ | – | – |
-| `alma.aph.cerrar` | ✔ | – | – | ✔ | – | – |
-| `alma.aph.bandeja` *(clave añadida al plan)* | ✔ | ✔ | – | ✔ | ✔ | – |
-| `alma.psicologia.crear/consultar/editar` | ✔ | ✔ | ✔ | – | consultar | – |
-| `alma.psicologia.cerrar` | ✔ | – | ✔ | – | – | – |
-| `alma.notasClinicas.consultar` | ✔ | ✔ | ✔ | **–** | ✔ | – |
-| `alma.pdf.consultar` / `alma.pdf.exportar` | ✔ | ✔ | ✔ | **–** | consultar | – |
-| `alma.alertaSeguimiento.consultar` | ✔ | ✔ | ✔ | ✔ | ✔ | – |
+| Permiso (clave) | ADMIN | ALMA_APH | ALMA_PSICOLOGIA | ALMA_COORDINACION | REVISOR |
+|---|:-:|:-:|:-:|:-:|:-:|
+| `alma.aph.crear` | sí | sí | no | no | no |
+| `alma.aph.consultar` | sí | sí (el servidor: solo las suyas) | sí | sí | sí |
+| `alma.aph.editar` | sí | sí | no | no | no |
+| `alma.aph.cerrar` | sí | sí | no | no | no |
+| `alma.aph.bandeja` | sí | sí | no | sí | sí |
+| `alma.psicologia.crear`, `.editar`, `.cerrar` | sí | no | sí | no | no |
+| `alma.psicologia.consultar` | sí | no | sí | sí | sí |
+| `alma.notasClinicas.consultar` | sí | **no** | sí | sí | sí |
+| `alma.pdf.consultar` | sí | **no** | sí | sí | sí |
+| `alma.pdf.exportar` | sí | **no** | sí | no | no |
+| `alma.alertaSeguimiento.consultar` | sí | sí | sí | sí | sí |
+| `alma.auditoria.consultar` | sí | no | no | sí | sí |
 
-Rutas del front: `/linea-alma/aph/{nueva, remisiones, atenciones/:idAtencion}` (`aph/routes.ts`).
+La interfaz queda más cerrada que el servidor en dos puntos, a propósito: descargar el PDF (el servidor también lo
+permite a `ALMA_COORDINACION` y `REVISOR`) y la contención post-cierre desde Psicología (el servidor la permite a
+`ALMA_PSICOLOGIA`). La tabla completa por endpoint es la del acuerdo con Backend del 14 de diciembre de 2026.
+
+Rutas del front: `/linea-alma/aph/{nueva, remisiones, atenciones/:idAtencion}` (`aph/routes.ts`) y
+`/linea-alma/psicologia/{bandeja, novedades/:idAtencion, casos/:numeroCaso, agenda, recontactos}` (`psicologia/routes.ts`).
 
 ## 5. Interruptores mock/real (verificado en `src/environments/environment*.ts` y `mocks/alma-mock.interceptor.ts`)
 
@@ -148,7 +268,7 @@ Cada una tiene un supuesto con el que el front ya funciona. «Impacto» = qué c
 
 | # | Decisión | Recomendación | Impacto en el front | Relacionada |
 |---|---|---|---|---|
-| **D-ALMA-01** | **Rol del Técnico APH:** el front asume el código `TECNICO_APH` (en `auth.service.ts`: `ROLES_CASILDA`, normalizador que reconoce cualquier rol que contenga `APH`). ¿Existe en `rol.codigo`? ¿Qué trae el login en `rol`/`roles`? | Crear el rol `TECNICO_APH` (nombre «Técnico APH») y devolverlo en `roles` del login. | Si el código difiere, se cambia `ROLES_CASILDA` y la tabla de §4: una línea. | P-02 |
+| **D-ALMA-01** | **Resuelta el 2026-12-14: el rol es `ALMA_APH`.** Texto original. **Rol del Técnico APH:** el front asume el código `TECNICO_APH` (en `auth.service.ts`: `ROLES_CASILDA`, normalizador que reconoce cualquier rol que contenga `APH`). ¿Existe en `rol.codigo`? ¿Qué trae el login en `rol`/`roles`? | Crear el rol `TECNICO_APH` (nombre «Técnico APH») y devolverlo en `roles` del login. | Si el código difiere, se cambia `ROLES_CASILDA` y la tabla de §4: una línea. | P-02 |
 | **D-ALMA-02** | **Estado `BORRADOR`** (no está en el levantamiento). `POST /atenciones-aph` crea en `BORRADOR` y genera `ALMA-…`; **`PUT …/triaje` mueve `BORRADOR → EN_GESTION_APH`** y exige `motivoConsulta` no vacío (si falta: `422 ATENCION_INCOMPLETA` con `detalles.motivoConsulta`). Tomar una remisión la pasa a `EN_GESTION_APH` directamente. | Adoptar así. Alternativa: endpoint `POST …/finalizar`. | Con alternativa, el paso 4 del stepper llamaría `finalizar` antes del triaje. | Q1, Q4 |
 | **D-ALMA-03** | **Formato de error:** el plan (A.1) fija `{ codigo, mensaje, detalles }`; el resto del backend (p. ej. `/contenidos`) responde `400 { message, validationErrors }`. El front de Alma acepta **ambos** (`alma-error.ts` lee `detalles`, `validationErrors`, `mensaje` y `message`). | Un solo formato por módulo: el de A.1 para Alma. | Ninguno si Backend usa cualquiera de los dos; solo cambia qué se documenta. | Q14 |
 | **D-ALMA-04** | **Derivar a Psicología sin triaje:** si el triaje se omitió por peligro inminente no hay `horasLimite`. Supuesto del front: `422 TRIAJE_REQUERIDO` también con omisión; la persona debe registrar el triaje después (un `PUT triaje` posterior es válido mientras la atención sea editable). | Aceptar. Alternativa: SLA por defecto del nivel más exigente (12 h). | Con alternativa se quita el aviso en `paso-derivacion`. | Q3 |
@@ -158,7 +278,7 @@ Cada una tiene un supuesto con el que el front ya funciona. «Impacto» = qué c
 | **D-ALMA-08** | **Documento inmutable en PATCH:** `persona.tipoIdentificacion`/`numeroIdentificacion` solo se envían al crear; el front los deshabilita después (`nueva-atencion.page.ts`, `construirDto`). | Ignorar o rechazar (`400`) si llegan en PATCH. | Ninguno. | – |
 | **D-ALMA-09** | **Catálogos placeholder:** los códigos de `alma-mock-seed.ts` (p. ej. `NO_ACEPTA_PSICOLOGIA`, `LINEA_123`) son inventados por el front; los oficiales no se han entregado. | Backend define los códigos. Excepción: **`SPYB` y `LINEA_123` están en el código** (`DESTINOS_PELIGRO_INMINENTE`, `alma.types.ts`) por la excepción de RN-ALMA-02: o se conservan o se expone un indicador en el catálogo. | Si cambian, se actualiza esa constante. | Q6 |
 | **D-ALMA-10** | **`fechaActivacion` de rutas externas** viaja como fecha `YYYY-MM-DD` (campo `type="date"`), no datetime. | Aceptar fecha; Backend la interpreta en zona del servidor. | Con datetime, se construye el instante en el front. | – |
-| **D-ALMA-11** | **Consentimiento en rutas externas:** el plan H-1.5 solo lo exige a las internas; RN-ALMA-02 lo exige a «rutas externas/internas». El front lo exige a **ambas**, salvo `peligroInminente` hacia `SPYB` (interna) o `LINEA_123` (externa). | Mantener (RN-ALMA-02 prevalece). Backend debe repetir la regla. | Si solo internas, se quita el bloque en la rama externa del panel. | RN-ALMA-02 |
+| **D-ALMA-11** | **Cambió el 2026-12-12: APH ya no exige consentimiento en sus remisiones; Psicología sí.** Texto original. **Consentimiento en rutas externas:** el plan H-1.5 solo lo exige a las internas; RN-ALMA-02 lo exige a «rutas externas/internas». El front lo exige a **ambas**, salvo `peligroInminente` hacia `SPYB` (interna) o `LINEA_123` (externa). | Mantener (RN-ALMA-02 prevalece). Backend debe repetir la regla. | Si solo internas, se quita el bloque en la rama externa del panel. | RN-ALMA-02 |
 | **D-ALMA-12** | **Convivencia con `/linea-alma/registros`** (módulo heredado, `LineaAlmaService`). ¿Se reemplaza, se migra o conviven? | Convivir hasta migrar datos; no reutilizar `ALMA-…` entre ambos. | Ninguno ahora. | – |
 | **D-ALMA-13** | **Código de «ya tomada»:** APH usa `REMISION_YA_TOMADA` (409); Psicología, `NOVEDAD_YA_TOMADA` (plan A.3-3). | Dos códigos, mismo `409`. | El front ya traduce ambos. | RNF-ALMA-001 |
 

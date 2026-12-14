@@ -178,24 +178,17 @@ export const routes: Routes = [
     loadComponent: () => import('./components/cita/cita.component').then((m) => m.CitaComponent)
   },
   {
-    path: 'linea-alma/atencion-pr',
-    title: 'Atención de primer respondiente — Línea ALMA',
-    canActivate: [roleGuard],
-    data: { roles: ['ADMIN', 'COORDINADOR', 'PROFESIONAL'] },
-    loadComponent: () => import('./components/linea-alma/atencion-pr/atencion-pr.component').then((m) => m.AtencionPrComponent)
-  },
-  {
     // Módulo Línea Alma, submódulos APH (Hinara) y Psicología (Jonathan): cada uno con su `routes.ts`.
-    // El permiso fino por pantalla lo impone `almaPermisoGuard`; `roleGuard` solo exige sesión.
+    // El permiso fino por pantalla lo impone `almaPermisoGuard`; `roleGuard` deja pasar a los roles de Línea Alma (y a ADMIN).
     path: 'linea-alma/aph',
     canActivate: [roleGuard],
-    data: { roles: ['COORDINADOR', 'PROFESIONAL', 'TECNICO_APH', 'REVISOR'] },
+    data: { roles: ['ALMA_APH', 'ALMA_PSICOLOGIA', 'ALMA_COORDINACION', 'REVISOR'] },
     loadChildren: () => import('./linea-alma/aph/routes').then((m) => m.APH_ROUTES)
   },
   {
     path: 'linea-alma/psicologia',
     canActivate: [roleGuard],
-    data: { roles: ['COORDINADOR', 'PROFESIONAL', 'TECNICO_APH', 'REVISOR'] },
+    data: { roles: ['ALMA_APH', 'ALMA_PSICOLOGIA', 'ALMA_COORDINACION', 'REVISOR'] },
     loadChildren: () => import('./linea-alma/psicologia/routes').then((m) => m.PSICOLOGIA_ROUTES)
   },
   {

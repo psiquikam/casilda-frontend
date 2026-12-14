@@ -1,8 +1,6 @@
-import { BLOQUES_ALMA, BloquesAlma } from '../../shared/bloques/bloques-alma';
 import {
   INTENTOS_SIN_JUSTIFICACION,
   MAX_INTENTOS_CONTACTO,
-  MAX_INTENTOS_CONTACTO_AJUSTADO,
   ProtocoloIntento,
   protocoloDeIntento
 } from '../../shared/types/alma.types';
@@ -13,13 +11,13 @@ import {
  * las de «día y horario distintos» son **advertencia suave**, no bloqueo.
  */
 /**
- * Máximo de intentos que rige: 5 con la bandera `cierreQuintoIntento` (pedido de producto del
- * 2026-12-13), 9 sin ella (contrato vigente del backend). Front y servidor deben usar el mismo
- * número: si el front cortara en 5 y el servidor cerrara en 9, la novedad quedaría pendiente y sin
- * forma de registrar más intentos. Por eso va detrás de bandera hasta que Backend entregue BE-PI-01.
+ * Máximo de intentos que rige: 5 en todos los entornos (la bandera `cierreQuintoIntento` se retiró el
+ * 2026-12-14, cuando el backend adoptó el mismo tope). Front y servidor deben usar el mismo número:
+ * si el front cortara antes que el servidor, la novedad quedaría pendiente y sin forma de registrar
+ * más intentos. **Nadie escribe el número fijo: se lee aquí.**
  */
-export function maximoIntentosContacto(bloques: Pick<BloquesAlma, 'cierreQuintoIntento'> = BLOQUES_ALMA): number {
-  return bloques.cierreQuintoIntento ? MAX_INTENTOS_CONTACTO_AJUSTADO : MAX_INTENTOS_CONTACTO;
+export function maximoIntentosContacto(): number {
+  return MAX_INTENTOS_CONTACTO;
 }
 
 export interface IntentoPrevio {

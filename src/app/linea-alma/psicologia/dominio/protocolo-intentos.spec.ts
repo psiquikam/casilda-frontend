@@ -7,14 +7,13 @@ import {
   resumenIntentos
 } from './protocolo-intentos';
 
-/** J-1.3 / J-3.1: lógica pura del protocolo de intentos (RN-ALMA-03, Q11). El máximo es 9 o 5 según la bandera. */
+/** J-1.3 / J-3.1: lógica pura del protocolo de intentos (RN-ALMA-03, Q11). El máximo vigente es 5; las funciones admiten otro. */
 describe('protocolo de intentos de contacto', () => {
   const intentos = (n: number, base = '2026-11-01T09:00:00-05:00') =>
     Array.from({ length: n }, (_, i) => ({ numeroIntento: i + 1, fechaHora: new Date(Date.parse(base) + i * 36 * 3_600_000).toISOString() }));
 
-  it('el máximo es 5 con la bandera `cierreQuintoIntento` y 9 sin ella', () => {
-    expect(maximoIntentosContacto({ cierreQuintoIntento: true })).toBe(5);
-    expect(maximoIntentosContacto({ cierreQuintoIntento: false })).toBe(9);
+  it('el máximo vigente es 5, sin bandera', () => {
+    expect(maximoIntentosContacto()).toBe(5);
   });
 
   it('cuenta n/9, el siguiente intento y su protocolo', () => {

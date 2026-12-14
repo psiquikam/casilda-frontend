@@ -1,5 +1,7 @@
 # Contrato de API — Línea Alma · APH: consulta previa y atenciones
 
+> **Vigencia (2026-12-14):** vigente en rutas y formas, con cuatro cambios. APH ya no captura ni envía consentimiento al derivar a Psicología (el §3.6 y los ejemplos que lo exigen quedan sin efecto). El rol es `ALMA_APH`, no `TECNICO_APH`. La persona admite `correoInstitucional`. El teléfono es de 7 a 10 dígitos o internacional con `+`. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Para:** equipo de Backend de CASILDA (y desarrollo de Psicología en el front, que consume F1/F2/F3)
 > **De:** equipo de Frontend (`casilda-frontend`) — submódulo APH
 > **Fecha:** 6 de noviembre de 2026

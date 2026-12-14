@@ -54,14 +54,18 @@ export type UserRole =
   | 'Revisor'
   | 'Usuario'
   | 'Gestor de contenidos'
-  | 'Técnico APH'
+  | 'Profesional APH'
+  | 'Psicología Línea Alma'
+  | 'Coordinación Alma'
   | 'ADMIN'
   | 'COORDINADOR'
   | 'PROFESIONAL'
   | 'REVISOR'
   | 'USUARIO'
   | 'GESTOR_CONTENIDO'
-  | 'TECNICO_APH'
+  | 'ALMA_APH'
+  | 'ALMA_PSICOLOGIA'
+  | 'ALMA_COORDINACION'
   | 'UAD_COORDINACION'
   | 'UAD_EQUIPO_3'
   | 'UAD_EQUIPO_4';
@@ -70,9 +74,9 @@ export type UserRole =
  * Códigos de rol que reconoce el frontend. Coinciden con `rol.codigo` del
  * backend (`database/initial_data.sql`), que el login devuelve en `roles`.
  * `GESTOR_CONTENIDO` (rol_id 6) administra los contenidos de la portada.
- * `TECNICO_APH` es el primer respondiente de Línea Alma (RNF-ALMA-002).
- * **[PENDIENTE Backend]** el código exacto del rol no está confirmado: se asume
- * `TECNICO_APH` (ver `docs/contratos/linea-alma/README.md`, decisión D-ALMA-01).
+ * `ALMA_APH`, `ALMA_PSICOLOGIA` y `ALMA_COORDINACION` son los roles de Línea Alma del catálogo
+ * (acuerdo con Backend del 2026-12-14). `ALMA_APH` reemplaza a `TECNICO_APH`, que solo se
+ * reconoce como alias en sesiones guardadas antes del cambio.
  * `UAD_COORDINACION`, `UAD_EQUIPO_3`, `UAD_EQUIPO_4`: códigos del catálogo de roles (propuesta del
  * 2026-11-11). **[PENDIENTE Backend]** no existen todavía en la tabla `rol` (ver
  * `docs/contratos/uad/DECISIONES_PENDIENTES_UAD.md`, D-UAD-03 y D-UAD-14).
@@ -84,7 +88,9 @@ export const ROLES_CASILDA = [
   'REVISOR',
   'USUARIO',
   'GESTOR_CONTENIDO',
-  'TECNICO_APH',
+  'ALMA_APH',
+  'ALMA_PSICOLOGIA',
+  'ALMA_COORDINACION',
   'SPB_COORDINACION',
   'SPB_ANALISTA',
   'SPB_CENTRAL',
@@ -93,6 +99,9 @@ export const ROLES_CASILDA = [
   'UAD_EQUIPO_3',
   'UAD_EQUIPO_4'
 ] as const;
+
+/** Roles propios de Línea Alma (rutas `/linea-alma/*`). `REVISOR` y `ADMIN` también entran, pero no son exclusivos del módulo. */
+export const ROLES_LINEA_ALMA = ['ALMA_APH', 'ALMA_PSICOLOGIA', 'ALMA_COORDINACION'] as const;
 
 /** Roles del módulo UAD Equipos 3 y 4 (rutas `/uad/*`). */
 export const ROLES_UAD = ['UAD_COORDINACION', 'UAD_EQUIPO_3', 'UAD_EQUIPO_4'] as const;
@@ -249,6 +258,43 @@ export const MOCK_USERS: Record<string, MockUserProfile> = {
     descripcion: 'Ciudadano/Estudiante: reporte y consulta de solicitudes propias.',
     badgeClass: 'usuario'
   },
+  // Línea Alma: una cuenta por rol del catálogo (acuerdo con Backend del 2026-12-14).
+  almaAph: {
+    id: 12,
+    nombre: 'Profesional APH (prueba)',
+    email: 'alma.aph@udea.edu.co',
+    password: 'Alma123*',
+    rol: 'Profesional APH',
+    roles: ['ALMA_APH'],
+    authorities: ['ROLE_ALMA_APH'],
+    foto: null,
+    descripcion: 'Línea Alma: registra atenciones, hace el triaje y deriva a Psicología.',
+    badgeClass: 'profesional'
+  },
+  almaPsicologia: {
+    id: 13,
+    nombre: 'Psicóloga Línea Alma (prueba)',
+    email: 'alma.psicologia@udea.edu.co',
+    password: 'Alma123*',
+    rol: 'Psicología Línea Alma',
+    roles: ['ALMA_PSICOLOGIA'],
+    authorities: ['ROLE_ALMA_PSICOLOGIA'],
+    foto: null,
+    descripcion: 'Línea Alma: novedades, primer contacto, seguimientos y cierre de casos.',
+    badgeClass: 'profesional'
+  },
+  almaCoordinacion: {
+    id: 14,
+    nombre: 'Coordinación Alma (prueba)',
+    email: 'alma.coordinacion@udea.edu.co',
+    password: 'Alma123*',
+    rol: 'Coordinación Alma',
+    roles: ['ALMA_COORDINACION'],
+    authorities: ['ROLE_ALMA_COORDINACION'],
+    foto: null,
+    descripcion: 'Línea Alma: consulta de todo el módulo, sin edición.',
+    badgeClass: 'coordinador'
+  },
   spbAnalista: {
     id: 9,
     nombre: 'Yeison (Analista de Riesgos)',
@@ -294,7 +340,12 @@ interface JwtPayload {
 type CodigoRol = (typeof ROLES_CASILDA)[number];
 
 function normalizarCodigoRol(valor: string | null | undefined): CodigoRol | '' {
-  const rol = (valor || '').toUpperCase().replace(/^ROLE_/, '');
+  const rol = (valor || '').trim().toUpperCase().replace(/^ROLE_/, '');
+  // Un código exacto del catálogo nunca pasa por las reglas de texto de abajo, que son para los
+  // nombres de rol: «ALMA_COORDINACION» contiene «COORD» y «ALMA_PSICOLOGIA» no coincide con ninguna.
+  if ((ROLES_CASILDA as readonly string[]).includes(rol)) return rol as CodigoRol;
+  // Código anterior del rol de APH: una sesión guardada antes del cambio de catálogo lo conserva.
+  if (rol === 'TECNICO_APH') return 'ALMA_APH';
   if (rol.includes('ADMIN')) return 'ADMIN';
   // UAD va antes que COORD/PROF: «UAD_COORDINACION» contenía «COORD» y se confundía con la
   // coordinación del Equipo de Atención, y el nombre «Profesional Equipo 3» con PROFESIONAL.
@@ -306,8 +357,11 @@ function normalizarCodigoRol(valor: string | null | undefined): CodigoRol | '' {
   if (rol.includes('SPB_CENTRAL') || rol.includes('CENTRAL')) return 'SPB_CENTRAL';
   if (rol.includes('SPB_VIGILANTE') || rol.includes('VIGILANTE')) return 'SPB_VIGILANTE';
   if (rol.includes('SPB_COORD')) return 'SPB_COORDINACION';
-  // Técnico APH (primer respondiente de Línea Alma). Va antes que PROF/REVIS por si el nombre trae «técnico».
-  if (rol.includes('APH')) return 'TECNICO_APH';
+  // Línea Alma por nombre de rol («Coordinación Alma», «Psicología Línea Alma», «Profesional APH»). Va antes
+  // que COORD/PROF: si no, la coordinación de Alma se confundía con la del Equipo de Atención.
+  if (rol.includes('ALMA') && rol.includes('COORD')) return 'ALMA_COORDINACION';
+  if (rol.includes('ALMA') && rol.includes('PSICOLOG')) return 'ALMA_PSICOLOGIA';
+  if (rol.includes('APH')) return 'ALMA_APH';
   if (rol.includes('COORD')) return 'COORDINADOR';
   if (rol.includes('PROF')) return 'PROFESIONAL';
   if (rol.includes('REVIS')) return 'REVISOR';
@@ -362,8 +416,12 @@ export class AuthService {
         return 'Revisor';
       case 'GESTOR_CONTENIDO':
         return 'Gestor de contenidos';
-      case 'TECNICO_APH':
-        return 'Técnico APH';
+      case 'ALMA_APH':
+        return 'Profesional APH';
+      case 'ALMA_PSICOLOGIA':
+        return 'Psicología Línea Alma';
+      case 'ALMA_COORDINACION':
+        return 'Coordinación Alma';
       case 'UAD_COORDINACION':
         return 'Coordinación UAD';
       case 'UAD_EQUIPO_3':
@@ -403,8 +461,20 @@ export class AuthService {
     return this.hasRole('GESTOR_CONTENIDO');
   }
 
-  isTecnicoAph(): boolean {
-    return this.hasRole('TECNICO_APH');
+  isAlmaAph(): boolean {
+    return this.hasRole('ALMA_APH');
+  }
+
+  /**
+   * La sesión solo tiene roles de Línea Alma: no le corresponden las secciones generales de
+   * funcionarios (UAD, Ruta Violeta). Con otro rol además (por ejemplo `REVISOR`) sí las ve.
+   */
+  isSoloLineaAlma(): boolean {
+    if (!this.currentUser) return false;
+    const codigos = [this.currentUser.rol, ...(this.currentUser.roles ?? []), ...(this.currentUser.authorities ?? [])]
+      .map(normalizarCodigoRol)
+      .filter(Boolean);
+    return codigos.length > 0 && codigos.every((codigo) => (ROLES_LINEA_ALMA as readonly string[]).includes(codigo));
   }
 
   isSpbAnalista(): boolean {

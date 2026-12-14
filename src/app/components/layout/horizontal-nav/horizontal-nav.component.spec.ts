@@ -54,8 +54,21 @@ describe('HorizontalNavComponent', () => {
       expect(sueltos.some((href) => href.startsWith('/linea-alma'))).toBeFalse();
     });
 
-    it('el Técnico APH también ve el desplegable', () => {
-      expect(escritorio(conRol('TECNICO_APH')).querySelector('button[aria-label="Abrir menú de Línea Alma"]')).not.toBeNull();
+    it('los roles de Línea Alma y Revisión también ven el desplegable', () => {
+      for (const rol of ['ALMA_APH', 'ALMA_PSICOLOGIA', 'ALMA_COORDINACION', 'REVISOR']) {
+        expect(escritorio(conRol(rol)).querySelector('button[aria-label="Abrir menú de Línea Alma"]')).withContext(rol).not.toBeNull();
+      }
+    });
+
+    it('Coordinador y Profesional del Equipo de Atención ya no lo ven', () => {
+      for (const rol of ['COORDINADOR', 'PROFESIONAL']) {
+        expect(escritorio(conRol(rol)).querySelector('button[aria-label="Abrir menú de Línea Alma"]')).withContext(rol).toBeNull();
+      }
+    });
+
+    it('quien solo tiene roles de Línea Alma no ve el menú de UAD', () => {
+      expect(escritorio(conRol('ALMA_COORDINACION')).querySelector('button[aria-label="Abrir menú de UAD"]')).toBeNull();
+      expect(escritorio(conRol('REVISOR')).querySelector('button[aria-label="Abrir menú de UAD"]')).not.toBeNull();
     });
 
     it('el rol Usuario no ve Línea Alma', () => {

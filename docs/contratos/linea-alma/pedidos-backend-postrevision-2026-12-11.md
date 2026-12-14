@@ -1,5 +1,7 @@
 # Línea Alma Psicología: pedidos a Backend de los ajustes del 11 de diciembre de 2026
 
+> **Vigencia (2026-12-14):** BE-PP-02 (correo institucional) está implementado en la rama `feat/linea-alma-integracion-frontend` del backend, según lo que Backend reportó; BE-PP-01 y BE-PP-03 siguen pendientes y sus banderas apagadas en producción. Se corrigió una errata: la ruta de creación es `POST /alma/atenciones-aph`. Índice de vigencia y contrato vigente: `README.md`, sección 0.
+
 > **Fecha:** 11 de diciembre de 2026 · **Rama del front:** `fix/08/25/casilda/mod-postrevisiones-psicologia`.
 > **Fuente:** cinco observaciones de producto sobre el submódulo Psicología.
 > **Para quién:** quien implemente el backend (persona o agente). Este documento se puede ejecutar sin leer el front: cada pedido trae
@@ -88,7 +90,7 @@ el valor: ningún primer contacto se podía guardar. Ya se corrigió en el simul
 que se encienda `caracterizacionAmpliada`, porque en ese caso el front envía la clave.
 
 ### Dónde aplica
-- `POST /alma/atenciones` (ya pedido en B-2).
+- `POST /alma/atenciones-aph` (ya pedido en B-2).
 - `POST /psicologia/novedades/{idAtencion}/primer-contacto`, en `persona`.
 - `POST /casos/{numeroCaso}/seguimientos`, en `registro.persona`.
 - `PATCH /psicologia/novedades/{idAtencion}/persona` (este endpoint todavía no existe en el backend; cuando se cree, debe aceptarlo).

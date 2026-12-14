@@ -27,10 +27,34 @@ const PERSONA_NO_ADMITIDOS = ['fechaNacimiento', 'identidadGenero', 'vinculoUniv
 const SOLICITANTE_NO_ADMITIDOS = ['correo', 'parentescoOtro'] as const;
 
 type Objeto = Record<string, unknown>;
-const esObjeto = (valor: unknown): valor is Objeto => typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+/** Contenido binario (descargas y cargas): nunca se recorre ni se copia, viaja tal cual. */
+const esBinario = (valor: unknown): boolean => valor instanceof Blob || valor instanceof ArrayBuffer || ArrayBuffer.isView(valor);
+const esObjeto = (valor: unknown): valor is Objeto => typeof valor === 'object' && valor !== null && !Array.isArray(valor) && !esBinario(valor);
 
 function textoONulo(valor: unknown): string {
   return typeof valor === 'string' ? valor : '';
+}
+
+const NOMBRES_SEPARADOS = ['primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido'] as const;
+
+/**
+ * Copia de una persona (o del presunto agresor) con el nombre en los cuatro campos del servidor y sin
+ * `nombres` ni `apellidos`. Si ya trae alguno de los cuatro, se respetan y no se parte el texto.
+ */
+function conNombresSeparados(origen: Objeto): Objeto {
+  const persona: Objeto = { ...origen };
+  const traeSeparados = NOMBRES_SEPARADOS.some((c) => c in persona);
+  if (!traeSeparados && ('nombres' in persona || 'apellidos' in persona)) {
+    const nombre = separarNombre(textoONulo(persona['nombres']));
+    const apellido = separarNombre(textoONulo(persona['apellidos']));
+    persona['primerNombre'] = nombre.primero || null;
+    persona['segundoNombre'] = nombre.segundo || null;
+    persona['primerApellido'] = apellido.primero || null;
+    persona['segundoApellido'] = apellido.segundo || null;
+  }
+  delete persona['nombres'];
+  delete persona['apellidos'];
+  return persona;
 }
 
 /** Cuerpo de una petición → forma que admite el backend. No modifica el original. */
@@ -39,18 +63,7 @@ export function aContratoServidor(cuerpo: unknown, extensiones: boolean, bloques
   const salida: Objeto = { ...cuerpo };
 
   if (esObjeto(salida['persona'])) {
-    const persona: Objeto = { ...salida['persona'] };
-    const traeSeparados = ['primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido'].some((c) => c in persona);
-    if (!traeSeparados && ('nombres' in persona || 'apellidos' in persona)) {
-      const nombre = separarNombre(textoONulo(persona['nombres']));
-      const apellido = separarNombre(textoONulo(persona['apellidos']));
-      persona['primerNombre'] = nombre.primero || null;
-      persona['segundoNombre'] = nombre.segundo || null;
-      persona['primerApellido'] = apellido.primero || null;
-      persona['segundoApellido'] = apellido.segundo || null;
-    }
-    delete persona['nombres'];
-    delete persona['apellidos'];
+    const persona = conNombresSeparados(salida['persona']);
     // Los tres campos de `extensiones` también los habilita la caracterización ampliada (plan F2).
     if (!extensiones && !bloques.caracterizacionAmpliada) for (const campo of PERSONA_NO_ADMITIDOS) delete persona[campo];
     if (!bloques.caracterizacionAmpliada) for (const campo of PERSONA_AMPLIADA) delete persona[campo];
@@ -64,6 +77,10 @@ export function aContratoServidor(cuerpo: unknown, extensiones: boolean, bloques
       for (const campo of AGRESOR_VIOLENCIAS) delete agresor[campo];
       salida['presuntoAgresor'] = agresor;
     }
+  } else if (esObjeto(salida['presuntoAgresor'])) {
+    // Con el bloque de violencias el servidor guarda al presunto agresor en cuatro campos de nombre (TE-07, F3-05).
+    // Con la bandera apagada sigue viajando en `nombres` y `apellidos`, que es lo que admite el servidor anterior.
+    salida['presuntoAgresor'] = conNombresSeparados(salida['presuntoAgresor']);
   }
   if (!bloques.evaluacion) for (const campo of CAMPOS_PRIMER_CONTACTO_POR_BLOQUE.evaluacion) delete salida[campo];
   if (!bloques.remisionEspecialistas) delete salida['entidadOtra'];
@@ -71,6 +88,9 @@ export function aContratoServidor(cuerpo: unknown, extensiones: boolean, bloques
   if (!bloques.contactoEfectivo) for (const campo of CAMPOS_AJUSTES_POR_BLOQUE.contactoEfectivo) delete salida[campo];
   if (!bloques.controlesVioleta) for (const campo of CAMPOS_AJUSTES_POR_BLOQUE.controlesVioleta) delete salida[campo];
   if (!bloques.contactoEfectivo && !bloques.controlesVioleta) delete salida['perfilOrigen'];
+  // El registro de un control tiene la forma del primer contacto: pasa por las mismas reglas
+  // (`registro.persona` en cuatro campos de nombre y cada bloque con su bandera).
+  if (esObjeto(salida['registro'])) salida['registro'] = aContratoServidor(salida['registro'], extensiones, bloques);
 
   if (!extensiones) {
     delete salida['lugarOcurrencia'];
@@ -99,9 +119,13 @@ export function desdeContratoServidor(cuerpo: unknown): unknown {
 
 export const almaContratoInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith(`${environment.apiBaseUrl}/alma/`)) return next(req);
-  const esJson = req.body !== null && typeof req.body === 'object' && !(req.body instanceof FormData);
+  const esJson = req.body !== null && typeof req.body === 'object' && !(req.body instanceof FormData) && !esBinario(req.body);
   const peticion = esJson ? req.clone({ body: aContratoServidor(req.body, environment.lineaAlma.extensiones) }) : req;
+  // Una descarga (`responseType: 'blob'`, p. ej. el PDF del caso) no trae JSON que adaptar: pasa sin tocar.
+  if (req.responseType !== 'json') return next(peticion);
   return next(peticion).pipe(
-    map((evento: HttpEvent<unknown>) => (evento instanceof HttpResponse && evento.body ? evento.clone({ body: desdeContratoServidor(evento.body) }) : evento))
+    map((evento: HttpEvent<unknown>) =>
+      evento instanceof HttpResponse && evento.body && !esBinario(evento.body) ? evento.clone({ body: desdeContratoServidor(evento.body) }) : evento
+    )
   );
 };

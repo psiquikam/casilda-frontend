@@ -36,12 +36,12 @@ describe('AlertaSeguimientoComponent (H-1.1)', () => {
   }
 
   it('persona nueva: informa que no hay atenciones previas', () => {
-    const dom = pintar('TECNICO_APH', { ...BASE, existe: false, nombreCompleto: null });
+    const dom = pintar('ALMA_APH', { ...BASE, existe: false, nombreCompleto: null });
     expect(dom.textContent).toContain('No encontramos atenciones previas');
   });
 
   it('seguimiento activo: muestra la fecha del próximo control y la profesional, sin nada clínico', () => {
-    const dom = pintar('TECNICO_APH', {
+    const dom = pintar('ALMA_APH', {
       ...BASE,
       seguimientoActivo: { proximoSeguimiento: '2026-11-09T10:00:00-05:00', profesional: 'Profesional de prueba' }
     });
@@ -53,7 +53,7 @@ describe('AlertaSeguimientoComponent (H-1.1)', () => {
   });
 
   it('la alerta no ofrece vincular la llamada al caso (RN-ALMA-06)', () => {
-    const dom = pintar('TECNICO_APH', {
+    const dom = pintar('ALMA_APH', {
       ...BASE,
       seguimientoActivo: { proximoSeguimiento: '2026-11-09T10:00:00-05:00', profesional: 'Profesional de prueba' }
     });
@@ -70,7 +70,7 @@ describe('AlertaSeguimientoComponent (H-1.1)', () => {
   });
 
   it('caso cerrado: habilita la contención post-cierre y emite el número del caso', () => {
-    const dom = pintar('TECNICO_APH', { ...BASE, casoCerrado: { numeroCaso: 'CAS-2026-000003', fechaCierre: '2026-10-16T10:00:00-05:00' } });
+    const dom = pintar('ALMA_APH', { ...BASE, casoCerrado: { numeroCaso: 'CAS-2026-000003', fechaCierre: '2026-10-16T10:00:00-05:00' } });
     let emitido = '';
     fixture.componentInstance.contencion.subscribe((n) => (emitido = n));
     const boton = dom.querySelector('button') as HTMLButtonElement;
