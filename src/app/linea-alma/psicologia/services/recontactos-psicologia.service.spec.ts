@@ -1,8 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { environment } from '../../../../environments/environment';
 import { of, throwError } from 'rxjs';
 import { AlmaApiClient } from '../../shared/http/alma-api.client';
 import { ErrorAlma } from '../../shared/http/alma-error';
-import { DetalleResolucionRecontactoDto } from '../../shared/types/alma-psicologia-dto';
+import { DetalleResolucionRecontactoDto, ResolucionRecontactoRequestDto } from '../../shared/types/alma-psicologia-dto';
 import { RecontactosPsicologiaService } from './recontactos-psicologia.service';
 
 /** La resolución de un recontacto se consulta una sola vez por novedad y por sesión. */
@@ -73,5 +76,59 @@ describe('RecontactosPsicologiaService', () => {
     servicio.resolucionDe(ID).subscribe((r) => (recibida = r));
     expect(api.get).toHaveBeenCalledTimes(2);
     expect(recibida!).toEqual(detalle);
+  });
+});
+
+/** G6: método, ruta y cuerpo de `/alma/psicologia/recontactos`, con el cliente real. */
+describe('RecontactosPsicologiaService: contrato HTTP', () => {
+  const BASE = `${environment.apiBaseUrl}/alma`;
+  const ID = 'ALMA-2026-000014';
+  let http: HttpTestingController;
+  let servicio: RecontactosPsicologiaService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    servicio = TestBed.inject(RecontactosPsicologiaService);
+  });
+
+  afterEach(() => http.verify());
+
+  it('listar: GET /psicologia/recontactos sin consulta', () => {
+    servicio.listar().subscribe();
+    const req = http.expectOne(`${BASE}/psicologia/recontactos`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush([]);
+  });
+
+  it('resolver: POST .../resolucion; `estadoAtencion` y `reabrirCaso` viajan solo si el cuerpo los trae', () => {
+    const contencion: ResolucionRecontactoRequestDto = { version: 4, decision: 'CONTENCION_PUNTUAL', numeroCaso: 'CAS-2026-000002', nota: 'Contención.', estadoAtencion: 'CERRADO' };
+    servicio.resolver(ID, contencion).subscribe();
+    const primera = http.expectOne(`${BASE}/psicologia/recontactos/${ID}/resolucion`);
+    expect(primera.request.method).toBe('POST');
+    expect(primera.request.body).toEqual(contencion);
+    primera.flush({});
+
+    const reapertura: ResolucionRecontactoRequestDto = { version: 4, decision: 'VINCULAR_A_CASO', numeroCaso: 'CAS-2026-000003', nota: 'Retoma.', reabrirCaso: true };
+    servicio.resolver(ID, reapertura).subscribe();
+    const segunda = http.expectOne(`${BASE}/psicologia/recontactos/${ID}/resolucion`);
+    expect(segunda.request.body).toEqual(reapertura);
+    segunda.flush({});
+
+    const nuevo: ResolucionRecontactoRequestDto = { version: 4, decision: 'CASO_NUEVO', numeroCaso: null, nota: 'Hechos distintos.' };
+    servicio.resolver(ID, nuevo).subscribe();
+    const tercera = http.expectOne(`${BASE}/psicologia/recontactos/${ID}/resolucion`);
+    expect(Object.keys(tercera.request.body as object).sort()).toEqual(['decision', 'nota', 'numeroCaso', 'version']);
+    tercera.flush({});
+  });
+
+  it('resolucionDe: GET .../resolucion; el `404 RESOLUCION_NO_ENCONTRADA` real se lee como «no tiene»', () => {
+    let resolucion: unknown = 'sin respuesta';
+    servicio.resolucionDe(ID).subscribe((r) => (resolucion = r));
+    const req = http.expectOne(`${BASE}/psicologia/recontactos/${ID}/resolucion`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ codigo: 'RESOLUCION_NO_ENCONTRADA', mensaje: 'x', detalles: {} }, { status: 404, statusText: 'Not Found' });
+    expect(resolucion).toBeNull();
   });
 });
