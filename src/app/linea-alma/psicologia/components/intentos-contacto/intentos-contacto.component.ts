@@ -124,6 +124,10 @@ export class IntentosContactoComponent implements OnInit {
   }
 
   protected etiquetaResultado(codigo: string): string {
+    // El servidor no publica `CONTACTO_EFECTIVO` en `resultados-intento`: es un valor fijo que admite aparte.
+    if (codigo === RESULTADO_CONTACTO_EFECTIVO && !this.resultados().some((r) => r.codigo === codigo)) {
+      return 'Contacto efectivo';
+    }
     return etiquetaDe(this.resultados(), codigo);
   }
 
