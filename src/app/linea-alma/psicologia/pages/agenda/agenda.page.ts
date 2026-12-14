@@ -19,6 +19,13 @@ import { CasosAlmaService } from '../../services/casos-alma.service';
 
 /** Rango inicial de la agenda: de hoy a dos semanas. */
 const DIAS_POR_DEFECTO = 14;
+/** Tope del servidor para el rango de la agenda (`400` con `detalles.desde` si se supera). */
+const MAX_DIAS_RANGO = 92;
+
+/** Días que cubre un rango `YYYY-MM-DD` con los dos extremos incluidos, como lo cuenta el servidor. */
+function diasEntre(desde: string, hasta: string): number {
+  return Math.round((Date.parse(hasta) - Date.parse(desde)) / 86_400_000) + 1;
+}
 
 /**
  * «Mi agenda» — `/linea-alma/psicologia/agenda` (sugerencia de J-1.5): controles programados en
@@ -54,13 +61,14 @@ export class AgendaPage implements OnInit {
   protected readonly etiquetaRecordatorio = ETIQUETA_ESTADO_RECORDATORIO;
   protected readonly desde = signal<Date | null>(diaLocal());
   protected readonly hasta = signal<Date | null>(diaLocal(DIAS_POR_DEFECTO));
-  protected readonly alcance = signal<AlcanceAgenda>('mios');
+  /** Quien solo consulta (Coordinación, Revisión) no tiene casos a su cargo: parte de la agenda de todo el equipo. */
+  protected readonly alcance = signal<AlcanceAgenda>(this.permisos.tiene('alma.psicologia.editar') ? 'mios' : 'todos');
   protected readonly cargando = signal(true);
   protected readonly error = signal(false);
   protected readonly items = signal<AgendaItemDto[]>([]);
   protected readonly vacio = computed(() => !this.cargando() && !this.error() && this.items().length === 0);
-  /** Coordinación y administración (editan en ambos submódulos) ven la agenda de todo el equipo. */
-  protected readonly puedeVerTodos = computed(() => this.permisos.tiene('alma.psicologia.editar') && this.permisos.tiene('alma.aph.editar'));
+  /** La agenda de todo el equipo la puede consultar cualquiera que lea Psicología (acuerdo con Backend del 2026-12-14). */
+  protected readonly puedeVerTodos = computed(() => this.permisos.tiene('alma.psicologia.consultar'));
   private readonly hoy = aFechaDia(new Date());
 
   ngOnInit(): void {
@@ -76,6 +84,10 @@ export class AgendaPage implements OnInit {
     }
     if (desde > hasta) {
       this.notificacion.info('La fecha inicial no puede ser posterior a la final.');
+      return;
+    }
+    if (diasEntre(desde, hasta) > MAX_DIAS_RANGO) {
+      this.notificacion.info(`El rango no puede superar ${MAX_DIAS_RANGO} días. Acorte las fechas e intente de nuevo.`);
       return;
     }
     this.cargando.set(true);

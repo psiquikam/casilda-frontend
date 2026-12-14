@@ -19,6 +19,7 @@ import {
   LUGARES_OCURRENCIA,
   TRIAJES
 } from '../shared/types/alma.types';
+import { LIMITES_EVIDENCIAS_ALMA, tipoEvidenciaAlma } from '../shared/evidencias/evidencias-alma';
 import { internaAbiertaHacia, rutaAbiertaHacia } from '../shared/remisiones/remisiones-abiertas';
 import { AlmaMockStore } from './alma-mock-store';
 import { PeticionMock, RespuestaMock, RutaMock, errorMock, ok, validacion } from './alma-mock-tipos';
@@ -628,7 +629,9 @@ const crearSeguimientoRuta = (p: PeticionMock, s: AlmaMockStore): RespuestaMock 
 
 // ───────────────────────── evidencias ─────────────────────────
 
-const MAX_EVIDENCIAS = 5;
+/** Mismas reglas y códigos del servidor (acuerdo del 2026-12-14): todo o nada. */
+const { maxArchivos: MAX_EVIDENCIAS, maxBytesPorArchivo: MAX_BYTES_EVIDENCIA, maxBytesTotal: MAX_BYTES_EVIDENCIAS } = LIMITES_EVIDENCIAS_ALMA;
+const TIPOS_EVIDENCIA = [...new Set(Object.values(LIMITES_EVIDENCIAS_ALMA.tiposPorExtension))];
 
 const adjuntarEvidencias = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const atencion = buscar(s, p.parametros[0]);
@@ -638,18 +641,31 @@ const adjuntarEvidencias = (p: PeticionMock, s: AlmaMockStore): RespuestaMock =>
   }
   const archivos: File[] = p.cuerpo instanceof FormData ? (p.cuerpo.getAll('evidencias') as File[]) : [];
   if (!archivos.length) return validacion({ evidencias: 'Seleccione al menos un archivo.' });
-  if ((atencion.evidencias ?? []).length + archivos.length > MAX_EVIDENCIAS) {
-    return validacion({ evidencias: `Una atención admite hasta ${MAX_EVIDENCIAS} archivos.` });
+  const guardadas = atencion.evidencias ?? [];
+  if (archivos.some((a) => a.size === 0)) return validacion({ evidencias: 'Hay un archivo vacío.' });
+  const otroTipo = archivos.find((a) => !TIPOS_EVIDENCIA.includes(tipoEvidenciaAlma(a)));
+  if (otroTipo) {
+    return errorMock(415, 'EVIDENCIA_TIPO_NO_PERMITIDO', 'El archivo no tiene un formato permitido.', { permitidos: TIPOS_EVIDENCIA, nombre: otroTipo.name });
+  }
+  const grande = archivos.find((a) => a.size > MAX_BYTES_EVIDENCIA);
+  if (grande) {
+    return errorMock(413, 'EVIDENCIA_DEMASIADO_GRANDE', 'El archivo supera el tamaño permitido.', { maximoBytes: MAX_BYTES_EVIDENCIA, nombre: grande.name });
+  }
+  if (guardadas.reduce((suma, e) => suma + e.tamanoBytes, 0) + archivos.reduce((suma, a) => suma + a.size, 0) > MAX_BYTES_EVIDENCIAS) {
+    return errorMock(413, 'EVIDENCIAS_TOTAL_EXCEDIDO', 'Los archivos de la atención superan el tamaño total permitido.', { maximoBytes: MAX_BYTES_EVIDENCIAS });
+  }
+  if (guardadas.length + archivos.length > MAX_EVIDENCIAS) {
+    return errorMock(422, 'EVIDENCIAS_MAXIMO', `Una atención admite hasta ${MAX_EVIDENCIAS} archivos.`, { maximo: MAX_EVIDENCIAS });
   }
   const ahora = s.ahora().toISOString();
   const nuevas = archivos.map((a) => ({
     idEvidencia: s.siguienteId('EVI'),
     nombre: a.name,
-    tipo: a.type,
+    tipo: tipoEvidenciaAlma(a),
     tamanoBytes: a.size,
     fechaRegistro: ahora
   }));
-  const nueva = guardarVersion(s, atencion, { evidencias: [...(atencion.evidencias ?? []), ...nuevas] });
+  const nueva = guardarVersion(s, atencion, { evidencias: [...guardadas, ...nuevas] });
   s.registrarAuditoria('ATENCION_APH', nueva.idAtencion, p.usuario, 'ACTUALIZACION', `Se adjuntaron ${nuevas.length} archivo(s).`);
   return ok(aVista(nueva), 201);
 };

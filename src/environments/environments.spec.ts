@@ -9,8 +9,9 @@ describe('Entornos desplegables', () => {
     expect(produccion.datosDemostracion).toBeFalse();
     expect(produccion.features.assignmentsPrototype).toBeTrue();
     expect(Object.values(produccion.seguridadPyB.mocks).some(Boolean)).toBeFalse();
-    // Lo que el backend real aún no admite no se muestra ni se envía.
-    expect(produccion.lineaAlma.extensiones).toBeFalse();
+    // `extensiones` va encendida desde el 2026-12-14 (F1-13): el backend ya admite esos campos y servicios.
+    expect(produccion.lineaAlma.extensiones).toBeTrue();
+    // Los bloques del Formulario Violeta siguen apagados: lo que el backend real aún no admite no se muestra ni se envía.
     expect(Object.values(produccion.lineaAlma.bloques).some(Boolean)).toBeFalse();
     // Sin endpoint en el backend, un formulario público que falla no se publica.
     expect(produccion.features.uadQuejaAnonima).toBeFalse();

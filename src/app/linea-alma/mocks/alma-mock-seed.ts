@@ -167,7 +167,7 @@ export const CATALOGOS_SEMILLA: Record<string, ItemCatalogo[]> = {
     ['UAD', 'Unidad de Asuntos Disciplinarios 3-4'],
     ['PSICOORIENTACION_GENERO', 'Psicoorientación con perspectiva de género'],
     ['MASCULINIDADES', 'Programa de masculinidades'],
-    ['NO_ACEPTA_NO_DECIDE', 'No acepta / No toma ninguna decisión en esta sesión'],
+    ['SIN_DECISION', 'No acepta / No toma ninguna decisión en esta sesión'],
     ['NO_APLICA', 'No aplica']
   ),
   'rutas-externas': items(
@@ -186,7 +186,7 @@ export const CATALOGOS_SEMILLA: Record<string, ItemCatalogo[]> = {
     ['PROCURADURIA', 'Procuraduría General de la Nación'],
     ['RUTA_SALUD', 'Ruta de salud'],
     ['OTRA', 'Otra (¿Cuál?)'],
-    ['NO_ACEPTA_NO_DECIDE', 'No acepta / No toma ninguna decisión en esta sesión']
+    ['SIN_DECISION', 'No acepta / No toma ninguna decisión en esta sesión']
   ),
   // Listado acordado por APH durante la llamada.
   'destinos-internos-aph': items(

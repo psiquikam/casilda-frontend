@@ -172,6 +172,8 @@ export interface NovedadPsicologiaDto {
   derivaciones: DerivacionInternaDto[];
   rutasExternas: RutaExternaDto[];
   intentos: IntentoContactoDto[];
+  /** Tope de intentos vigente en el servidor (BE-PI-02). Si no llega, rige `MAX_INTENTOS_CONTACTO`. */
+  maximoIntentos?: number;
   /** Presente cuando se cerró por «No contacto» (se agotaron los intentos) o por contención puntual. */
   cierre: CierreAtencionDto | null;
   gestionSimultanea: boolean;
@@ -437,16 +439,20 @@ export interface RecontactoDto {
   tomadaPor: string | null;
 }
 
-/**
- * El servidor admite además `reabrirCaso` y `estadoAtencion`. El front todavía no los envía:
- * esperan una decisión del equipo (`estado-actual-front-back-2026-11-30.md` §5.3).
- */
+/** Cómo queda la atención nueva tras una contención puntual. Lo decide la profesional. */
+export type EstadoTrasContencion = Extract<EstadoAtencion, 'CERRADO' | 'EN_SEGUIMIENTO'>;
+
+/** Cuerpo de `POST /psicologia/recontactos/{id}/resolucion`. Lo arma `construirResolucion()` (`psicologia/dominio/recontactos.ts`). */
 export interface ResolucionRecontactoRequestDto {
   version: number;
   decision: DecisionRecontacto;
   /** Obligatorio con `VINCULAR_A_CASO` y `CONTENCION_PUNTUAL`. */
   numeroCaso?: string | null;
   nota: string;
+  /** Obligatorio con `CONTENCION_PUNTUAL`; el servidor responde `400` si llega con otra decisión. */
+  estadoAtencion?: EstadoTrasContencion;
+  /** Obligatorio al vincular a un caso `CERRADO`; con un caso activo o con caso nuevo es un `400`. Nunca viaja en `false`. */
+  reabrirCaso?: true;
 }
 
 export interface ResolucionRecontactoRespuestaDto {

@@ -265,7 +265,12 @@ describe('manejadores mock del Formulario Violeta', () => {
 
     it('el PDF de demostración incluye los bloques diligenciados', async () => {
       const r = primerContacto(completo(tomar()));
-      const pdf = llamar('GET', `/casos/${(r.cuerpo as PrimerContactoRespuestaDto).numeroCaso}/pdf`).cuerpo as Blob;
+      const numeroCaso = (r.cuerpo as PrimerContactoRespuestaDto).numeroCaso;
+      // El PDF solo existe con el caso cerrado, igual que en el servidor.
+      expect(llamar('GET', `/casos/${numeroCaso}/pdf`).estado).toBe(422);
+      const version = (llamar('GET', `/casos/${numeroCaso}`).cuerpo as { version: number }).version;
+      expect(llamar('POST', `/casos/${numeroCaso}/cierre`, { version, motivo: 'OBJETIVOS_CUMPLIDOS' }).estado).toBe(200);
+      const pdf = llamar('GET', `/casos/${numeroCaso}/pdf`).cuerpo as Blob;
       const texto = await pdf.text();
       expect(texto).toContain('Relacionada con violencias: Sí');
       expect(texto).toContain('Diagnóstico principal: Z733');

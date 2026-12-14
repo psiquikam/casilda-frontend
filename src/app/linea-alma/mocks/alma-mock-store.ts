@@ -93,7 +93,7 @@ export class AlmaMockStore {
       this.consecutivoCaso = Math.max(this.consecutivoCaso, Number(caso.numeroCaso.slice(-6)));
       this.registrarAuditoria('CASO', caso.numeroCaso, 'Sistema (semilla)', 'CREACION', 'Caso de prueba creado.');
     }
-    for (const novedad of crearNovedadesSemilla(ahora, maximoIntentosContacto(this.bloques))) {
+    for (const novedad of crearNovedadesSemilla(ahora, maximoIntentosContacto())) {
       this.novedades.set(novedad.idAtencion, novedad);
     }
   }

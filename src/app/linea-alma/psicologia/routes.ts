@@ -6,7 +6,7 @@ import { psicologiaHabilitadaGuard } from './psicologia-habilitada.guard';
 /**
  * Rutas del submódulo Psicología — `/linea-alma/psicologia/*` (dueño: Jonathan; cada submódulo
  * edita solo su `routes.ts`, plan §10.2). Permisos según la matriz del plan §11, más la
- * habilitación temporal por rol (`psicologiaHabilitadaGuard`, hoy solo ADMIN).
+ * habilitación por rol (`psicologiaHabilitadaGuard`, lista `ROLES_HABILITADOS_PSICOLOGIA`).
  *
  * Supuesto Q2: mientras no exista `CAS-…`, la novedad se identifica por `idAtencion` (`ALMA-…`);
  * al generarse el caso se redirige a `casos/:numeroCaso`.

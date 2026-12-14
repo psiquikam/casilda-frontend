@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { esErrorAlma, interpretarErrorAlma } from './alma-error';
+import { conCuerpoLegible, esErrorAlma, interpretarErrorAlma } from './alma-error';
 
 function http(status: number, error: unknown = null): HttpErrorResponse {
   return new HttpErrorResponse({ status, error });
@@ -15,6 +15,23 @@ describe('interpretarErrorAlma', () => {
     expect(interpretarErrorAlma(http(422)).tipo).toBe('regla-negocio');
     expect(interpretarErrorAlma(http(400)).tipo).toBe('validacion');
     expect(interpretarErrorAlma(http(503)).tipo).toBe('servidor');
+  });
+
+  it('el límite de consultas (429) tiene trato propio y no se confunde con una falla del servidor', () => {
+    const e = interpretarErrorAlma(http(429, { codigo: 'DEMASIADAS_CONSULTAS', mensaje: 'rate limit' }));
+    expect(e.tipo).toBe('limite');
+    expect(e.mensaje).toContain('Espere un momento');
+    expect(e.mensaje).not.toContain('rate limit');
+  });
+
+  it('conserva el código de los 401 y 403 del servidor (`NO_AUTENTICADO`, `SIN_PERMISO`)', () => {
+    const sinSesion = interpretarErrorAlma(http(401, { codigo: 'NO_AUTENTICADO', mensaje: 'x', detalles: {} }));
+    expect(sinSesion.tipo).toBe('sin-sesion');
+    expect(sinSesion.codigo).toBe('NO_AUTENTICADO');
+    const sinPermiso = interpretarErrorAlma(http(403, { codigo: 'SIN_PERMISO', mensaje: 'x', detalles: {} }));
+    expect(sinPermiso.tipo).toBe('sin-permiso');
+    expect(sinPermiso.codigo).toBe('SIN_PERMISO');
+    expect(sinPermiso.mensaje).toContain('no tiene permiso');
   });
 
   it('usa un mensaje propio y neutro para los códigos de negocio conocidos', () => {
@@ -53,5 +70,26 @@ describe('interpretarErrorAlma', () => {
 
   it('un valor que no es HTTP produce un error genérico en vez de romper', () => {
     expect(interpretarErrorAlma(new Error('boom')).tipo).toBe('servidor');
+  });
+});
+
+describe('conCuerpoLegible', () => {
+  it('convierte en objeto el cuerpo JSON que llegó como Blob', async () => {
+    const original = http(404, new Blob([JSON.stringify({ codigo: 'CASO_NO_ENCONTRADO', mensaje: 'x' })], { type: 'application/json' }));
+    const legible = await conCuerpoLegible(original);
+    const e = interpretarErrorAlma(legible);
+    expect(e.estado).toBe(404);
+    expect(e.codigo).toBe('CASO_NO_ENCONTRADO');
+  });
+
+  it('devuelve el mismo error si el cuerpo no es un Blob o no trae JSON', async () => {
+    const json = http(422, { codigo: 'CASO_CERRADO' });
+    expect(await conCuerpoLegible(json)).toBe(json);
+    const html = http(403, new Blob(['<html></html>'], { type: 'text/html' }));
+    expect(await conCuerpoLegible(html)).toBe(html);
+    const vacio = http(500, new Blob([]));
+    expect(await conCuerpoLegible(vacio)).toBe(vacio);
+    const otro = new Error('boom');
+    expect(await conCuerpoLegible(otro)).toBe(otro);
   });
 });

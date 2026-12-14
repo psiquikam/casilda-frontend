@@ -248,23 +248,18 @@ describe('manejadores mock de Psicología', () => {
       expect((con.cuerpo as NovedadPsicologiaDto).intentos[3].protocolo).toBe('ADICIONAL');
     });
 
-    it('con el noveno intento sin éxito cierra por «No contacto» y ya no admite más (CC 1000000007)', () => {
-      let n = tomar(id(5));
-      // La semilla deja a esta persona a un intento del máximo del entorno; aquí rige el contrato de 9.
-      while (n.intentos.length < 8) {
-        const previo = intento(id(5), n.version, n.intentos.length + 1, { justificacion: 'Intento adicional de prueba.' });
-        expect(previo.estado).toBe(201);
-        n = previo.cuerpo as NovedadPsicologiaDto;
-        expect(n.estado).toBe('PENDIENTE_PSICOLOGIA');
-      }
-      const noveno = intento(id(5), n.version, 9, { justificacion: 'Último intento del protocolo.' });
-      expect(noveno.estado).toBe(201);
-      const cerrada = noveno.cuerpo as NovedadPsicologiaDto;
+    it('con el quinto intento sin éxito cierra por «No contacto» y ya no admite más (CC 1000000007)', () => {
+      const n = tomar(id(5));
+      // La semilla deja a esta persona a un intento del máximo del protocolo.
+      expect(n.intentos.length).toBe(4);
+      const quinto = intento(id(5), n.version, 5, { justificacion: 'Último intento del protocolo.' });
+      expect(quinto.estado).toBe(201);
+      const cerrada = quinto.cuerpo as NovedadPsicologiaDto;
       expect(cerrada.estado).toBe('CERRADO');
       expect(cerrada.cierre?.motivo).toBe('NO_CONTACTO');
-      expect(cerrada.intentos.length).toBe(9);
-      const decimo = intento(id(5), cerrada.version, 10, { justificacion: 'Otro más.' });
-      expect(codigo(decimo)).toBe('NOVEDAD_CERRADA');
+      expect(cerrada.intentos.length).toBe(5);
+      const sexto = intento(id(5), cerrada.version, 6, { justificacion: 'Otro más.' });
+      expect(codigo(sexto)).toBe('NOVEDAD_CERRADA');
       expect(novedad(id(5)).tomadaPorMi).toBeTrue();
     });
   });
@@ -363,7 +358,7 @@ describe('manejadores mock de Psicología', () => {
       const nuevo = r.cuerpo as CasoDto;
       expect(nuevo.numeroSeguimientos).toBe(5);
       expect(nuevo.estado).toBe('ACTIVO');
-      expect(nuevo.seguimientos.at(-1)?.recordatorio?.estado).toBe('ENVIADO');
+      expect(nuevo.seguimientos.at(-1)?.recordatorio).toEqual(jasmine.objectContaining({ estado: 'PENDIENTE', fechaEnvio: null }));
       expect(nuevo.proximoControl).toBeTruthy();
     });
 
@@ -422,8 +417,13 @@ describe('manejadores mock de Psicología', () => {
       expect(consulta.seguimientoActivo.activo).toBeFalse();
     });
 
-    it('el PDF se entrega como archivo', () => {
-      const r = llamar('GET', `/casos/${caso2}/pdf`);
+    it('el PDF se entrega como archivo solo con el caso cerrado', () => {
+      const activo = llamar('GET', `/casos/${caso2}/pdf`);
+      expect(activo.estado).toBe(422);
+      expect((activo.cuerpo as { codigo: string }).codigo).toBe('PDF_NO_DISPONIBLE');
+      expect((llamar('GET', `/casos/${caso2}`).cuerpo as CasoDto).pdfDisponible).toBeFalse();
+
+      const r = llamar('GET', `/casos/CAS-${anio}-000003/pdf`);
       expect(r.estado).toBe(200);
       expect(r.cuerpo instanceof Blob).toBeTrue();
       expect((r.cuerpo as Blob).type).toBe('application/pdf');

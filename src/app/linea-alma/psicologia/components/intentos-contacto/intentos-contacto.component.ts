@@ -30,7 +30,7 @@ import { NovedadPsicologia, NovedadesPsicologiaService } from '../../services/no
  * Protocolo de intentos de contacto (J-1.3, `RF-ALMA-PSI-002`, `RN-ALMA-03`).
  *
  * Intentos con fecha, hora, resultado (catálogo), protocolo y **nota independiente**, hasta el máximo
- * vigente: 9, o 5 con la bandera `cierreQuintoIntento` (`maximoIntentosContacto()`). Contador
+ * vigente (5, `maximoIntentosContacto()`). Contador
  * `n/máximo`; desde el 4.º se exige justificación; advertencia suave si repite día u horario del
  * intento anterior (la validación dura la hace el Backend, Q11). Con el último sin éxito el
  * servidor cierra por «No contacto» y la UI lo refleja. El historial es de solo agregar. La

@@ -14,6 +14,7 @@ export type TipoErrorAlma =
   | 'conflicto'
   | 'regla-negocio'
   | 'validacion'
+  | 'limite'
   | 'red'
   | 'servidor';
 
@@ -58,7 +59,7 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   CONTACTO_EFECTIVO_REQUERIDO: 'Registre primero el contacto efectivo con la persona.',
   REMISION_YA_ABIERTA: 'Ya hay una remisión abierta a ese destino. Agregue una novedad a la existente en lugar de crear otra.',
   CONTROL_NO_PROGRAMADO: 'Este caso no tiene un control programado.',
-  PDF_NO_DISPONIBLE: 'El PDF del caso todavía no está disponible. Intente de nuevo en unos minutos.'
+  PDF_NO_DISPONIBLE: 'El PDF se puede descargar cuando el caso esté cerrado.'
 };
 
 const MENSAJES_POR_ESTADO: Record<number, string> = {
@@ -67,7 +68,8 @@ const MENSAJES_POR_ESTADO: Record<number, string> = {
   403: 'Su perfil no tiene permiso para esta acción.',
   404: 'No encontramos lo que buscaba. Es posible que ya no exista o que el código esté mal escrito.',
   409: 'La información cambió mientras trabajaba. Cargamos la versión más reciente.',
-  422: 'No fue posible completar la acción con los datos actuales. Revise la información e intente de nuevo.'
+  422: 'No fue posible completar la acción con los datos actuales. Revise la información e intente de nuevo.',
+  429: 'Hay muchas consultas seguidas. Espere un momento e intente de nuevo; lo que escribió sigue en pantalla.'
 };
 
 const MENSAJE_SERVIDOR = 'Tuvimos un problema de nuestro lado. Intente de nuevo en unos minutos; lo que escribió no se perdió.';
@@ -81,6 +83,7 @@ function tipoPorEstado(estado: number): TipoErrorAlma {
   if (estado === 409) return 'conflicto';
   if (estado === 422) return 'regla-negocio';
   if (estado === 400) return 'validacion';
+  if (estado === 429) return 'limite';
   return 'servidor';
 }
 
@@ -130,6 +133,29 @@ export function interpretarErrorAlma(error: unknown): ErrorAlma {
     cuerpo['detalles'] && typeof cuerpo['detalles'] === 'object' ? (cuerpo['detalles'] as Record<string, unknown>) : {};
 
   return { estado, tipo, codigo, mensaje, detalles, camposInvalidos: extraerCamposInvalidos(cuerpo) };
+}
+
+/**
+ * Error de una descarga (`responseType: 'blob'`): Angular entrega el cuerpo como `Blob` aunque el
+ * servidor haya respondido JSON, y así no se le puede leer el `codigo`. Devuelve el mismo error con
+ * el cuerpo ya interpretado; si no es un `Blob` o no trae JSON, lo devuelve intacto.
+ */
+export async function conCuerpoLegible(error: unknown): Promise<unknown> {
+  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) return error;
+  try {
+    const cuerpo: unknown = JSON.parse(await error.error.text());
+    if (!cuerpo || typeof cuerpo !== 'object') return error;
+    return new HttpErrorResponse({
+      error: cuerpo,
+      headers: error.headers,
+      status: error.status,
+      statusText: error.statusText,
+      url: error.url ?? undefined
+    });
+  } catch {
+    // Cuerpo vacío, HTML o binario: se clasifica por el estado HTTP.
+    return error;
+  }
 }
 
 export function esErrorAlma(valor: unknown): valor is ErrorAlma {

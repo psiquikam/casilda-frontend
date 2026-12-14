@@ -396,7 +396,27 @@ describe('manejadores mock de APH', () => {
 
       const demasiados = new FormData();
       for (let i = 0; i < 5; i++) demasiados.append('evidencias', new File(['x'], `a${i}.pdf`, { type: 'application/pdf' }));
-      expect(llamar('POST', `/atenciones-aph/${a.idAtencion}/evidencias`, demasiados).estado).toBe(400);
+      const rechazo = llamar('POST', `/atenciones-aph/${a.idAtencion}/evidencias`, demasiados);
+      expect(rechazo.estado).toBe(422);
+      expect((rechazo.cuerpo as { codigo: string }).codigo).toBe('EVIDENCIAS_MAXIMO');
+    });
+
+    it('rechaza las evidencias con los códigos del servidor: tipo, tamaño por archivo y tamaño total', () => {
+      const a = crearBorrador();
+      const subir = (...archivos: File[]) => {
+        const cuerpo = new FormData();
+        archivos.forEach((archivo) => cuerpo.append('evidencias', archivo));
+        const r = llamar('POST', `/atenciones-aph/${a.idAtencion}/evidencias`, cuerpo);
+        return { estado: r.estado, codigo: (r.cuerpo as { codigo?: string }).codigo };
+      };
+      const pdf = (nombre: string, megas: number) => new File([new Uint8Array(megas * 1024 * 1024)], nombre, { type: 'application/pdf' });
+
+      expect(subir(new File(['x'], 'video.mp4', { type: 'video/mp4' }))).toEqual({ estado: 415, codigo: 'EVIDENCIA_TIPO_NO_PERMITIDO' });
+      expect(subir(pdf('grande.pdf', 11))).toEqual({ estado: 413, codigo: 'EVIDENCIA_DEMASIADO_GRANDE' });
+      expect(subir(pdf('a.pdf', 9), pdf('b.pdf', 9), pdf('c.pdf', 9))).toEqual({ estado: 413, codigo: 'EVIDENCIAS_TOTAL_EXCEDIDO' });
+      expect(subir(new File([], 'vacio.pdf', { type: 'application/pdf' }))).toEqual({ estado: 400, codigo: 'VALIDACION' });
+      // Todo o nada: ningún rechazo dejó archivos guardados.
+      expect((llamar('GET', `/atenciones-aph/${a.idAtencion}`).cuerpo as AtencionAphDto).evidencias).toEqual([]);
     });
   });
 
@@ -410,7 +430,7 @@ describe('manejadores mock de APH', () => {
       const a = enGestion();
       const base = { tipoContexto: 'ATENCION_APH', idContexto: a.idAtencion };
       expect(llamar('POST', '/derivaciones/internas', { ...base, destino: 'NO_APLICA' }).estado).toBe(201);
-      expect(llamar('POST', '/rutas-externas', { ...base, entidad: 'NO_ACEPTA_NO_DECIDE', fechaActivacion: '2026-11-06' }).estado).toBe(201);
+      expect(llamar('POST', '/rutas-externas', { ...base, entidad: 'SIN_DECISION', fechaActivacion: '2026-11-06' }).estado).toBe(201);
     });
 
     it('acepta destinos del listado de APH y del completo', () => {

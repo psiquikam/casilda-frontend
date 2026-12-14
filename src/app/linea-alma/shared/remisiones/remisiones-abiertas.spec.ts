@@ -10,7 +10,7 @@ describe('remisiones abiertas (punto 9)', () => {
 
   it('«No acepta» y «No aplica» son constancias: nunca entran en conflicto', () => {
     expect(internaAbiertaHacia([{ destino: 'NO_APLICA', estado: 'ENVIADA' }], 'NO_APLICA')).toBeNull();
-    expect(rutaAbiertaHacia([{ entidad: 'NO_ACEPTA_NO_DECIDE', estado: 'ACTIVADA' }], 'NO_ACEPTA_NO_DECIDE')).toBeNull();
+    expect(rutaAbiertaHacia([{ entidad: 'SIN_DECISION', estado: 'ACTIVADA' }], 'SIN_DECISION')).toBeNull();
   });
 
   it('una ruta externa activada o en seguimiento bloquea otra a la misma entidad', () => {

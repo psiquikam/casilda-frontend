@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, output, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { ACEPTA_EVIDENCIAS, LIMITES_EVIDENCIAS, validarEvidencias } from '../../../../services/reporte-caso.service';
+import { ACEPTA_EVIDENCIAS_ALMA, LIMITES_EVIDENCIAS_ALMA, validarEvidenciasAlma } from '../../evidencias/evidencias-alma';
 import { EvidenciaAtencionDto } from '../../types/alma-dto';
 
 /**
  * «Evidencias y documentos adjuntos (opcional)» de la atención.
  *
  * Es controlado: el padre es dueño de la lista de archivos **por subir** (`archivos`) y de los que
- * **ya están guardados** (`guardadas`); este componente solo valida y muestra. Usa los mismos
- * límites y formatos que el reporte de caso (`LIMITES_EVIDENCIAS`), de modo que lo que se acepta
- * aquí lo acepta también el servidor.
+ * **ya están guardados** (`guardadas`); este componente solo valida y muestra. Los límites y
+ * formatos son los propios de Línea Alma (`LIMITES_EVIDENCIAS_ALMA`), iguales a los del servidor, y
+ * cuentan también lo ya guardado.
  */
 @Component({
   selector: 'app-evidencias-adjuntas',
@@ -19,7 +19,8 @@ import { EvidenciaAtencionDto } from '../../types/alma-dto';
     <section class="evi" aria-labelledby="evi-titulo">
       <h3 id="evi-titulo" class="evi__titulo spyb-seccion-titulo">Evidencias y documentos adjuntos <span class="evi__opcional">(opcional)</span></h3>
       <p class="evi__ayuda" id="evi-ayuda">
-        Formatos: {{ limites.descripcionFormatos }}. Hasta {{ limites.maxArchivos }} archivos.
+        Formatos: {{ limites.descripcionFormatos }}. Hasta {{ limites.maxArchivos }} archivos, de máximo {{ megas(limites.maxBytesPorArchivo) }} cada uno y
+        {{ megas(limites.maxBytesTotal) }} en total.
       </p>
 
       @if (!soloLectura()) {
@@ -90,8 +91,8 @@ export class EvidenciasAdjuntasComponent {
   readonly soloLectura = input(false);
   readonly quitarGuardada = output<string>();
 
-  protected readonly limites = LIMITES_EVIDENCIAS;
-  protected readonly acepta = ACEPTA_EVIDENCIAS;
+  protected readonly limites = LIMITES_EVIDENCIAS_ALMA;
+  protected readonly acepta = ACEPTA_EVIDENCIAS_ALMA;
   protected readonly error = signal<string | null>(null);
   protected readonly totalActual = computed(() => this.guardadas().length + this.archivos().length);
 
@@ -101,10 +102,7 @@ export class EvidenciasAdjuntasComponent {
     entrada.value = '';
     if (!nuevos.length) return;
     const candidatos = [...this.archivos(), ...nuevos];
-    const falla =
-      this.guardadas().length + candidatos.length > this.limites.maxArchivos
-        ? `Una atención admite hasta ${this.limites.maxArchivos} archivos.`
-        : validarEvidencias(candidatos);
+    const falla = validarEvidenciasAlma(candidatos, this.guardadas());
     if (falla) {
       this.error.set(falla);
       return;
@@ -116,6 +114,10 @@ export class EvidenciasAdjuntasComponent {
   protected quitarPendiente(indice: number): void {
     this.error.set(null);
     this.archivos.update((lista) => lista.filter((_, i) => i !== indice));
+  }
+
+  protected megas(bytes: number): string {
+    return `${Math.round(bytes / 1_048_576)} MB`;
   }
 
   protected tamano(bytes: number): string {

@@ -34,6 +34,7 @@ import { ContencionPostCierreFormComponent } from '../../../shared/components/co
 import { EvidenciasAdjuntasComponent } from '../../../shared/components/evidencias-adjuntas/evidencias-adjuntas.component';
 import { PanelDerivacionesComponent } from '../../../shared/components/panel-derivaciones/panel-derivaciones.component';
 import { CatalogosAlmaService } from '../../../shared/catalogos/catalogos-alma.service';
+import { mensajeErrorEvidencia } from '../../../shared/evidencias/evidencias-alma';
 import { ErrorAlma } from '../../../shared/http/alma-error';
 import { aplicarErroresServidor, mensajeDeError } from '../../../shared/http/errores-servidor';
 import { AlmaPermisosService } from '../../../shared/permisos/alma-permisos.service';
@@ -478,7 +479,7 @@ export class NuevaAtencionPage implements OnInit, ConCambiosPendientes {
       },
       error: (e: ErrorAlma) => {
         this.guardando.set(false);
-        this.notificacion.error(`La atención se guardó, pero no pudimos subir los archivos. ${e.mensaje}`, e);
+        this.notificacion.error(`La atención se guardó, pero no pudimos subir los archivos. ${mensajeErrorEvidencia(e)}`, e);
       }
     });
   }

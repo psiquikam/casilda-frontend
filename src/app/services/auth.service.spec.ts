@@ -147,6 +147,94 @@ describe('AuthService', () => {
     });
   });
 
+  describe('roles de Línea Alma (catálogo del 2026-12-14)', () => {
+    const alma = (codigo: string, nombre: string): UserSession => ({
+      email: 'alma@udea.edu.co',
+      nombre: 'Persona de prueba',
+      rol: nombre,
+      roles: [codigo],
+      authorities: [`ROLE_${codigo}`],
+      token: jwt(Math.floor(Date.now() / 1000) + 3600)
+    });
+    const CASOS: readonly [string, string][] = [
+      ['ALMA_APH', 'Profesional APH'],
+      ['ALMA_PSICOLOGIA', 'Psicología Línea Alma'],
+      ['ALMA_COORDINACION', 'Coordinación Alma']
+    ];
+
+    it('reconoce cada código exacto, con el nombre que trae el login, sin confundirlo con otro rol', () => {
+      const service = createService();
+      for (const [codigo, nombre] of CASOS) {
+        service.currentUser = alma(codigo, nombre);
+        expect(service.getRoleCode()).withContext(codigo).toBe(codigo);
+        expect(service.getRoleName()).withContext(codigo).toBe(nombre);
+        for (const [otro] of CASOS) {
+          expect(service.hasRole(otro)).withContext(`${codigo} frente a ${otro}`).toBe(otro === codigo);
+        }
+        expect(service.isCoordinador()).withContext(codigo).toBeFalse();
+        expect(service.isProfesional()).withContext(codigo).toBeFalse();
+        expect(service.isAdmin()).withContext(codigo).toBeFalse();
+        expect(service.isSoloLineaAlma()).withContext(codigo).toBeTrue();
+      }
+    });
+
+    it('los reconoce también solo por `authorities` o solo por el nombre', () => {
+      const service = createService();
+      service.currentUser = { ...alma('ALMA_COORDINACION', 'Coordinación Alma'), roles: [] };
+      expect(service.hasRole('ALMA_COORDINACION')).toBeTrue();
+      expect(service.isCoordinador()).toBeFalse();
+      service.currentUser = { ...alma('ALMA_PSICOLOGIA', 'Psicología Línea Alma'), roles: [], authorities: [] };
+      expect(service.hasRole('ALMA_PSICOLOGIA')).toBeTrue();
+      expect(service.isProfesional()).toBeFalse();
+    });
+
+    it('una sesión guardada con el código anterior `TECNICO_APH` opera como ALMA_APH', () => {
+      localStorage.setItem('userSession', JSON.stringify(alma('TECNICO_APH', 'Técnico APH')));
+      const service = createService();
+      expect(service.isAuthenticated()).toBeTrue();
+      expect(service.hasRole('ALMA_APH')).toBeTrue();
+      expect(service.isAlmaAph()).toBeTrue();
+      expect(service.getRoleCode()).toBe('ALMA_APH');
+    });
+
+    it('conserva la sesión de cada rol de Línea Alma al recargar', () => {
+      for (const [codigo, nombre] of CASOS) {
+        TestBed.resetTestingModule();
+        localStorage.setItem('userSession', JSON.stringify(alma(codigo, nombre)));
+        const service = createService();
+        expect(service.isAuthenticated()).withContext(codigo).toBeTrue();
+        expect(service.hasRole(codigo)).withContext(codigo).toBeTrue();
+      }
+    });
+
+    it('Coordinador y Profesional del Equipo de Atención no pasan por roles de Línea Alma, ni al revés', () => {
+      const service = createService();
+      service.currentUser = session(Math.floor(Date.now() / 1000) + 3600, 'Coordinador');
+      expect(service.hasRole('ALMA_COORDINACION')).toBeFalse();
+      expect(service.isCoordinador()).toBeTrue();
+      expect(service.isSoloLineaAlma()).toBeFalse();
+      service.currentUser = session(Math.floor(Date.now() / 1000) + 3600, 'Profesional');
+      expect(service.hasRole('ALMA_PSICOLOGIA')).toBeFalse();
+      expect(service.hasRole('ALMA_APH')).toBeFalse();
+      expect(service.isProfesional()).toBeTrue();
+    });
+
+    it('con un rol de otro módulo además del de Línea Alma, la sesión no es «solo Línea Alma»', () => {
+      const service = createService();
+      service.currentUser = { ...alma('ALMA_COORDINACION', 'Coordinación Alma'), roles: ['ALMA_COORDINACION', 'REVISOR'] };
+      expect(service.isSoloLineaAlma()).toBeFalse();
+      expect(service.isRevisor()).toBeTrue();
+    });
+
+    it('los códigos de los demás módulos siguen resolviéndose igual', () => {
+      const service = createService();
+      for (const codigo of ['ADMIN', 'COORDINADOR', 'PROFESIONAL', 'REVISOR', 'USUARIO', 'GESTOR_CONTENIDO', 'SPB_COORDINACION', 'SPB_ANALISTA', 'SPB_CENTRAL', 'SPB_VIGILANTE', 'UAD_COORDINACION', 'UAD_EQUIPO_3', 'UAD_EQUIPO_4']) {
+        service.currentUser = { ...alma(codigo, codigo), rol: codigo };
+        expect(service.getRoleCode()).withContext(codigo).toBe(codigo);
+      }
+    });
+  });
+
   describe('rol Gestor de contenidos (rol_id 6)', () => {
     // Forma real del login: `rol` trae el nombre y `roles` el código.
     const sesionGestor = (): UserSession => ({

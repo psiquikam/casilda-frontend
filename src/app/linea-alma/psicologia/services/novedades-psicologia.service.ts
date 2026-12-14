@@ -4,13 +4,12 @@ import { AlmaApiClient } from '../../shared/http/alma-api.client';
 import { PersonaAtencionDto } from '../../shared/types/alma-dto';
 import {
   IntentoContactoCrearDto,
-  IntentoContactoDto,
   NovedadPsicologiaDto,
   PrimerContactoRequestDto,
   PrimerContactoRespuestaDto,
   ReservaCasoDto
 } from '../../shared/types/alma-psicologia-dto';
-import { ResumenIntentos, resumenIntentos } from '../dominio/protocolo-intentos';
+import { ResumenIntentos, maximoIntentosContacto, resumenIntentos } from '../dominio/protocolo-intentos';
 
 /** Novedad lista para la vista: el DTO más lo que las pantallas preguntan a cada rato. */
 export type NovedadPsicologia = NovedadPsicologiaDto & {
@@ -27,8 +26,10 @@ export function aNovedad(dto: NovedadPsicologiaDto): NovedadPsicologia {
     ...dto,
     nombreCompleto: [dto.persona.nombres, dto.persona.apellidos].filter(Boolean).join(' ') || 'Sin nombre registrado',
     pendiente: dto.estado === 'PENDIENTE_PSICOLOGIA',
-    intentosResumen: resumenIntentos(dto.intentos),
-    cerradaPorNoContacto: dto.estado === 'CERRADO' && dto.cierre?.motivo === 'NO_CONTACTO'
+    // El tope lo fija el servidor; sin el dato rige el del front (los dos valen 5).
+    intentosResumen: resumenIntentos(dto.intentos, dto.maximoIntentos ?? maximoIntentosContacto()),
+    // El motivo «No contacto» también existe para cerrar un caso: si el cierre trae `numeroCaso`, lo heredó del caso.
+    cerradaPorNoContacto: dto.estado === 'CERRADO' && dto.cierre?.motivo === 'NO_CONTACTO' && !dto.cierre.numeroCaso
   };
 }
 
@@ -48,10 +49,6 @@ export class NovedadesPsicologiaService {
 
   liberar(idAtencion: string, version: number): Observable<NovedadPsicologia> {
     return this.api.post<NovedadPsicologiaDto>(`/bandeja/psicologia/${idAtencion}/liberar`, { version }).pipe(map(aNovedad));
-  }
-
-  listarIntentos(idAtencion: string): Observable<IntentoContactoDto[]> {
-    return this.api.get<IntentoContactoDto[]>(`/psicologia/novedades/${idAtencion}/intentos`);
   }
 
   /** Registra un intento. Devuelve la novedad completa: con el último del protocolo sin éxito el servidor la cierra por «No contacto». */

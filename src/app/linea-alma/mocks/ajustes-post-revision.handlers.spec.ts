@@ -373,14 +373,6 @@ describe('manejadores mock: ajustes post-revisión de Psicología', () => {
       expect(codigo(sexto)).toBe('INTENTOS_AGOTADOS');
       expect(detalles(sexto)['maximo']).toBe(5);
     });
-
-    it('con la bandera apagada el quinto intento no cierra: rige el máximo de 9', () => {
-      almaMockStore.bloques = { ...almaMockStore.bloques, cierreQuintoIntento: false };
-      tomar(idCuatroIntentos);
-      const quinto = fallido(idCuatroIntentos);
-      expect(quinto.estado).toBe(201);
-      expect((quinto.cuerpo as NovedadPsicologiaDto).estado).toBe('PENDIENTE_PSICOLOGIA');
-    });
   });
 
   describe('con las banderas apagadas rige el contrato de siempre', () => {

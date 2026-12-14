@@ -126,7 +126,7 @@ function seguimientosDe(ahora: Date, p: ParametrosCaso): SeguimientoDto[] {
       deseaContinuar,
       proximoControl: deseaContinuar ? new Date(fecha.getTime() + 7 * DIA).toISOString() : null,
       recordatorio: deseaContinuar
-        ? { estado: p.correo ? 'ENVIADO' : 'SIN_CORREO', correo: p.correo ?? null, fechaEnvio: p.correo ? fecha.toISOString() : null }
+        ? { estado: p.correo ? 'PENDIENTE' : 'SIN_CORREO', correo: p.correo ?? null, fechaEnvio: null }
         : null,
       autor: 'Profesional de prueba'
     };
@@ -179,7 +179,7 @@ function caso(ahora: Date, p: ParametrosCaso): CasoDto {
       ? { motivo: p.cierre.motivo, observacion: null, fecha: new Date(ahora.getTime() - p.cierre.diasDesdeCierre * DIA).toISOString(), autor: 'Profesional de prueba' }
       : null,
     gestionSimultanea: p.gestionSimultanea ?? false,
-    pdfDisponible: true,
+    pdfDisponible: !!p.cierre,
     fechaActualizacion: ahora.toISOString()
   };
 }

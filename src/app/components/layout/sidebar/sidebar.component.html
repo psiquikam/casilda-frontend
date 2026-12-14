@@ -153,7 +153,7 @@
       <hr class="nav-divider">
     }
 
-    <!-- 3. LÍNEA ALMA (Admin, Coordinador, Profesional, Técnico APH y Revisor; cada enlace según su permiso) -->
+    <!-- 3. LÍNEA ALMA (roles ALMA_*, Revisor y Admin; cada enlace según su permiso) -->
     @if (alma.tieneAlguno(['alma.aph.crear', 'alma.aph.bandeja']) || alma.psicologiaHabilitada()) {
       <div class="nav-section">
         <button type="button" id="toggle-alma" class="section-toggle" (click)="toggleSection('alma')"
@@ -180,7 +180,7 @@
                 <span class="nav-item__text">Remisiones recibidas</span>
               </a>
             }
-            <!-- Psicología: despliegue controlado por rol (`ROLES_HABILITADOS_PSICOLOGIA`, hoy solo ADMIN) -->
+            <!-- Psicología: roles de `ROLES_HABILITADOS_PSICOLOGIA` -->
             @if (alma.psicologiaHabilitada()) {
               <a routerLink="/linea-alma/psicologia/bandeja" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
                 <mat-icon class="nav-item__icon" aria-hidden="true">psychology</mat-icon>
@@ -255,7 +255,7 @@
     }
 
     <!-- 4. UAD EQUIPO 3 Y 4 (Funcionarios) -->
-    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isTecnicoAph()) {
+    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma()) {
       <div class="nav-section">
         <button type="button" id="toggle-uad" class="section-toggle" (click)="toggleSection('uad')"
           [attr.aria-expanded]="isExpanded('uad')" aria-controls="section-uad">
@@ -324,7 +324,7 @@
 
     <!-- 6. RUTA VIOLETA (Funcionalidad transversal institucional) -->
     <!-- El gestor de contenidos no gestiona casos: la ruta no le corresponde. -->
-    @if (features.publicTrackingPrototype && !auth.isUsuario() && !auth.isGestorContenido() && !auth.isTecnicoAph()) {
+    @if (features.publicTrackingPrototype && !auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma()) {
       <div class="nav-section">
         <button type="button" id="toggle-violeta" class="section-toggle" (click)="toggleSection('violeta')"
           [attr.aria-expanded]="isExpanded('violeta')" aria-controls="section-violeta">

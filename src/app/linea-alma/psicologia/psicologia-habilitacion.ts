@@ -1,15 +1,15 @@
 import { RolAlma } from '../shared/permisos/alma-permisos';
 
 /**
- * Habilitación **temporal** del submódulo Psicología en el front.
+ * Roles que ven y entran al submódulo Psicología en el front.
  *
- * La matriz de permisos (`shared/permisos/alma-permisos.ts`, plan §11) ya da acceso a Psicología
- * a ADMIN, COORDINADOR, PROFESIONAL y REVISOR. Mientras el equipo define a quién más se le
- * habilita la visualización del módulo Línea Alma con sus submódulos, **solo ADMIN** ve y entra a
- * las pantallas de Psicología. Para abrirlo a otro rol basta con añadirlo aquí: menú, catálogo de
- * navegación y guard leen esta lista. El Backend sigue siendo la autoridad (403).
+ * Decisión del Tech Lead (2026-12-14): `ADMIN` y `ALMA_PSICOLOGIA` editan; `ALMA_COORDINACION` y
+ * `REVISOR` consultan. Qué puede hacer cada uno dentro lo decide la matriz
+ * (`shared/permisos/alma-permisos.ts`); esta lista solo abre la puerta, y permite cerrarla a un rol
+ * sin tocar la matriz. Menú, catálogo de navegación y guard la leen. El Backend sigue siendo la
+ * autoridad (403).
  */
-export const ROLES_HABILITADOS_PSICOLOGIA: readonly RolAlma[] = ['ADMIN'];
+export const ROLES_HABILITADOS_PSICOLOGIA: readonly RolAlma[] = ['ADMIN', 'ALMA_PSICOLOGIA', 'ALMA_COORDINACION', 'REVISOR'];
 
 export function psicologiaHabilitadaPara(roles: readonly string[]): boolean {
   return roles.some((rol) => (ROLES_HABILITADOS_PSICOLOGIA as readonly string[]).includes(rol));

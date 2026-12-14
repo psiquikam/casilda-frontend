@@ -3,8 +3,8 @@
     <div>
       <h1 class="rec__titulo">Recontactos por resolver — Línea Alma</h1>
       <p class="rec__intro">
-        Personas con un caso activo que volvieron a comunicarse con APH. Cada llamada genera una atención nueva y el sistema nunca la vincula
-        por su cuenta: la decisión es de Psicología.
+        Personas con un caso, activo o cerrado, que volvieron a comunicarse con APH. Cada llamada genera una atención nueva y el sistema
+        nunca la vincula por su cuenta: la decisión es de Psicología.
       </p>
     </div>
     <a class="boton boton--secundario" routerLink="/linea-alma/psicologia/bandeja">
@@ -81,7 +81,7 @@
             </article>
             @for (c of r.casosDisponibles; track c.numeroCaso) {
               <article class="rec__columna rec__columna--caso" [attr.aria-labelledby]="'rec-caso-' + c.numeroCaso">
-                <h3 [id]="'rec-caso-' + c.numeroCaso"><mat-icon aria-hidden="true">folder_shared</mat-icon> Caso activo {{ c.numeroCaso }}</h3>
+                <h3 [id]="'rec-caso-' + c.numeroCaso"><mat-icon aria-hidden="true">folder_shared</mat-icon> Caso {{ c.estado === 'CERRADO' ? 'cerrado' : 'activo' }} {{ c.numeroCaso }}</h3>
                 <dl>
                   <div><dt>Abierto</dt><dd>{{ c.fechaApertura | date: 'd MMM y' }}</dd></div>
                   <div><dt>Estado</dt><dd>{{ etiquetaEstadoCaso[c.estado] }}</dd></div>
@@ -117,6 +117,37 @@
                 </p>
               }
               @if (error_('decision', 'La decisión'); as e) { <p class="rec__error" role="alert">{{ e }}</p> }
+
+              @if (pideEstado()) {
+                <fieldset class="rec__condicional">
+                  <legend id="rec-estado-titulo">¿Cómo queda la atención nueva?</legend>
+                  <mat-radio-group class="rec__decisiones" formControlName="estadoAtencion" aria-labelledby="rec-estado-titulo">
+                    @for (estado of estadosTrasContencion; track estado.valor) {
+                      <mat-radio-button [value]="estado.valor">
+                        <span class="rec__decision-titulo">{{ estado.titulo }}</span>
+                        <span class="rec__decision-texto">{{ estado.texto }}</span>
+                      </mat-radio-button>
+                    }
+                  </mat-radio-group>
+                  @if (error_('estadoAtencion', 'El estado de la atención'); as e) { <p class="rec__error" role="alert">{{ e }}</p> }
+                </fieldset>
+              }
+
+              @if (pideReapertura()) {
+                <div class="rec__condicional">
+                  <p class="casilda-alerta casilda-alerta--precaucion" role="note">
+                    <mat-icon aria-hidden="true">lock_open</mat-icon>
+                    <span>
+                      El caso <strong>{{ casoUnico()?.numeroCaso }}</strong> está cerrado. Vincular esta atención lo reabre: vuelve a quedar activo y
+                      admite seguimientos. Si solo necesita dejar constancia de la llamada, use la contención puntual.
+                    </span>
+                  </p>
+                  <mat-checkbox formControlName="reabrirCaso">Confirmo que el caso {{ casoUnico()?.numeroCaso }} se reabre</mat-checkbox>
+                  @if (form.controls.reabrirCaso.touched && form.controls.reabrirCaso.invalid) {
+                    <p class="rec__error" role="alert">Confirme la reapertura del caso o elija otra decisión.</p>
+                  }
+                </div>
+              }
 
               <mat-form-field appearance="outline">
                 <mat-label>Nota de la decisión</mat-label>

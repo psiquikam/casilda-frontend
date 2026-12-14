@@ -1,5 +1,10 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { SIN_BLOQUES, TODOS_LOS_BLOQUES } from '../bloques/bloques-alma';
-import { aContratoServidor, desdeContratoServidor } from './alma-contrato.interceptor';
+import { AlmaApiClient } from './alma-api.client';
+import { aContratoServidor, almaContratoInterceptor, desdeContratoServidor } from './alma-contrato.interceptor';
+import { ErrorAlma } from './alma-error';
 
 /** Contrato real del backend (rama `feat/psicologia-bandeja-novedades`): nombres separados y lista cerrada de campos. */
 describe('almaContratoInterceptor', () => {
@@ -122,6 +127,73 @@ describe('almaContratoInterceptor', () => {
     it('deja igual lo que ya trae `nombres` o no tiene nombres', () => {
       expect(desdeContratoServidor({ persona: { nombres: 'Ya viene' } })).toEqual({ persona: { nombres: 'Ya viene' } });
       expect(desdeContratoServidor([1, 'a', null])).toEqual([1, 'a', null]);
+    });
+
+    it('no recorre ni copia el contenido binario', () => {
+      const archivo = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+      expect(desdeContratoServidor(archivo)).toBe(archivo);
+      expect(aContratoServidor(archivo, false)).toBe(archivo);
+    });
+  });
+
+  /** Con el servidor real (sin mock) la descarga pasa por esta capa: antes llegaba convertida en `{}`. */
+  describe('descargas (`responseType: blob`)', () => {
+    const RUTA = `${AlmaApiClient.PREFIJO}/casos/CAS-2026-000001/pdf`;
+    let api: AlmaApiClient;
+    let http: HttpTestingController;
+
+    beforeEach(() => {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([almaContratoInterceptor])), provideHttpClientTesting()] });
+      api = TestBed.inject(AlmaApiClient);
+      http = TestBed.inject(HttpTestingController);
+    });
+
+    afterEach(() => http.verify());
+
+    it('entrega el archivo tal como lo envió el servidor', async () => {
+      const pdf = new Blob(['%PDF-1.4 contenido'], { type: 'application/pdf' });
+      let recibido: Blob | undefined;
+      api.descargar('/casos/CAS-2026-000001/pdf').subscribe((archivo) => (recibido = archivo));
+      const peticion = http.expectOne(RUTA);
+      expect(peticion.request.responseType).toBe('blob');
+      peticion.flush(pdf);
+      expect(recibido).toBe(pdf);
+      expect(await recibido?.text()).toBe('%PDF-1.4 contenido');
+    });
+
+    it('lee el `codigo` de un error que llega como Blob', (done) => {
+      const cuerpo = new Blob([JSON.stringify({ codigo: 'PDF_NO_DISPONIBLE', mensaje: 'texto del servidor', detalles: {} })], { type: 'application/json' });
+      api.descargar('/casos/CAS-2026-000001/pdf').subscribe({
+        next: () => done.fail('no debía responder con éxito'),
+        error: (e: ErrorAlma) => {
+          expect(e.estado).toBe(422);
+          expect(e.tipo).toBe('regla-negocio');
+          expect(e.codigo).toBe('PDF_NO_DISPONIBLE');
+          expect(e.mensaje).toContain('cuando el caso esté cerrado');
+          done();
+        }
+      });
+      http.expectOne(RUTA).flush(cuerpo, { status: 422, statusText: 'Unprocessable Entity' });
+    });
+
+    it('un error binario sin JSON se clasifica por su estado', (done) => {
+      api.descargar('/casos/CAS-2026-000001/pdf').subscribe({
+        next: () => done.fail('no debía responder con éxito'),
+        error: (e: ErrorAlma) => {
+          expect(e.tipo).toBe('sin-permiso');
+          expect(e.codigo).toBeNull();
+          done();
+        }
+      });
+      http.expectOne(RUTA).flush(new Blob(['<html>403</html>'], { type: 'text/html' }), { status: 403, statusText: 'Forbidden' });
+    });
+
+    it('las respuestas JSON siguen pasando por la capa de contrato', () => {
+      let persona: Record<string, unknown> | undefined;
+      api.get<{ persona: Record<string, unknown> }>('/casos/CAS-2026-000001').subscribe((caso) => (persona = caso.persona));
+      http.expectOne(`${AlmaApiClient.PREFIJO}/casos/CAS-2026-000001`).flush({ persona: { primerNombre: 'Ana', primerApellido: 'Pérez' } });
+      expect(persona?.['nombres']).toBe('Ana');
+      expect(persona?.['apellidos']).toBe('Pérez');
     });
   });
 });
