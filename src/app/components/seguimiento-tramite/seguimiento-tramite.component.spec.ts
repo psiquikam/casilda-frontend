@@ -1,27 +1,65 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { of, throwError } from 'rxjs';
 
-import { SeguimientoTramiteComponent } from './seguimiento-tramite.component';
+import { MiReporteDetalleDto, ReporteCasoService } from '../../services/reporte-caso.service';
+import { mensajeConsultaReportes, SeguimientoTramiteComponent } from './seguimiento-tramite.component';
 
-describe('SeguimientoQuejaComponent', () => {
-  let component: SeguimientoTramiteComponent;
+describe('SeguimientoTramiteComponent', () => {
   let fixture: ComponentFixture<SeguimientoTramiteComponent>;
+  let servicio: jasmine.SpyObj<ReporteCasoService>;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [SeguimientoTramiteComponent],
-      providers: [
-        provideNoopAnimations()
-      ]
-    })
-    .compileComponents();
-    
+  const resumen = { codigo: 'CAS-2026-00001', fechaRegistro: '2026-12-01', estado: 'RECIBIDO', estadoEtiqueta: 'Recibido, en revisión', rutaActivacion: null, resumen: 'Resumen', cantidadEvidencias: 1 };
+  const detalle: MiReporteDetalleDto = { ...resumen, descripcionHechos: 'Hechos', lugar: 'Campus', evidencias: [{ nombre: 'a.pdf', tamano: 2048 }] };
+
+  function crear(): void {
     fixture = TestBed.createComponent(SeguimientoTramiteComponent);
-    component = fixture.componentInstance;
     fixture.detectChanges();
+  }
+
+  beforeEach(() => {
+    servicio = jasmine.createSpyObj('ReporteCasoService', ['misReportes', 'miReporte']);
+    TestBed.configureTestingModule({
+      imports: [SeguimientoTramiteComponent],
+      providers: [provideNoopAnimations(), provideRouter([]), { provide: ReporteCasoService, useValue: servicio }]
+    });
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('lista los reportes propios', () => {
+    servicio.misReportes.and.returnValue(of({ content: [resumen], totalElements: 1, totalPages: 1, number: 0 }));
+    crear();
+    expect(fixture.nativeElement.textContent).toContain('CAS-2026-00001');
+    expect(fixture.nativeElement.textContent).toContain('Recibido, en revisión');
+  });
+
+  it('invita a reportar cuando no hay reportes', () => {
+    servicio.misReportes.and.returnValue(of({ content: [], totalElements: 0, totalPages: 0, number: 0 }));
+    crear();
+    expect(fixture.nativeElement.textContent).toContain('Todavía no ha enviado ningún reporte');
+  });
+
+  it('muestra el error con opción de reintentar', () => {
+    servicio.misReportes.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    crear();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeTruthy();
+  });
+
+  it('abre y cierra el detalle', () => {
+    servicio.misReportes.and.returnValue(of({ content: [resumen], totalElements: 1, totalPages: 1, number: 0 }));
+    servicio.miReporte.and.returnValue(of(detalle));
+    crear();
+    fixture.componentInstance.verDetalle('CAS-2026-00001');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('a.pdf');
+    fixture.componentInstance.cerrarDetalle();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('a.pdf');
+  });
+
+  it('traduce los errores sin jerga', () => {
+    expect(mensajeConsultaReportes(new HttpErrorResponse({ status: 404 }))).toContain('No encontramos');
+    expect(mensajeConsultaReportes(new HttpErrorResponse({ status: 0 }))).toContain('conexión');
   });
 });

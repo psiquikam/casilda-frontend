@@ -1,5 +1,15 @@
 # Contrato de API — Consultar un reporte por código (`/seguimiento`)
 
+> ## Implementado el 2026-12-14 (variante «mis reportes»)
+> No se hizo la consulta pública por código de esta propuesta, sino una **lista y detalle de los reportes de quien tiene sesión**
+> (más seguro: el servidor filtra por dueño y un código ajeno responde `404`).
+> Backend (rama `feat/12/023/casilda/fase2-usuario-no-funcionario`): `GET /reportes/mis-reportes?page=&size=` (máx. 50) y
+> `GET /reportes/mis-reportes/{codigo}`; respuesta `MiReporteResponse` (`codigo`, `fechaRegistro`, `estado`, `estadoEtiqueta`,
+> `rutaActivacion`, `resumen` ≤140, `cantidadEvidencias`; el detalle suma `descripcionHechos`, `lugar`, `evidencias[{nombre,tamano}]`).
+> Requiere ejecutar `database/update_consulta_reportes_notificaciones.sql` (rol USUARIO). Frontend: `ReporteCasoService.misReportes()` /
+> `miReporte()`, `SeguimientoTramiteComponent` y `UltimosReportesComponent` (inicio), tras `features.consultaReportes` (apagado en producción).
+> Lo que sigue es la propuesta original y queda como historial.
+
 > **Para:** equipo de Backend de CASILDA
 > **De:** equipo de Frontend (`casilda-frontend`, Angular 21)
 > **Fecha:** 11 de noviembre de 2026

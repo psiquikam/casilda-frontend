@@ -190,6 +190,40 @@ export class ReporteCasoService {
     }
     return this.http.post<ReporteCasoResponseDto>(this.apiUrl, form);
   }
+
+  /** Reportes de la persona con sesión (`GET /reportes/mis-reportes`); el servidor filtra por dueño. */
+  misReportes(pagina = 0, tamano = 10): Observable<PaginaMisReportes> {
+    return this.http.get<PaginaMisReportes>(`${this.apiUrl}/mis-reportes`, { params: { page: pagina, size: tamano } });
+  }
+
+  /** Detalle de un reporte propio. Uno ajeno o inexistente responde 404 igual. */
+  miReporte(codigo: string): Observable<MiReporteDetalleDto> {
+    return this.http.get<MiReporteDetalleDto>(`${this.apiUrl}/mis-reportes/${encodeURIComponent(codigo)}`);
+  }
+}
+
+/** Resumen de un reporte propio (`MiReporteResponse`). Nunca incluye datos de terceras personas. */
+export interface MiReporteDto {
+  codigo: string;
+  fechaRegistro: string;
+  estado: string;
+  estadoEtiqueta: string;
+  rutaActivacion: string | null;
+  resumen: string | null;
+  cantidadEvidencias: number;
+}
+
+export interface MiReporteDetalleDto extends MiReporteDto {
+  descripcionHechos: string | null;
+  lugar: string | null;
+  evidencias: { nombre: string; tamano: number }[];
+}
+
+export interface PaginaMisReportes {
+  content: MiReporteDto[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
 }
 
 function texto(valor: unknown): string | null {

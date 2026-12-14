@@ -836,6 +836,19 @@ acordado con Backend en `COORDINACION_FRONT_BACK_LINEA_ALMA.md`, sección 5. Est
   `update_fase3_formulario_violeta.sql` aplicado y las tres propiedades `APP_ALMA_FASE3_*` en `true` (README de contratos, 0.4).
 - **Sin hacer:** recorrido manual en el navegador, prueba contra QA, y el envío de varios roles desde el diálogo de usuarios.
 
+### 2026-12-14 — Usuario no funcionario: «Seguimiento de trámite» real y últimos reportes
+Rama `feat/12/023/casilda/usuario-mis-reportes`. Cruce con «Planificación completa Fase 2» (HU-01…09); contrato en
+`docs/contratos/contrato-consultar-reporte.md` (nota inicial).
+
+- **`/seguimiento`** deja de simular: lista y detalle de los reportes propios (`GET /reportes/mis-reportes`), solo rol USUARIO, tras
+  `features.consultaReportes` (**`true` en desarrollo, `false` en producción y demo** hasta que Backend despliegue y ejecute
+  `update_consulta_reportes_notificaciones.sql`). `publicTrackingPrototype` ya no gobierna nada visible; se retiró «Ruta Violeta» del menú
+  de funcionarios, que solo enlazaba al prototipo.
+- **Inicio del usuario:** `UltimosReportesComponent` (código, estado y fecha; nunca el relato). Sin aviso si falla.
+- **Backend (misma entrega):** correo al crear un reporte y recordatorio de cita 24 h antes (apagados por defecto,
+  `CASILDA_NOTIFICACIONES_*`), IP y versión del texto en la aceptación de habeas data.
+- **Sin hacer:** botón «Volver al inicio» uniforme (HU-03), revisión de reflujo 320 px (HU-05), prueba contra QA (el backend nuevo no está desplegado).
+
 ### Pendiente
 0. **Fase 3 de Línea Alma (2026-12-14, iteración 2):** banderas encendidas en producción: `ordenBandeja`, `remisionEspecialistas`, `caracterizacionAmpliada`, `violencias`, `evaluacion`, `contactoEfectivo`, `controlesVioleta`, `reservaCaso`, `seguimientosEnBandeja`; apagadas: ninguna. Antes de
    desplegar: backend de la misma iteración, `update_fase3_formulario_violeta.sql`, las tres propiedades `APP_ALMA_FASE3_*`

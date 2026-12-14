@@ -32,10 +32,12 @@
               <mat-icon class="nav-item__icon" aria-hidden="true">add_circle_outline</mat-icon>
               <span class="nav-item__text">Reportar caso</span>
             </a>
-            <a routerLink="/seguimiento" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
-              <mat-icon class="nav-item__icon" aria-hidden="true">track_changes</mat-icon>
-              <span class="nav-item__text">Seguimiento de trámite</span>
-            </a>
+            @if (features.consultaReportes) {
+              <a routerLink="/seguimiento" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
+                <mat-icon class="nav-item__icon" aria-hidden="true">track_changes</mat-icon>
+                <span class="nav-item__text">Seguimiento de trámite</span>
+              </a>
+            }
             @if (features.uadMisReportes) {
               <a routerLink="/mis-reportes" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
                 <mat-icon class="nav-item__icon" aria-hidden="true">fact_check</mat-icon>
@@ -285,12 +287,6 @@
                 <span class="nav-item__text">Registrar queja</span>
               </a>
             }
-            @if (features.publicTrackingPrototype) {
-              <a routerLink="/seguimiento" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
-                <mat-icon class="nav-item__icon" aria-hidden="true">track_changes</mat-icon>
-                <span class="nav-item__text">Seguimiento</span>
-              </a>
-            }
           </div>
         }
       </div>
@@ -320,31 +316,6 @@
         }
       </div>
       <hr class="nav-divider">
-    }
-
-    <!-- 6. RUTA VIOLETA (Funcionalidad transversal institucional) -->
-    <!-- El gestor de contenidos no gestiona casos: la ruta no le corresponde. -->
-    @if (features.publicTrackingPrototype && !auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma()) {
-      <div class="nav-section">
-        <button type="button" id="toggle-violeta" class="section-toggle" (click)="toggleSection('violeta')"
-          [attr.aria-expanded]="isExpanded('violeta')" aria-controls="section-violeta">
-          <span class="section-toggle__title">
-            <mat-icon class="section-toggle__icon" aria-hidden="true">diversity_1</mat-icon>
-            <span>Ruta Violeta</span>
-          </span>
-          <mat-icon class="section-toggle__chevron" [class.is-expanded]="isExpanded('violeta')" aria-hidden="true">
-            expand_more
-          </mat-icon>
-        </button>
-        @if (isExpanded('violeta')) {
-          <div id="section-violeta" class="section-content" role="region" aria-labelledby="toggle-violeta">
-            <a routerLink="/seguimiento" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
-              <mat-icon class="nav-item__icon" aria-hidden="true">track_changes</mat-icon>
-              <span class="nav-item__text">Seguimiento</span>
-            </a>
-          </div>
-        }
-      </div>
     }
 
   </div>

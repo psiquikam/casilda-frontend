@@ -8,6 +8,7 @@ import { MiProcesoDto, MiProcesoService } from '../../services/mi-proceso.servic
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 import { esTelefonoPublicable } from '../../core/security/telefono-crisis';
 import { environment } from '../../../environments/environment';
+import { UltimosReportesComponent } from './ultimos-reportes/ultimos-reportes.component';
 
 /**
  * Panel de la persona que solicita acompañamiento (§5 del contrato).
@@ -29,7 +30,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-panel-usuario',
   standalone: true,
-  imports: [DatePipe, LowerCasePipe, RouterLink, MatIconModule],
+  imports: [DatePipe, LowerCasePipe, RouterLink, MatIconModule, UltimosReportesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-usuario.component.html',
   styleUrl: './panel-usuario.component.scss'
@@ -38,6 +39,9 @@ export class PanelUsuarioComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly miProceso = inject(MiProcesoService);
   private readonly notificacion = inject(NotificacionService);
+
+  /** «Sus últimos reportes» sale del endpoint real; apagado hasta que Backend lo despliegue. */
+  readonly consultaReportes = environment.features.consultaReportes;
 
   readonly telefonoOrientacion = environment.telefonoOrientacion;
   readonly hayLineaOrientacion = esTelefonoPublicable(this.telefonoOrientacion);

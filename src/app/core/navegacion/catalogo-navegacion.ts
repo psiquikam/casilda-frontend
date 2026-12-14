@@ -46,8 +46,8 @@ export const CATALOGO_MODULOS: readonly ModuloCasilda[] = [
     nombre: 'Seguimiento de trámite',
     icono: 'track_changes',
     ruta: '/seguimiento',
-    roles: ['ADMIN', 'COORDINADOR', 'PROFESIONAL', 'REVISOR', 'USUARIO'],
-    feature: 'publicTrackingPrototype',
+    roles: ['USUARIO'],
+    feature: 'consultaReportes',
     seccion: 'Mis solicitudes'
   },
   {

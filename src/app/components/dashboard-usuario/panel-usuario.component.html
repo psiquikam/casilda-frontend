@@ -9,6 +9,10 @@
     </p>
   </header>
 
+  @if (consultaReportes) {
+    <app-ultimos-reportes />
+  }
+
   @if (cargando()) {
     <div class="tarjeta tarjeta--cargando" role="status" aria-busy="true">
       <span class="visually-hidden">Cargando información…</span>

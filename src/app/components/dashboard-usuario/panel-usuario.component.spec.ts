@@ -4,6 +4,8 @@ import { registerLocaleData } from '@angular/common';
 import localeEsCo from '@angular/common/locales/es-CO';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { of } from 'rxjs';
 
@@ -53,7 +55,7 @@ describe('PanelUsuarioComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PanelUsuarioComponent, MatIconTestingModule],
-      providers: [provideNoopAnimations(), provideRouter([]), { provide: LOCALE_ID, useValue: 'es-CO' }]
+      providers: [provideNoopAnimations(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'es-CO' }]
     }).compileComponents();
 
     TestBed.inject(AuthService).currentUser = {

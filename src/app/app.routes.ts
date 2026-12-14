@@ -55,7 +55,8 @@ export const routes: Routes = [
     path: 'seguimiento',
     title: 'Seguimiento de trámite',
     canMatch: [featureCapabilityGuard],
-    data: { feature: 'publicTrackingPrototype' },
+    canActivate: [roleGuard],
+    data: { feature: 'consultaReportes', roles: ['USUARIO'] },
     loadComponent: () => import('./components/seguimiento-tramite/seguimiento-tramite.component').then((m) => m.SeguimientoTramiteComponent)
   },
   {
