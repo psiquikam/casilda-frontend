@@ -20,7 +20,7 @@ import { ModalSolicitarSubsanacionComponent } from '../../components/modal-solic
 import { ModalNuevaOrdenComponent } from '../../components/modal-nueva-orden.component';
 import { ModalSolicitudCamaraComponent } from '../../components/modal-solicitud-camara.component';
 import { ModalRemisionSpybComponent } from '../../components/modal-remision-spyb.component';
-import { InformeAcompanamiento, RegistroSeguridad } from '../../models/spyb.models';
+import { EvidenciaSpyb, InformeAcompanamiento, RegistroSeguridad } from '../../models/spyb.models';
 import { SpybAnalistaService } from '../../services/spyb-analista.service';
 import { SpybAcompanamientoService } from '../../services/spyb-acompanamiento.service';
 import { SugerenciaCasoDto } from '../../models/spyb-dtos';
@@ -105,6 +105,11 @@ export class DetalleRegistroComponent implements OnInit {
     }
   }
 
+  /** Coordinación consulta, pero el servidor solo deja decidir al analista y observar a analista y Central. */
+  get soloLectura(): boolean {
+    return this.auth.isSpbCoordinacion();
+  }
+
   cargarDetalle(id: number): void {
     this.cargando = true;
     this.registroService.obtenerRegistro(id).subscribe({
@@ -142,6 +147,22 @@ export class DetalleRegistroComponent implements OnInit {
     });
   }
 
+  /** Descarga un adjunto; el servidor deja constancia de quién lo abrió. */
+  descargarEvidencia(e: EvidenciaSpyb): void {
+    if (!this.registro) return;
+    this.registroService.descargarEvidencia(this.registro.id, e.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = e.nombre;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => this.snackBar.open('No se pudo descargar el archivo.', 'Cerrar', { duration: 5000 })
+    });
+  }
+
   crearCaso(): void {
     if (!this.registro) return;
     if (this.formCaso.invalid) {
@@ -154,7 +175,11 @@ export class DetalleRegistroComponent implements OnInit {
       next: (res) => {
         this.registro = res;
         this.creandoCaso = false;
-        this.snackBar.open(`Caso ${res.codigoCaso} creado.`, 'Aceptar', { duration: 5000 });
+        this.snackBar.open(
+          res.codigoSolicitud ? `Solicitud ${res.codigoSolicitud} enviada al Equipo de Atención.` : `Caso ${res.codigoCaso} creado.`,
+          'Aceptar',
+          { duration: 5000 }
+        );
       },
       error: () => {
         this.creandoCaso = false;

@@ -20,8 +20,9 @@
               Fecha de reporte: {{ registro.fechaReporte | date:'medium' }} | Canal: {{ registro.canalRecepcionNombre || registro.canalRecepcion }}
             </p>
           </div>
+          @if (!soloLectura) {
           <div class="action-bar">
-            @if (!registro.idCaso && sugerencias.length > 0) {
+            @if (!registro.idCaso && !registro.idSolicitud && sugerencias.length > 0) {
               <button mat-flat-button color="accent" (click)="abrirModalVincular()">
                 <mat-icon>link</mat-icon> Vincular caso
               </button>
@@ -39,14 +40,15 @@
               <mat-icon>send</mat-icon> Remitir
             </button>
           </div>
+          }
         </div>
       </mat-card-header>
       <mat-divider></mat-divider>
       <mat-card-content class="card-body">
         <!-- BLOQUE 1: CASO CASILDA -->
-        <div class="seccion-bloque caso-bloque" [class.vinculado]="registro.idCaso">
+        <div class="seccion-bloque caso-bloque" [class.vinculado]="registro.idCaso || registro.idSolicitud">
           <h3>
-            <mat-icon>{{ registro.idCaso ? 'task_alt' : 'help_outline' }}</mat-icon>
+            <mat-icon>{{ registro.idCaso || registro.idSolicitud ? 'task_alt' : 'help_outline' }}</mat-icon>
             Vinculación a caso CASILDA (Ruta Violeta)
           </h3>
           @if (registro.idCaso) {
@@ -56,7 +58,13 @@
               <p><strong>Fecha vinculación:</strong> {{ registro.fechaVinculacion | date:'medium' }} (por: {{ registro.usuarioVinculacion }})</p>
             </div>
           }
-          @if (!registro.idCaso) {
+          @if (registro.idSolicitud && !registro.idCaso) {
+            <div class="info-vinculado">
+              <p><strong>Solicitud al Equipo de Atención:</strong> <span class="caso-tag">{{ registro.codigoSolicitud }}</span></p>
+              <p>El Equipo de Atención abrirá el caso por su flujo normal; el código del caso aparecerá aquí cuando lo haga.</p>
+            </div>
+          }
+          @if (!registro.idCaso && !registro.idSolicitud) {
             <div class="info-no-vinculado">
               <p>
                 Esta actuación aún no ha sido vinculada formalmente a un expediente de la Ruta Violeta.
@@ -178,7 +186,22 @@
               <li><strong>Se informó a la Central:</strong> {{ a.informoCentral }}</li>
               <li><strong>Evidencias:</strong> {{ a.tieneEvidencias ? ('Sí (' + a.tiposEvidencia.join(', ') + ')') : 'No' }}</li>
               <li><strong>Registro de cámaras:</strong> {{ a.camaras }}</li>
-              @if (a.archivos.length) { <li><strong>Archivos:</strong> {{ a.archivos.join(', ') }}</li> }
+              @if (a.archivos.length && !registro.evidencias?.length) { <li><strong>Archivos:</strong> {{ a.archivos.join(', ') }}</li> }
+            </ul>
+          </div>
+        }
+        @if (registro.evidencias?.length) {
+          <div class="seccion-bloque">
+            <h3><mat-icon>attach_file</mat-icon> Archivos adjuntos</h3>
+            <ul class="lista-simple">
+              @for (e of registro.evidencias; track e.id) {
+                <li>
+                  <button type="button" mat-button (click)="descargarEvidencia(e)">
+                    <mat-icon aria-hidden="true">download</mat-icon> {{ e.nombre }}
+                  </button>
+                  <span>({{ e.tamano / 1024 / 1024 | number: '1.1-1' }} MB)</span>
+                </li>
+              }
             </ul>
           </div>
         }
@@ -201,6 +224,7 @@
           } @else {
             <p>Todavía no hay observaciones.</p>
           }
+          @if (!soloLectura) {
           <form [formGroup]="formObservacion" (ngSubmit)="agregarObservacion()" novalidate>
             <mat-form-field appearance="outline" class="full-width">
               <mat-label>Nueva observación</mat-label>
@@ -210,10 +234,11 @@
             </mat-form-field>
             <button type="submit" mat-flat-button color="primary" [disabled]="guardandoObservacion">Agregar observación</button>
           </form>
+          }
         </div>
 
         <!-- BLOQUE 6: CLASIFICAR Y CREAR EL CASO -->
-        @if (!registro.idCaso && registro.estado !== 'CERRADO') {
+        @if (!soloLectura && !registro.idCaso && !registro.idSolicitud && registro.estado !== 'CERRADO' && registro.estado !== 'ACTUACION_INDEPENDIENTE') {
           <div class="seccion-bloque">
             <h3><mat-icon>assignment_turned_in</mat-icon> Clasificar el reporte y crear el caso</h3>
             <form [formGroup]="formCaso" (ngSubmit)="crearCaso()" novalidate>

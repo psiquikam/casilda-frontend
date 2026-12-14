@@ -1,5 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, map, of, tap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
+import { SpybApiClient } from './spyb-api.client';
 
 /** Quién registró la solicitud: se muestra en la bandeja (revisión del 4 de diciembre). */
 export type ActorSolicitudSpyb = 'ANALISTA' | 'CENTRAL' | 'COORDINACION' | 'ADMIN';
@@ -39,14 +42,15 @@ export type NuevaSolicitudSpyb = Omit<SolicitudAcompanamientoSpyb, 'id' | 'fecha
  * Solicitudes de acompañamiento registradas desde SPyB (analista **y** Central de monitoreo).
  *
  * Todas llegan a la misma lista: el analista ve las de la Central y la Central las del analista, y cada una
- * dice quién la registró. **Hoy vive en memoria** (demostración): el backend no tiene endpoint para
- * listarlas ni para repartirlas (ver `docs/contratos/seguridad-personas-bienes/pedidos-backend-revision-2026-12-04.md`).
+ * dice quién la registró. Con `environment.seguridadPyB.mocks.solicitudes` vive en memoria (demostración);
+ * sin él lee `GET /seguridad/solicitudes-acompanamiento` y reparte con `PATCH .../{id}/asignacion`.
  */
 @Injectable({ providedIn: 'root' })
 export class SpybSolicitudesAcompanamientoStore {
   private readonly auth = inject(AuthService);
+  private readonly api = inject(SpybApiClient);
   private contador = 2;
-  private readonly _lista = signal<SolicitudAcompanamientoSpyb[]>(sembrar());
+  private readonly _lista = signal<SolicitudAcompanamientoSpyb[]>(environment.seguridadPyB.mocks.solicitudes ? sembrar() : []);
 
   readonly lista = this._lista.asReadonly();
   readonly sinAsignar = computed(() => this._lista().filter((s) => !s.asignacion).length);
@@ -72,9 +76,30 @@ export class SpybSolicitudesAcompanamientoStore {
     return solicitud;
   }
 
-  asignar(id: number, datos: Omit<AsignacionSolicitudSpyb, 'asignadoPor' | 'fecha'>): void {
+  get simulado(): boolean {
+    return environment.seguridadPyB.mocks.solicitudes;
+  }
+
+  /** Lee la lista del servidor; en la demostración no hace nada (la lista ya está en memoria). */
+  cargar(): Observable<SolicitudAcompanamientoSpyb[]> {
+    if (this.simulado) return of(this._lista());
+    return this.api.get<{ items: SolicitudAcompanamientoSpyb[] }>('/solicitudes-acompanamiento', { page: 0, size: 100 }).pipe(
+      tap((r) => this._lista.set(r.items)),
+      map((r) => r.items)
+    );
+  }
+
+  asignar(id: number, datos: Omit<AsignacionSolicitudSpyb, 'asignadoPor' | 'fecha'>): Observable<void> {
+    if (!this.simulado) {
+      return this.api.patch<SolicitudAcompanamientoSpyb>(`/solicitudes-acompanamiento/${id}/asignacion`, datos).pipe(
+        tap((actualizada) => this._lista.update((l) => l.map((s) => (s.id === id ? actualizada : s)))),
+        // El resultado ya quedó en la lista; quien llama solo necesita saber que terminó.
+        map(() => undefined)
+      );
+    }
     const asignacion: AsignacionSolicitudSpyb = { ...datos, asignadoPor: this.actorActual(), fecha: new Date().toISOString() };
     this._lista.update((l) => l.map((s) => (s.id === id ? { ...s, asignacion } : s)));
+    return of(undefined);
   }
 }
 

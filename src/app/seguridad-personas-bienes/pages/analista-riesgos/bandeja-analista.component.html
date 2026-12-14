@@ -469,7 +469,7 @@
         </button>
       }
 
-      @if (!reg.idCaso && reg.estado !== 'ACTUACION_INDEPENDIENTE') {
+      @if (!reg.idCaso && !reg.idSolicitud && reg.estado !== 'ACTUACION_INDEPENDIENTE' && reg.estado !== 'CERRADO') {
         <button mat-menu-item (click)="declararIndependiente(reg)">
           <mat-icon aria-hidden="true">inventory_2</mat-icon>
           <span>Cerrar como actuación independiente</span>

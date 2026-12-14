@@ -23,6 +23,11 @@ export class SpybApiClient {
     return this.http.post<T>(this.url(ruta), cuerpo);
   }
 
+  /** Descarga un archivo (evidencias): conserva el cuerpo binario. */
+  getBlob(ruta: string): Observable<Blob> {
+    return this.http.get(this.url(ruta), { responseType: 'blob' });
+  }
+
   put<T>(ruta: string, cuerpo: unknown): Observable<T> {
     return this.http.put<T>(this.url(ruta), cuerpo);
   }

@@ -83,9 +83,21 @@ export interface ClasificacionVbgSpyb {
   categorias: string[];
 }
 
+/** Archivo adjunto de una actuación (`POST /seguridad/registros/{id}/evidencias`). */
+export interface EvidenciaSpyb {
+  id: number;
+  nombre: string;
+  tamano: number;
+  tipo: string;
+}
+
 export interface RegistroSeguridad {
   id: number;
   consecutivo: string; // Formato SPB-YYYY-XXXXX
+  /** Versión para concurrencia; la entrega el servidor. */
+  version?: number;
+  /** Perfil que la registró (ANALISTA, CENTRAL, COORDINACION, ADMIN). */
+  origen?: string;
   tipoRegistro: TipoRegistroSeguridad;
   tipoRegistroNombre?: string;
   canalRecepcion: CanalRecepcionSeguridad;
@@ -123,6 +135,12 @@ export interface RegistroSeguridad {
   criterioVinculacion?: string;
   fechaVinculacion?: string;
   usuarioVinculacion?: string;
+
+  /** Solicitud radicada en la bandeja de reparto del Equipo de Atención al «crear el caso» (`CASO_SOLICITADO`). */
+  idSolicitud?: number;
+  codigoSolicitud?: string;
+  /** Archivos adjuntos; `actuacion.archivos` conserva solo los nombres declarados. */
+  evidencias?: EvidenciaSpyb[];
 
   // Subsanación
   solicitaSubsanacion?: boolean;
