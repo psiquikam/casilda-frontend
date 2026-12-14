@@ -1,9 +1,11 @@
 # Manual de usuario — Seguridad a personas y bienes (SPyB)
 
 > **Para quién es:** personal de vigilancia y supervisores de campus, operadores de la Central de monitoreo (línea 219-64-19), analistas de riesgos, Coordinación de Seguridad a personas y bienes y Equipo CASILDA.
-> **Versión:** 6 de diciembre de 2026 (incorpora la revisión del 4 de diciembre; el comparativo está en `docs/evidencias/seguridad-personas-bienes/antes-y-despues-revision-2026-12-04.md`) · **Alcance:** módulo completo de Seguridad a personas y bienes (`/seguridad/*`). Las pantallas se explican en el mismo orden del menú lateral.
+> **Versión:** 14 de diciembre de 2026 (conecta al sistema real el registro de actuaciones, la bandeja del analista y las solicitudes de acompañamiento; incorpora la revisión del 4 de diciembre; el comparativo está en `docs/evidencias/seguridad-personas-bienes/antes-y-despues-revision-2026-12-04.md`) · **Alcance:** módulo completo de Seguridad a personas y bienes (`/seguridad/*`). Las pantallas se explican en el mismo orden del menú lateral.
 
-> ⚠️ **Datos de demostración.** Mientras Backend no publique los servicios del módulo, funciona con un servidor simulado y verá un aviso amarillo «Datos de demostración». **Nada de lo que registre allí llega al sistema real** y las personas que aparecen son ficticias.
+> ✅ **Qué ya funciona con el sistema real (desde el 14 de diciembre de 2026).** El **registro de actuaciones** (Central y vigilancia, con sus archivos adjuntos), la **bandeja del analista** (observaciones, vincular, subsanar, cerrar como independiente y crear el caso) y las **solicitudes de acompañamiento** (registrar, ver y asignar). Lo que registre ahí **queda guardado de verdad**.
+>
+> ⚠️ **Qué sigue simulado.** La **consulta de medidas activas**, las **órdenes de acompañamiento**, las **solicitudes de cámaras**, las **remisiones** (incluido el envío a Línea Alma desde la Central) y los **indicadores** aún no existen en el servidor: se practican con datos de demostración y verá un aviso amarillo que nombra lo simulado. **Nada de lo que registre en esas partes llega al sistema real** y las personas que aparecen son ficticias.
 
 > 🔎 **Cómo leer las capturas.** Los **círculos numerados** de color naranja señalan dónde actuar. Cada captura va seguida de una tabla con el mismo número que dice qué hacer en ese punto.
 
@@ -32,10 +34,10 @@ Seguridad a personas y bienes (SPyB) atiende los hechos de seguridad física que
 | Acción | Vigilancia | Central | Analista | Coordinación | Administración |
 |---|:--:|:--:|:--:|:--:|:--:|
 | Ver la bandeja del analista | — | — | ✅ | ✅ | ✅ |
-| Vincular, subsanar o cerrar como independiente | — | — | ✅ | ✅ | ✅ |
+| Vincular, subsanar o cerrar como independiente | — | — | ✅ | Solo consulta | Solo consulta |
 | Emitir órdenes, pedir cámaras y remitir | — | Órdenes y Línea Alma | ✅ | ✅ | ✅ |
-| Clasificar (¿es VBG?), crear el caso y dejar observaciones | — | Observaciones | ✅ | ✅ | ✅ |
-| Ver y asignar solicitudes de acompañamiento | — | ✅ | ✅ | ✅ | ✅ |
+| Clasificar (¿es VBG?), crear el caso y dejar observaciones | — | Solo observaciones | ✅ | Solo consulta | Solo consulta |
+| Ver y asignar solicitudes de acompañamiento | — | ✅ | ✅ | Solo ver | Solo ver |
 | Actualizar la custodia de una cámara | — | — | ✅ | ✅ | ✅ |
 | Consultar medidas de protección activas | — | ✅ | ✅ | ✅ | ✅ |
 | Registrar una llamada o recepción presencial | — | ✅ | ✅ | ✅ | ✅ |
@@ -44,7 +46,7 @@ Seguridad a personas y bienes (SPyB) atiende los hechos de seguridad física que
 | Registrar una solicitud de acompañamiento (sección 9) | — | ✅ | ✅ | ✅ | ✅ |
 | Ejecutar una orden (enlace seguro) | ✅ | — | ✅ | ✅ | ✅ |
 
-Los roles son `SPB_VIGILANTE`, `SPB_CENTRAL`, `SPB_ANALISTA`, `SPB_COORDINACION` y `ADMIN`. Las opciones que su rol no puede usar **no aparecen en el menú**.
+Los roles son `SPB_VIGILANTE`, `SPB_CENTRAL`, `SPB_ANALISTA`, `SPB_COORDINACION` y `ADMIN`. Las opciones que su rol no puede usar **no aparecen en el menú**. Coordinación y Administración **consultan** la ficha y las solicitudes, pero el sistema solo deja decidir al **analista** (vincular, subsanar, cerrar, crear el caso), observar al analista y a la Central, y asignar solicitudes a la Central y al analista; por eso a Coordinación esos botones no se le muestran.
 
 ---
 
@@ -139,6 +141,7 @@ flowchart TD
 | **Subsanación requerida** | Tiene datos incompletos y se devolvió a vigilancia para que los aclare. |
 | **Pendiente vinculación** | Ya se analizó; falta decidir si pertenece a un caso de CASILDA. Solo tiene sentido si existen casos con la misma identificación. |
 | **Vinculado a caso** | Se asoció a un caso de la Ruta Violeta (`CAS-AAAA-NNNN`), con justificación, o el analista **creó el caso** desde la actuación. |
+| **Caso solicitado** | El analista clasificó la actuación y **pidió el caso al Equipo de atención**: se radicó una solicitud (`SOL-…`) en su bandeja de reparto. El código del caso (`CAS-…`) aparece cuando ese equipo lo abre. |
 | **Actuación independiente** | Se gestionó solo como tema de seguridad, sin relación con un caso. |
 | **Cerrado** | Todas las órdenes y trámites terminaron. |
 
@@ -150,13 +153,15 @@ stateDiagram-v2
     SUBSANACION_REQUERIDA --> EN_REVISION: Vigilancia corrige
     EN_REVISION --> PENDIENTE_VINCULACION: Hechos analizados
     PENDIENTE_VINCULACION --> VINCULADO_CASO: Vinculación justificada
+    EN_REVISION --> CASO_SOLICITADO: El analista crea el caso
     PENDIENTE_VINCULACION --> ACTUACION_INDEPENDIENTE: No amerita Ruta Violeta
     VINCULADO_CASO --> CERRADO: Trámites cumplidos
+    CASO_SOLICITADO --> CERRADO: El Equipo de atención abre el caso
     ACTUACION_INDEPENDIENTE --> CERRADO: Finalización operativa
     CERRADO --> [*]
 ```
 
-> ℹ️ En la demostración, los datos de ejemplo ya traen actuaciones en varios estados. Los pasos entre *En revisión* y *Pendiente vinculación* los fijará el backend cuando esté conectado.
+> ℹ️ La actuación pasa a *En revisión* cuando el analista **abre su ficha por primera vez**. En la parte simulada, los datos de ejemplo ya traen actuaciones en varios estados.
 
 ---
 
@@ -258,7 +263,7 @@ CASILDA guarda la **referencia**, no el video.
 | **La persona tiene miedo de salir** | Una persona con medida de protección debe salir del campus a las 6 p. m. | **Emitir orden de acompañamiento** con origen, destino, hora y prioridad alta; copia el enlace desde *Acompañamientos*. | El vigilante abre el enlace, acompaña y registra el informe; la orden pasa a *Finalizada*. |
 | **Hay que saber qué pasó** | Se necesita ver quién estaba en el bloque 22 entre las 2:15 y las 2:45 p. m. | **Solicitar grabación de cámara** con ubicación, fecha, franja y motivo. | Aparece en *Cámaras*; el analista sigue la extracción y la entrega. |
 | **El caso requiere otra dependencia** | La persona necesita contención psicológica o hay que iniciar un proceso disciplinario. | **Remitir a EA / UAD / Alma**, elige el destino y escribe el motivo. | Aparece en *Remisiones*; si es UAD, se registra el recibido y se pueden citar vigilantes en *Requerimientos UAD*. |
-| **Es un caso de VBG** | Tras analizar la actuación, el analista confirma que hay violencia basada en género. | En la ficha, **Clasificar el reporte y crear el caso**: responde «¿es VBG?», marca **todas** las categorías de violencia y pulsa **Guardar y crear caso**. | La actuación queda *Vinculada a caso* con el caso nuevo. |
+| **Es un caso de VBG** | Tras analizar la actuación, el analista confirma que hay violencia basada en género. | En la ficha, **Clasificar el reporte y crear el caso**: responde «¿es VBG?», marca **todas** las categorías de violencia y pulsa **Guardar y crear caso**. | La actuación queda en *Caso solicitado*: el sistema **radica una solicitud en la bandeja de reparto del Equipo de atención**, que abre el caso por su flujo normal. La ficha muestra el código `SOL-…` y, cuando el equipo abre el caso, su código `CAS-…`. No se puede crear el caso dos veces. |
 | **Llegó una solicitud de acompañamiento** | La Central o un analista registró una solicitud. | Pestaña **Solicitudes de acompañamiento**: revisa quién la registró y la **asigna** a quien la atenderá. | Queda con el nombre, cargo, correo y celular de la persona asignada. |
 | **Revisión del día** | Al empezar el turno. | Recorre las pestañas: **Nuevos** (qué llegó), **En revisión** (qué espera respuesta) y **Acompañamientos, Cámaras y Remisiones** (trámites abiertos). | Ninguna actuación queda sin decisión. |
 
@@ -363,12 +368,12 @@ Pulse el **ojo** de la fila para abrir la ficha completa. Desde ahí se hacen la
 | **2** | **Vincular caso:** abre la ventana de vinculación. Junto a ella están **Subsanación**, **Orden acompañamiento**, **Cámaras** y **Remitir**. |
 | **3** | **Orden acompañamiento:** crea la orden con los datos de esta actuación. |
 | **4** | **Descripción de los hechos**, con la sede y el lugar. |
-| **5** | **Persona atendida** y supervisor reportante. Más abajo están el consentimiento y la bitácora de auditoría. Si el reporte los trae, también se ven aquí víctima o presunto agresor, la descripción de la actuación y las observaciones de la Central. |
+| **5** | **Persona atendida** y supervisor reportante. Más abajo están el consentimiento y la bitácora de auditoría. Si el reporte los trae, también se ven aquí víctima o presunto agresor, la descripción de la actuación, las observaciones de la Central y los **archivos adjuntos**, que se descargan con un clic (cada descarga queda en la bitácora). |
 | **6** | **Observaciones y seguimientos:** escriba una y pulse **Agregar observación**. Puede dejar **varias a lo largo del tiempo**: cada una guarda autor y fecha y **no sobrescribe** las anteriores. |
-| **7** | **Clasificar el reporte y crear el caso:** responda ¿es VBG?, marque **todas** las categorías de violencia (las mismas del módulo de atención y de Línea Alma) y pulse **Guardar y crear caso**. |
+| **7** | **Clasificar el reporte y crear el caso:** responda ¿es VBG?, marque **todas** las categorías de violencia (las mismas del módulo de atención y de Línea Alma) y pulse **Guardar y crear caso**. Esto **solicita** el caso al Equipo de atención; no lo abre en ese momento. |
 | **8** | **Informes de acompañamiento:** lectura de los informes que diligenció el vigilante al ejecutar las órdenes de esa actuación. |
 
-**Vincular caso** solo se ofrece cuando el sistema encuentra casos con la misma identificación; si no hay, la ficha lo explica y se sigue por *Crear caso* o *Cerrar como independiente*.
+Un motivo para **Cerrar como independiente** o **Subsanación** debe tener **al menos 10 caracteres**. **Vincular caso** solo se ofrece cuando el sistema encuentra casos con la misma identificación; si no hay, la ficha lo explica y se sigue por *Crear caso* o *Cerrar como independiente*.
 
 Use **Volver a la bandeja** para regresar a la lista.
 
@@ -470,11 +475,11 @@ Al terminar aparece un aviso con el **consecutivo oficial** (`SPB-AAAA-NNNNN`) y
 
 **Menú → Seguridad (SPyB) → Registro de solicitud.** La usan el **analista de riesgos**, la **Central de monitoreo**, la **Coordinación de Seguridad** y Administración para dejar registrada una **solicitud de acompañamiento** de la Ruta Violeta. El formulario está redactado para quien **captura el caso** (analista, Central o Coordinación), no para la persona afectada. En pantalla se titula «Solicitud de acompañamiento» y pide la misma información que «Nueva solicitud» del Equipo de atención; cambia lo que se pide cuando el medio es **Virtual**.
 
-> ⚠️ **En la demostración la solicitud no se envía al sistema real.** Verá el aviso «Datos de demostración», un código `SOL-DEMO-…` y, al terminar, el canal y los datos del remitente que registró. Mientras no recargue la página, aparece en la pestaña **Solicitudes de acompañamiento**; al recargar se pierde. La búsqueda por documento solo encuentra el `1000000000`.
+> ✅ **La solicitud se envía al sistema real.** Al terminar verá su código `SOL-…`; las evidencias se suben aparte, con un máximo de 5 archivos. El sistema registra **quién la radicó** (analista, Central o Coordinación) a partir de su sesión. La fecha de nacimiento se escribe con el selector; el sistema real exige el formato día/mes/año.
 
-> 🚧 **Para usarla con datos reales** falta que Backend habilite los permisos de los roles de analista, Central y Coordinación, y que guarde el canal, los datos del remitente y las evidencias.
+> ℹ️ Las solicitudes que se generan al **crear un caso** desde una actuación (sección 7.4) también aparecen en esta lista, radicadas por el analista y sin medio de contacto.
 
-**¿Solicitud, recepción o novedad?** La **recepción en la Central** (8.2) y el **reporte de vigilancia** (10) crean una actuación de seguridad `SPB-AAAA-NNNNN`. El **registro de solicitud** crea una solicitud de acompañamiento `SOL-…` que atiende el Equipo de atención en su bandeja de reparto: **sí aparece** en la pestaña **Solicitudes de acompañamiento** de la bandeja del analista y de la Central, con una columna «Registrada por» que indica quién la generó (analista, Central o Coordinación) y otra «Asignada a». Desde esa pestaña, la Central o el analista pueden **asignar** la solicitud escribiendo nombre, cargo, correo y celular de quien la atenderá.
+**¿Solicitud, recepción o novedad?** La **recepción en la Central** (8.2) y el **reporte de vigilancia** (10) crean una actuación de seguridad `SPB-AAAA-NNNNN`. El **registro de solicitud** crea una solicitud de acompañamiento `SOL-…` que atiende el Equipo de atención en su bandeja de reparto: **sí aparece** en la pestaña **Solicitudes de acompañamiento** de la bandeja del analista y de la Central, con una columna «Registrada por» que indica quién la generó (analista, Central o Coordinación) y otra «Asignada a». Desde esa pestaña, la Central o el analista pueden **asignar** la solicitud escribiendo nombre, cargo, correo (formato `nombre@dominio.com`) y celular (solo números, 7 a 12 dígitos) de quien la atenderá, y **reasignarla** después: la reasignación reemplaza a la anterior y queda en el historial. Coordinación solo la ve.
 
 ### 9.1. Medio y canal por el que llegó
 
@@ -541,7 +546,7 @@ Si falta un dato, aparece arriba un resumen de errores: pulse cada uno para ir a
 | **3** | **Sección 3 — Persona atendida.** Elija su rol, el tipo y número de documento y sus nombres y apellidos. |
 | **4** | **Sección 4 — Descripción.** Cuente qué ocurrió y quién pidió apoyo. Si la persona atendida es víctima, se pregunta si se encontró y se capturaron los datos del presunto agresor (y al revés; con «otro interviniente», ambos). |
 | **4b** | **Sección 5 — Descripción de la actuación.** Responda Sí / No / No aplica sobre acompañamiento preventivo, apoyo adicional e información a la Central; indique si hay evidencias, de qué tipo y adjunte hasta 5 archivos (10 MB c/u); señale si hubo cámaras. |
-| **5** | Pulse **Enviar reporte a analista de riesgos**. Verá el consecutivo generado. |
+| **5** | Pulse **Enviar reporte a analista de riesgos**. Verá el consecutivo generado. El reporte se guarda primero y **después se suben los archivos**; si la subida falla, el reporte queda registrado, se le avisa y los archivos solo puede agregarlos quien hizo el registro mientras esté *Nuevo* o en *Subsanación requerida*. |
 
 ![Captura 19a. Víctima y descripción de la actuación](manual-seguridad-personas-bienes/img/32-vigilancia-actuacion.png)
 
@@ -593,7 +598,7 @@ Al terminar, el sistema confirma «Acompañamiento documentado exitosamente» y 
 
 ## 13. Cómo practicar con datos de demostración
 
-Con el servidor simulado activo puede usar estos datos ficticios:
+Estos datos ficticios existen **solo en las partes simuladas** (medidas, órdenes, cámaras, remisiones e indicadores). El registro de actuaciones, la bandeja del analista y las solicitudes usan el sistema real, así que allí **no** existen `SPB-2026-00001` ni `SOL-EJEMPLO-A/B`.
 
 | Dato | Escenario |
 |---|---|
@@ -605,9 +610,9 @@ Con el servidor simulado activo puede usar estos datos ficticios:
 | Solicitudes `SOL-EJEMPLO-A` y `SOL-EJEMPLO-B` | Aparecen en **Solicitudes de acompañamiento**; sirven para practicar la asignación. |
 | Enlace `/seguridad/orden/token-orden-demo-001` | Pantalla del vigilante para ejecutar una orden. |
 
-En **Registro de solicitud** (sección 9) use el documento `1000000000` para probar la búsqueda.
+En **Registro de solicitud** (sección 9) la búsqueda por documento consulta personas reales.
 
-Para ver todas las pantallas, ingrese con una cuenta con rol **Administrador**. Estos datos existen solo con la configuración de desarrollo y **nunca** se activan en un entorno desplegado. Use **Salida rápida** (botón rojo, `Alt + Q` o doble `Esc`) si necesita cerrar la pantalla de inmediato.
+Para ver todas las pantallas, ingrese con una cuenta con rol **Administrador**. Los datos simulados existen solo con la configuración de desarrollo y **nunca** se activan en un entorno desplegado. Use **Salida rápida** (botón rojo, `Alt + Q` o doble `Esc`) si necesita cerrar la pantalla de inmediato.
 
 ---
 
@@ -631,3 +636,12 @@ Para ver todas las pantallas, ingrese con una cuenta con rol **Administrador**. 
 ## 15. Qué cambió el 4 de diciembre de 2026
 
 El comparativo con el antes y el después está en `docs/evidencias/seguridad-personas-bienes/antes-y-despues-revision-2026-12-04.md`. Las capturas de este manual corresponden a la versión actual.
+
+## 16. Qué cambió el 14 de diciembre de 2026
+
+- **Conectado al sistema real:** registro de actuaciones (con archivos), bandeja del analista y solicitudes de acompañamiento.
+- **Crear el caso** ahora **solicita** el caso al Equipo de atención y deja la actuación en *Caso solicitado*.
+- **Coordinación** consulta en solo lectura; observar es del analista y la Central, decidir es del analista, y asignar solicitudes es de la Central y el analista.
+- **Reporte de vigilancia:** sube sus archivos tras guardar el reporte. El rol de vigilante (`SPB_VIGILANTE`) aún no existe en el sistema real: hoy lo usan Central, analista, Coordinación y Administración.
+- **Sigue simulado:** medidas activas, órdenes, cámaras, remisiones e indicadores.
+- **Las capturas** no se regeneraron: muestran la versión anterior con datos de demostración.

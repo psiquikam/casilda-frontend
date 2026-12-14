@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
+import { AuthService } from '../../services/auth.service';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 import {
   ActorSolicitudSpyb,
@@ -65,9 +66,11 @@ import { REGEX_TELEFONO, textoRequerido } from '../shared/spyb-validadores';
           <ng-container matColumnDef="acciones">
             <th mat-header-cell scope="col" *matHeaderCellDef>Acciones</th>
             <td mat-cell *matCellDef="let s">
+              @if (puedeAsignar) {
               <button type="button" mat-stroked-button (click)="abrir(s)" [attr.aria-label]="(s.asignacion ? 'Cambiar la asignación de ' : 'Asignar ') + s.codigo">
                 {{ s.asignacion ? 'Reasignar' : 'Asignar' }}
               </button>
+              }
             </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="columnas"></tr>
@@ -123,6 +126,15 @@ export class SolicitudesAcompanamientoSpybComponent {
   protected readonly store = inject(SpybSolicitudesAcompanamientoStore);
   private readonly fb = inject(FormBuilder);
   private readonly notificacion = inject(NotificacionService);
+  private readonly auth = inject(AuthService);
+  /** El servidor solo deja asignar a la Central y al analista. */
+  protected readonly puedeAsignar = !this.auth.isSpbCoordinacion();
+
+  constructor() {
+    this.store.cargar().subscribe({
+      error: (error) => this.notificacion.error('No se pudieron cargar las solicitudes de acompañamiento.', error)
+    });
+  }
 
   protected readonly columnas = ['codigo', 'solicitante', 'fecha', 'actor', 'asignacion', 'acciones'];
   protected etiquetaDe(actor: ActorSolicitudSpyb): string {
@@ -153,8 +165,12 @@ export class SolicitudesAcompanamientoSpybComponent {
       return;
     }
     const v = this.form.getRawValue();
-    this.store.asignar(s.id, { nombreCompleto: v.nombreCompleto.trim(), cargo: v.cargo.trim(), correo: v.correo.trim(), celular: v.celular.trim() });
-    this.enAsignacion.set(null);
-    this.notificacion.exito(`La solicitud ${s.codigo} quedó asignada.`);
+    this.store.asignar(s.id, { nombreCompleto: v.nombreCompleto.trim(), cargo: v.cargo.trim(), correo: v.correo.trim(), celular: v.celular.trim() }).subscribe({
+      next: () => {
+        this.enAsignacion.set(null);
+        this.notificacion.exito(`La solicitud ${s.codigo} quedó asignada.`);
+      },
+      error: (error) => this.notificacion.error('No se pudo asignar la solicitud. Los datos siguen en el formulario.', error)
+    });
   }
 }

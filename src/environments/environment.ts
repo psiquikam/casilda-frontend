@@ -89,21 +89,24 @@ export const environment = {
     }
   },
   /**
-   * Módulo Seguridad a Personas y Bienes (SPyB): mocks activos para desarrollo y pruebas
-   * independientes. Al desplegarse en backend, se apagan los interruptores sin tocar código.
+   * Módulo Seguridad a Personas y Bienes (SPyB). `false` = va al backend (QA); `true` = servidor simulado.
+   * Ya existen en el backend `registros`, `bandejaAnalista` y `solicitudes` (`/seguridad/registros`,
+   * `/seguridad/analista/*`, `/seguridad/casos/sugerencias-vinculacion` y `/seguridad/solicitudes-acompanamiento`);
+   * el resto sigue simulado hasta que Backend lo cree (ver `docs/contratos/seguridad-personas-bienes/README.md`).
    */
   seguridadPyB: {
     mocks: {
-      catalogos: true,
-      registros: true,
-      bandejaAnalista: true,
+      // Sin manejadores propios: los catálogos de SPyB son constantes del front.
+      catalogos: false,
+      registros: false,
+      bandejaAnalista: false,
       medidas: true,
       ordenes: true,
       camaras: true,
       remisiones: true,
       indicadores: true,
-      // «Registro de solicitud» (`SpybSolicitudService`): búsqueda, radicación y evidencias.
-      solicitudes: true
+      // «Registro de solicitud» (`SpybSolicitudService`) y la lista de solicitudes de SPyB.
+      solicitudes: false
     }
   },
   /**

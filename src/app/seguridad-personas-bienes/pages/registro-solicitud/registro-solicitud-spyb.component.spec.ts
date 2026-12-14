@@ -5,6 +5,8 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
+import { environment } from '../../../../environments/environment';
+
 import { RegistroSolicitudSpybComponent } from './registro-solicitud-spyb.component';
 import { SolicitudService } from '../../../services/solicitud.service';
 import { SpybSolicitudService } from '../../services/spyb-solicitud.service';
@@ -15,7 +17,11 @@ describe('RegistroSolicitudSpybComponent', () => {
   let fixture: ComponentFixture<RegistroSolicitudSpybComponent>;
   let solicitudService: SpybSolicitudService;
 
+  const simuladoOriginal = environment.seguridadPyB.mocks.solicitudes;
+
+  // Estas pruebas cubren la radicación simulada; el entorno de desarrollo ya apunta al servidor real.
   beforeEach(async () => {
+    environment.seguridadPyB.mocks.solicitudes = true;
     await TestBed.configureTestingModule({
       imports: [RegistroSolicitudSpybComponent],
       providers: [
@@ -31,6 +37,10 @@ describe('RegistroSolicitudSpybComponent', () => {
     component = fixture.componentInstance;
     solicitudService = fixture.debugElement.injector.get(SpybSolicitudService);
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    environment.seguridadPyB.mocks.solicitudes = simuladoOriginal;
   });
 
   it('should create', () => {

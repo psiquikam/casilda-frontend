@@ -112,6 +112,8 @@ export class BandejaAnalistaComponent implements OnInit {
   columnasUad = ['persona', 'tipo', 'audiencia', 'notificacion', 'acciones'];
 
   ngOnInit(): void {
+    // Alimenta el contador de solicitudes sin asignar de la pestaña «Solicitudes».
+    this.solicitudesStore.cargar().subscribe({ error: () => undefined });
     this.cargarConteos();
     this.cargarDatosPestana(this.pestanaActiva);
   }
@@ -207,14 +209,20 @@ export class BandejaAnalistaComponent implements OnInit {
   }
 
   declararIndependiente(reg: RegistroSeguridad): void {
-    const motivo = prompt('Ingrese el motivo por el cual esta actuación se gestiona de forma independiente (sin abrir caso Ruta Violeta):');
+    const motivo = (prompt('Ingrese el motivo por el cual esta actuación se gestiona de forma independiente (sin abrir caso Ruta Violeta):') ?? '').trim();
     if (!motivo) return;
+    // El servidor exige entre 10 y 4000 caracteres.
+    if (motivo.length < 10) {
+      this.snackBar.open('El motivo debe tener al menos 10 caracteres.', 'Cerrar', { duration: 5000 });
+      return;
+    }
     this.analistaService.declararIndependiente(reg.id, motivo).subscribe({
       next: () => {
         this.snackBar.open('Actuación archivada como independiente', 'Aceptar', { duration: 4000 });
         this.cargarConteos();
         this.cargarDatosPestana(this.pestanaActiva);
-      }
+      },
+      error: (err) => this.snackBar.open(err?.error?.message || 'No se pudo cerrar la actuación. Intente de nuevo.', 'Cerrar', { duration: 5000 })
     });
   }
 

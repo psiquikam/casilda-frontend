@@ -836,6 +836,15 @@ acordado con Backend en `COORDINACION_FRONT_BACK_LINEA_ALMA.md`, sección 5. Est
   `update_fase3_formulario_violeta.sql` aplicado y las tres propiedades `APP_ALMA_FASE3_*` en `true` (README de contratos, 0.4).
 - **Sin hacer:** recorrido manual en el navegador, prueba contra QA, y el envío de varios roles desde el diálogo de usuarios.
 
+### 2026-12-14 — SPyB conectado al backend (registros, bandeja del analista y solicitudes)
+Rama `feat/12/023/casilda/spyb-integracion-backend`. Detalle y pendientes en `docs/contratos/seguridad-personas-bienes/integracion-backend-2026-12-14.md`.
+
+- `environment.seguridadPyB.mocks`: `registros`, `bandejaAnalista` y `solicitudes` pasan a `false` en desarrollo (QA ya publica `/seguridad/**`); `medidas`, `ordenes`,
+  `camaras`, `remisiones` e `indicadores` siguen simulados porque el backend no los tiene.
+- `crear-caso` ahora deja el registro en `CASO_SOLICITADO` con `idSolicitud`; el reporte de vigilancia sube sus archivos (`POST .../evidencias`) y usa `POST /registros`;
+  la lista y la asignación de solicitudes (`SpybSolicitudesAcompanamientoStore`) salen del servidor cuando no se simulan.
+- **Sin recorrido manual contra QA** (solo build, lint y 26 pruebas). `SPB_VIGILANTE` no existe en el backend.
+
 ### 2026-12-14 — Usuario no funcionario: «Seguimiento de trámite» real y últimos reportes
 Rama `feat/12/023/casilda/usuario-mis-reportes`. Cruce con «Planificación completa Fase 2» (HU-01…09); contrato en
 `docs/contratos/contrato-consultar-reporte.md` (nota inicial).
