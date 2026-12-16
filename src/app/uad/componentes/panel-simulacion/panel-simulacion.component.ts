@@ -10,10 +10,11 @@ import { UadSimulacionService } from '../../infraestructura/mock/uad-mock-store'
 
 /**
  * Franja «Datos de demostración» del módulo UAD y controles del adaptador mock. Solo se pinta si el
- * `UadSimulacionService` está provisto, es decir, con `environment.uad.adaptador = 'mock'`.
+ * `UadSimulacionService` está provisto, es decir, con `environment.uad.adaptadores.bandejas = 'mock'`.
  *
- * El selector de equipo solo aparece para quien no tiene rol de equipo UAD (p. ej. ADMIN): con el
- * backend real el equipo lo deriva el servidor y **nunca** se acepta desde el cliente.
+ * El selector de equipo solo aparece para quien no tiene rol UAD (ADMIN). Por defecto ADMIN actúa con ambos
+ * equipos, como en el servidor (decisión P2); elegir uno solo sirve para mostrar la bandeja de cada equipo.
+ * Con el adaptador HTTP este panel no se pinta: el equipo lo deriva el servidor y **nunca** se acepta del cliente.
  */
 @Component({
   selector: 'app-uad-panel-simulacion',
@@ -31,10 +32,10 @@ import { UadSimulacionService } from '../../infraestructura/mock/uad-mock-store'
           <div class="simulacion__controles">
             @if (muestraSelectorEquipo) {
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <mat-label>Equipo simulado</mat-label>
+                <mat-label>Actuar como</mat-label>
                 <mat-select [ngModel]="simulacion.equipoSimulado()" (ngModelChange)="cambiarEquipo($event)" name="equipoSimulado">
-                  @for (e of equipos; track e) {
-                    <mat-option [value]="e">{{ etiquetaEquipo[e] }}</mat-option>
+                  @for (e of opciones; track e.valor) {
+                    <mat-option [value]="e.valor">{{ e.etiqueta }}</mat-option>
                   }
                 </mat-select>
               </mat-form-field>
@@ -61,13 +62,16 @@ export class PanelSimulacionComponent {
   private readonly auth = inject(AuthService);
 
   /** Se emite al cambiar el equipo simulado: la página recarga sus datos. */
-  readonly equipoCambiado = output<EquipoUad>();
+  readonly equipoCambiado = output<EquipoUad | 'AMBOS'>();
 
-  protected readonly equipos: readonly EquipoUad[] = ['EQUIPO_3', 'EQUIPO_4'];
-  protected readonly etiquetaEquipo = ETIQUETA_EQUIPO;
+  protected readonly opciones: readonly { valor: EquipoUad | 'AMBOS'; etiqueta: string }[] = [
+    { valor: 'AMBOS', etiqueta: 'Ambos equipos (como en el servidor)' },
+    { valor: 'EQUIPO_3', etiqueta: `Solo ${ETIQUETA_EQUIPO.EQUIPO_3}` },
+    { valor: 'EQUIPO_4', etiqueta: `Solo ${ETIQUETA_EQUIPO.EQUIPO_4}` }
+  ];
   protected readonly muestraSelectorEquipo = !ROLES_UAD.some((r) => this.auth.hasRole(r));
 
-  protected cambiarEquipo(equipo: EquipoUad): void {
+  protected cambiarEquipo(equipo: EquipoUad | 'AMBOS'): void {
     this.simulacion?.equipoSimulado.set(equipo);
     this.equipoCambiado.emit(equipo);
   }

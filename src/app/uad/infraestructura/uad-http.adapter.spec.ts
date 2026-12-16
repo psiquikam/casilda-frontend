@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../../environments/environment';
 import { UadHttpAdapter } from './uad-http.adapter';
-import { ErrorUad } from './uad-error';
+import { ErrorUad, segundosDeEspera } from './uad-error';
 
 /** Verifica que el adaptador HTTP llame exactamente las rutas y verbos de `openapi-uad.yaml`. */
 describe('UAD · adaptador HTTP (contrato)', () => {
@@ -18,6 +18,65 @@ describe('UAD · adaptador HTTP (contrato)', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('GET /uad/contexto', () => {
+    let equipos: readonly string[] | undefined;
+    api.obtenerContexto().subscribe((c) => (equipos = c.equipos));
+    const req = http.expectOne(`${base}/contexto`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ equipos: ['EQUIPO_3', 'EQUIPO_4'], coordinacion: false, capacidades: ['VER_NDI', 'VER_NDA', 'EVALUAR_NOTICIA', 'VER_CASOS', 'GESTIONAR_CASO'] });
+    expect(equipos).toEqual(['EQUIPO_3', 'EQUIPO_4']);
+  });
+
+  it('GET /uad/noticias pide el orden del contrato (sort=fechaRecepcion,desc)', () => {
+    api.listarNoticias({ tipo: 'NDI', page: 0, size: 10 }).subscribe();
+    const req = http.expectOne((r) => r.url === `${base}/noticias`);
+    expect(req.request.params.get('sort')).toBe('fechaRecepcion,desc');
+    req.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 10 });
+  });
+
+  it('GET /uad/casos sin fase ni estado: solo paginación', () => {
+    api.listarCasos({ page: 0, size: 10 }).subscribe();
+    const req = http.expectOne((r) => r.url === `${base}/casos`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.keys().sort()).toEqual(['page', 'size']);
+    req.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 10 });
+  });
+
+  it('GET /uad/casos con fase y estadoGestion (lectura global)', () => {
+    api.listarCasos({ fase: 'DECISION', estadoGestion: 'FINALIZADA', page: 1, size: 10 }).subscribe();
+    const req = http.expectOne((r) => r.url === `${base}/casos`);
+    expect(req.request.params.get('fase')).toBe('DECISION');
+    expect(req.request.params.get('estadoGestion')).toBe('FINALIZADA');
+    expect(req.request.params.get('page')).toBe('1');
+    req.flush({ content: [], totalElements: 0, totalPages: 0, number: 1, size: 10 });
+  });
+
+  it('Entrega 4: POST /uad/casos/{id}/remisiones-ruta envía actor, motivo y versión', () => {
+    const cuerpo = { actorDestino: 'LINEA_ALMA' as const, motivo: 'Motivo ficticio de la remisión.', version: 3 };
+    api.remitirActorRuta('c1', cuerpo).subscribe();
+    const req = http.expectOne(`${base}/casos/c1/remisiones-ruta`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(cuerpo);
+    req.flush({ visibleParaUsuario: true, caso: null, eventos: [], notificaciones: [] });
+  });
+
+  it('Entrega 4: el 403 SIN_PERMISO de quien solo consulta llega como sin-permiso', () => {
+    let error: ErrorUad | undefined;
+    api.remitirActorRuta('c1', { actorDestino: 'SEGURIDAD', motivo: 'Motivo ficticio.', version: 1 }).subscribe({ error: (e: ErrorUad) => (error = e) });
+    http
+      .expectOne(`${base}/casos/c1/remisiones-ruta`)
+      .flush({ status: 403, message: 'Su rol es de solo consulta en el módulo UAD.', codigo: 'SIN_PERMISO' }, { status: 403, statusText: 'Forbidden' });
+    expect(error?.tipo).toBe('sin-permiso');
+    expect(error?.codigo).toBe('SIN_PERMISO');
+  });
+
+  it('Retry-After admite segundos y fecha HTTP', () => {
+    expect(segundosDeEspera('90')).toBe(90);
+    expect(segundosDeEspera('Wed, 16 Dec 2026 10:02:00 GMT', Date.parse('Wed, 16 Dec 2026 10:00:00 GMT'))).toBe(120);
+    expect(segundosDeEspera('mañana')).toBeNull();
+    expect(segundosDeEspera(null)).toBeNull();
+  });
 
   it('GET /uad/noticias con filtros y sin parámetros vacíos', () => {
     api.listarNoticias({ tipo: 'NDA', estado: null, consecutivo: 'NDA-2026', fechaRecepcionDesde: '', page: 2, size: 10 }).subscribe();

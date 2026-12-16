@@ -3,11 +3,20 @@
     <h1 class="bandeja__titulo">Noticias disciplinarias – Bandeja de entrada</h1>
     <p class="bandeja__intro">
       Unidad de Asuntos Disciplinarios (UAD).
-      @if (equiposTexto()) {
+      @if (lecturaGlobal()) {
+        Ve todas las noticias del módulo, de los dos equipos.
+      } @else if (equiposTexto()) {
         Ve las noticias que corresponden a <strong>{{ equiposTexto() }}</strong>, las de vinculación desconocida y todas las anónimas.
       }
     </p>
   </header>
+
+  @if (soloConsulta()) {
+    <p class="casilda-alerta" role="note">
+      <mat-icon aria-hidden="true">visibility</mat-icon>
+      <span><strong>Solo consulta.</strong> Su rol puede ver noticias, historial y evidencias, pero no registrar decisiones.</span>
+    </p>
+  }
 
   <app-uad-panel-simulacion (equipoCambiado)="iniciar()" />
 
@@ -27,12 +36,6 @@
         <mat-icon aria-hidden="true">lock</mat-icon>
         <div>
           <p><strong>Acceso restringido.</strong> Su perfil no tiene un equipo UAD (3 o 4) asignado.</p>
-          @if (contexto()?.coordinacion) {
-            <p>
-              Los permisos de la coordinación sobre las bandejas están pendientes de aprobación. Mientras tanto no se muestra información
-              reservada.
-            </p>
-          }
         </div>
       </div>
     }
@@ -212,7 +215,7 @@
                     <td><app-uad-estado-noticia [estado]="item.estado" /></td>
                     <td>
                       <a class="boton boton--primario boton--compacto" [routerLink]="['/uad/noticias', item.noticiaId]">
-                        Evaluar noticia disciplinaria
+                        {{ soloConsulta() ? 'Consultar noticia disciplinaria' : 'Evaluar noticia disciplinaria' }}
                         <span class="visually-hidden"> {{ item.consecutivo }}</span>
                       </a>
                     </td>

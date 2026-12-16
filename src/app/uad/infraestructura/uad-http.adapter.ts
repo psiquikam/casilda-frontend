@@ -25,6 +25,7 @@ import {
   Pagina,
   RegistrarActuacionesRequest,
   RemisionCompetenciaCasoRequest,
+  RemisionRutaRequest,
   ResultadoAccionCaso,
   TrasladoRequest
 } from '../contratos/uad-api.types';
@@ -33,9 +34,10 @@ import { interpretarErrorUad } from './uad-error';
 /**
  * Adaptador HTTP del puerto UAD. Rutas y verbos de `docs/contratos/uad/openapi-uad.yaml`.
  *
- * **Ninguna de estas rutas existe todavía en el backend** (auditoría 2026-11-14). Con
- * `environment.uad.adaptador = 'http'` las llamadas saldrán a red y, hasta que Backend registre las
- * rutas en `endpoint`/`endpointrole`, el `DynamicEndpointAuthorizationManager` responderá 403.
+ * El backend implementa estas rutas desde las Entregas 1 y 2 (en main desde el PR #24 del 2026-11-23); la
+ * remisión a la Ruta y los filtros de lectura global llegan con la Entrega 4. Se usa con
+ * `environment.uad.adaptadores.bandejas = 'http'`. En un entorno sin los SQL de entrega ejecutados (rutas en
+ * `endpoint`/`endpointrole`), el `DynamicEndpointAuthorizationManager` responde 403.
  * El JWT lo agrega el `authInterceptor` global.
  */
 @Injectable()
@@ -99,7 +101,7 @@ export class UadHttpAdapter extends UadApiPort {
   }
 
   listarCasos(filtro: FiltroCasosUad): Observable<Pagina<CasoUadResumen>> {
-    const params = parametros({ fase: filtro.fase, page: filtro.page, size: filtro.size });
+    const params = parametros({ fase: filtro.fase, estadoGestion: filtro.estadoGestion, page: filtro.page, size: filtro.size });
     return this.http.get<Pagina<CasoUadResumen>>(`${this.base}/casos`, { params }).pipe(this.traducir());
   }
 
@@ -133,6 +135,10 @@ export class UadHttpAdapter extends UadApiPort {
 
   remitirCasoPorCompetencia(casoUadId: string, cuerpo: RemisionCompetenciaCasoRequest): Observable<ResultadoAccionCaso> {
     return this.http.post<ResultadoAccionCaso>(`${this.caso(casoUadId)}/remisiones-competencia`, cuerpo).pipe(this.traducir());
+  }
+
+  remitirActorRuta(casoUadId: string, cuerpo: RemisionRutaRequest): Observable<ResultadoAccionCaso> {
+    return this.http.post<ResultadoAccionCaso>(`${this.caso(casoUadId)}/remisiones-ruta`, cuerpo).pipe(this.traducir());
   }
 
   private caso(casoUadId: string): string {

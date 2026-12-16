@@ -45,13 +45,22 @@ describe('UAD · catálogo de actuaciones (bitácora §7 y §8)', () => {
     expect(enDecision.motivoNoEjecutable).toContain('instrucción');
   });
 
-  it('inhibitorio, terminación y remisión a la Ruta quedan visibles pero pendientes', () => {
+  it('inhibitorio y terminación quedan visibles pero pendientes; la remisión a la Ruta ya se ejecuta (P5)', () => {
     const lista = catalogoParaCaso('INSTRUCCION', 'EQUIPO_3', 'ACTIVA');
-    for (const codigo of ['INHIBITORIO', 'TERMINACION', 'REMISION_RUTA'] as const) {
+    for (const codigo of ['INHIBITORIO', 'TERMINACION'] as const) {
       expect(accion(lista, codigo).ejecutable).withContext(codigo).toBeFalse();
       expect(accion(lista, codigo).pendienteValidacion).withContext(codigo).toBeTrue();
     }
     expect(accion(lista, 'REMISION_COMPETENCIA').ejecutable).toBeTrue();
+    expect(accion(lista, 'REMISION_RUTA').ejecutable).toBeTrue();
+    expect(accion(lista, 'REMISION_RUTA').pendienteValidacion).toBeFalse();
+  });
+
+  it('solo consulta: el catálogo se pinta igual, pero nada es ejecutable', () => {
+    const lista = catalogoParaCaso('INSTRUCCION', 'EQUIPO_3', 'ACTIVA', true);
+    expect(lista.length).toBe(catalogoParaCaso('INSTRUCCION', 'EQUIPO_3', 'ACTIVA').length);
+    expect(lista.some((a) => a.ejecutable)).toBeFalse();
+    expect(accion(lista, 'PLIEGO_CARGOS').motivoNoEjecutable).toBe('Su rol es de solo consulta.');
   });
 
   it('con la gestión finalizada nada es ejecutable', () => {

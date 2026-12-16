@@ -68,11 +68,8 @@ export const ACCIONES_PERMANENTES: readonly DefinicionPermanente[] = [
     pendienteValidacion: 'Pendiente de validación jurídica: alcance y diferencia con suspensión y archivo.'
   },
   { codigo: 'FINALIZAR_INSTRUCCION', nombre: 'Finalizar etapa de instrucción' },
-  {
-    codigo: 'REMISION_RUTA',
-    nombre: 'Remisión a otro actor de la Ruta',
-    pendienteValidacion: 'Los campos de la remisión interna están pendientes de aprobación. No cierra el caso institucional.'
-  }
+  // Habilitada en la Entrega 4 (decisión P5 del 2026-12-15): no cierra el caso institucional ni la gestión UAD.
+  { codigo: 'REMISION_RUTA', nombre: 'Remisión a otro actor de la Ruta' }
 ];
 
 const CODIGOS_PERMANENTES: ReadonlySet<CodigoActuacion> = new Set(ACCIONES_PERMANENTES.map((a) => a.codigo));
@@ -87,11 +84,21 @@ export function nombreActuacion(codigo: CodigoActuacion): string {
 
 const GESTION_FINALIZADA = 'La gestión de la UAD sobre este caso ya terminó.';
 
+/** Motivo que devuelve el servidor a quien solo consulta (`UAD_COORDINACION`, decisión P2). */
+export const MOTIVO_SOLO_CONSULTA = 'Su rol es de solo consulta.';
+
 /**
  * Catálogo para un caso: ordinarias de su fase y equipo, más todas las permanentes (siempre visibles,
  * bitácora §8). Una actuación ordinaria nunca cambia la fase; solo «Finalizar etapa de instrucción» lo hace.
+ * Con `soloConsulta` se devuelve igual, para pintarlo, pero nada es ejecutable.
  */
-export function catalogoParaCaso(fase: FaseUad, equipo: EquipoUad, estado: EstadoGestionUad): ActuacionDisponible[] {
+export function catalogoParaCaso(fase: FaseUad, equipo: EquipoUad, estado: EstadoGestionUad, soloConsulta = false): ActuacionDisponible[] {
+  const catalogo = catalogoEditable(fase, equipo, estado);
+  if (!soloConsulta) return catalogo;
+  return catalogo.map((a) => ({ ...a, ejecutable: false, motivoNoEjecutable: estado === 'ACTIVA' ? MOTIVO_SOLO_CONSULTA : a.motivoNoEjecutable }));
+}
+
+function catalogoEditable(fase: FaseUad, equipo: EquipoUad, estado: EstadoGestionUad): ActuacionDisponible[] {
   const activa = estado === 'ACTIVA';
   const ordinarias: ActuacionDisponible[] = ACTUACIONES_ORDINARIAS.filter((a) => a.aplica[fase].includes(equipo)).map((a) => ({
     codigo: a.codigo,

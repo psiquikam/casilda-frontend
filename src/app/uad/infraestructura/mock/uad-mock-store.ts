@@ -99,7 +99,9 @@ export class UadMockStore {
       revisionConcurrente: null,
       telefono: null,
       correo: null,
-      personaClave: null
+      personaClave: null,
+      reportanteConCuenta: false,
+      decision: null
     };
     this.noticias.push(noticia);
     this.registrarEvento(noticia.noticiaId, 'NOTICIA_RECIBIDA', `Se registró la noticia ${noticia.consecutivo} (formulario de queja anónima).`, {
@@ -148,13 +150,14 @@ export class UadMockStore {
 
 /**
  * Controles de **demostración** del mock (no forman parte del puerto ni del contrato).
- * - `equipoSimulado`: equipo con el que actúa un usuario sin rol de equipo UAD (p. ej. ADMIN en
- *   despliegue controlado). El backend real nunca acepta el equipo desde el cliente.
+ * - `equipoSimulado`: con qué equipos actúa ADMIN. Por defecto `'AMBOS'`, como en el servidor (decisión P2);
+ *   uno solo sirve para mostrar la bandeja de cada equipo en la demo. El backend nunca acepta el equipo
+ *   desde el cliente.
  * - `fallarSiguiente`: fuerza el código HTTP de la próxima respuesta (estados de error de la UI).
  */
 @Injectable()
 export class UadSimulacionService {
-  readonly equipoSimulado = signal<EquipoUad>('EQUIPO_3');
+  readonly equipoSimulado = signal<EquipoUad | 'AMBOS'>('AMBOS');
   readonly fallarSiguiente = signal<number | null>(null);
   private readonly store = inject(UadMockStore);
 
@@ -170,7 +173,7 @@ export class UadSimulacionService {
     });
   }
 
-  /** El reportante responde desde «Mis reportes» (Entrega 3): `PENDIENTE_SUBSANACION` → `SUBSANACION_RECIBIDA`. */
+  /** El reportante responde desde «Mis reportes disciplinarios» (Entrega 3): `PENDIENTE_SUBSANACION` → `SUBSANACION_RECIBIDA`. */
   simularRespuestaReportante(noticiaId: string): boolean {
     const n = this.store.buscar(noticiaId);
     if (!n || n.estado !== 'PENDIENTE_SUBSANACION' || !n.solicitudInformacion) return false;
@@ -182,7 +185,7 @@ export class UadSimulacionService {
       respuesta: 'Respuesta ficticia del reportante: los hechos ocurrieron el 3 de noviembre en horas de la tarde.',
       fechaRespuesta: new Date().toISOString()
     };
-    this.store.registrarEvento(noticiaId, 'SUBSANACION_RECIBIDA', 'El reportante respondió la solicitud desde «Mis reportes» (simulado).', {
+    this.store.registrarEvento(noticiaId, 'SUBSANACION_RECIBIDA', 'El reportante respondió la solicitud desde «Mis reportes disciplinarios» (simulado).', {
       estadoAnterior: 'PENDIENTE_SUBSANACION',
       estadoNuevo: 'SUBSANACION_RECIBIDA'
     });

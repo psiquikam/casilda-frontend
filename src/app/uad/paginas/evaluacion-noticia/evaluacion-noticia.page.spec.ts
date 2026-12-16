@@ -13,7 +13,7 @@ import { EvaluacionNoticiaPage } from './evaluacion-noticia.page';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Pagina = any;
 
-function montar(noticiaId: string, latencia = 0): ComponentFixture<EvaluacionNoticiaPage> {
+function montar(noticiaId: string, latencia = 0, rol = 'UAD_EQUIPO_3'): ComponentFixture<EvaluacionNoticiaPage> {
   TestBed.configureTestingModule({
     imports: [EvaluacionNoticiaPage],
     providers: [
@@ -24,7 +24,7 @@ function montar(noticiaId: string, latencia = 0): ComponentFixture<EvaluacionNot
       { provide: UAD_MOCK_LATENCIA_MS, useValue: latencia },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ noticiaId }) } } },
       { provide: DialogoService, useValue: { confirmar: () => of(true), aviso: () => of(undefined) } },
-      { provide: AuthService, useValue: { currentUser: { nombre: 'Prueba' }, hasRole: (r: string) => r === 'UAD_EQUIPO_3', isAdmin: () => false } }
+      { provide: AuthService, useValue: { currentUser: { nombre: 'Prueba' }, hasRole: (r: string) => r === rol, isAdmin: () => rol === 'ADMIN' } }
     ]
   });
   const fixture = TestBed.createComponent(EvaluacionNoticiaPage);
@@ -96,5 +96,28 @@ describe('UAD · EvaluacionNoticiaPage', () => {
     const texto: string = montar('mock-nda-021').nativeElement.textContent;
     expect(texto).toContain('Noticia anónima');
     expect(texto).not.toContain('Documento');
+  });
+
+  it('muestra el nombre completo del reportante (Entrega 4)', () => {
+    expect(montar('mock-ndi-141').nativeElement.textContent).toContain('Persona Ficticia 141');
+  });
+
+  it('muestra la decisión registrada en solo lectura: causal y justificación del inhibitorio (P3)', () => {
+    const fixture = montar('mock-ndi-140');
+    const seccion = fixture.nativeElement.querySelector('[aria-labelledby="uad-decision-registrada-titulo"]') as HTMLElement;
+    expect(seccion).not.toBeNull();
+    expect(seccion.textContent).toContain('Decisión inhibitoria');
+    expect(seccion.textContent).toContain('Los hechos no constituyen falta disciplinaria');
+    expect(seccion.textContent).toContain('Justificación ficticia');
+    expect(seccion.querySelector('input, textarea, button')).toBeNull();
+  });
+
+  it('coordinación: consulta la noticia sin formulario de decisión (P2)', () => {
+    const fixture = montar('mock-ndi-141', 0, 'UAD_COORDINACION');
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('NDI-2026-000141');
+    expect(el.textContent).toContain('Su rol es de solo consulta');
+    expect(el.querySelectorAll('input[name="uad-tipo-decision"]').length).toBe(0);
+    expect(el.querySelector('form')).toBeNull();
   });
 });

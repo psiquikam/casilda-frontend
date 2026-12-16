@@ -28,6 +28,7 @@ import { CasosAsociadosComponent } from '../../componentes/casos-asociados/casos
 import { EstadoNoticiaComponent } from '../../componentes/estado-noticia/estado-noticia.component';
 import { PanelSimulacionComponent } from '../../componentes/panel-simulacion/panel-simulacion.component';
 import { equipoInstructor, esVinculacionDeterminada } from '../../dominio/competencia';
+import { esSoloConsulta } from '../../dominio/contexto-uad';
 import {
   JUSTIFICACION_INHIBITORIO_OBLIGATORIA,
   LIMITE_EXPEDIENTE_UAD,
@@ -43,6 +44,7 @@ import {
   DESCRIPCION_DECISION,
   ETIQUETA_ACTOR,
   ETIQUETA_DECISION,
+  ETIQUETA_DECISION_REGISTRADA,
   ETIQUETA_DESTINATARIO,
   ETIQUETA_EQUIPO,
   ETIQUETA_ESTADO_NOTICIA,
@@ -54,6 +56,7 @@ import {
   VINCULACIONES
 } from '../../dominio/etiquetas';
 import { environment } from '../../../../environments/environment';
+import { adaptadorUad } from '../../uad.providers';
 import { codigoReporteMock } from '../../infraestructura/mock/uad-mis-reportes-mock.adapter';
 import { UadSimulacionService } from '../../infraestructura/mock/uad-mock-store';
 import { ErrorUad } from '../../infraestructura/uad-error';
@@ -164,6 +167,7 @@ export class EvaluacionNoticiaPage implements OnInit, ConCambiosPendientes {
   protected readonly limiteExpediente = LIMITE_EXPEDIENTE_UAD;
   protected readonly justificacionInhibitorioObligatoria = JUSTIFICACION_INHIBITORIO_OBLIGATORIA;
   protected readonly etiquetaDecision = ETIQUETA_DECISION;
+  protected readonly etiquetaDecisionRegistrada = ETIQUETA_DECISION_REGISTRADA;
   protected readonly descripcionDecision = DESCRIPCION_DECISION;
   protected readonly etiquetaVinculacion = ETIQUETA_VINCULACION;
   protected readonly etiquetaOrigen = ETIQUETA_ORIGEN;
@@ -177,6 +181,8 @@ export class EvaluacionNoticiaPage implements OnInit, ConCambiosPendientes {
 
   protected readonly acciones = computed<ReadonlySet<AccionNoticia>>(() => new Set(this.noticia()?.accionesDisponibles ?? []));
   protected readonly puedeDecidir = computed(() => DECISIONES.some((d) => this.acciones().has(d)));
+  /** Coordinación (P2): consulta la noticia sin formulario de decisión. Los botones siguen saliendo de `accionesDisponibles`. */
+  protected readonly soloConsulta = computed(() => esSoloConsulta(this.facade.contexto()));
   protected readonly vinculacionEfectiva = computed(() => {
     const n = this.noticia();
     return n ? (n.vinculacionClasificada ?? n.vinculacionDeclarada) : null;
@@ -247,8 +253,11 @@ export class EvaluacionNoticiaPage implements OnInit, ConCambiosPendientes {
     this.resumenErrores.set([]);
   }
 
+  /** Desde la Entrega 4 el backend envía `nombreCompleto` y deja los cuatro campos en `null`; se aceptan ambas formas. */
   protected nombreReportante(r: Reportante): string {
-    return [r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido].filter((p) => !!p).join(' ') || 'Sin dato';
+    return (
+      r.nombreCompleto?.trim() || [r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido].filter((p) => !!p).join(' ') || 'Sin dato'
+    );
   }
 
   protected motivoNoDisponible(accion: AccionNoticia): string | null {
@@ -389,7 +398,7 @@ export class EvaluacionNoticiaPage implements OnInit, ConCambiosPendientes {
         return `La noticia pasará a «Procede trámite» y entrará a la bandeja de casos UAD${equipo ? ` de ${ETIQUETA_EQUIPO[equipo]}` : ''} en instrucción. ${caso} ${expediente} Esta decisión operativa no reemplaza el acto jurídico que inicia cada etapa.`;
       }
       case 'SOLICITAR_INFORMACION':
-        return `La solicitud llegará al reportante dentro de Casilda («Mis reportes») y la noticia quedará «Pendiente de subsanación». Si no responde antes del ${this.fechaLimiteLegible()}, la noticia no se cierra sola: usted decide cómo continuar.`;
+        return `La solicitud llegará al reportante dentro de Casilda («Mis reportes disciplinarios») y la noticia quedará «Pendiente de subsanación». Si no responde antes del ${this.fechaLimiteLegible()}, la noticia no se cierra sola: usted decide cómo continuar.`;
       case 'INHIBITORIO':
         return `Causal: ${UadFacade.nombreDe(c?.causalesInhibitorio ?? [], this.form.controls.causalCodigo.value)}. La gestión de la UAD sobre esta noticia queda como inhibitoria. El caso institucional, si existe, no se cierra. Este flujo está pendiente de validación jurídica.`;
       case 'REMISION_COMPETENCIA':
@@ -459,17 +468,18 @@ export class EvaluacionNoticiaPage implements OnInit, ConCambiosPendientes {
 
   /**
    * Solo demostración: enlace al mismo reporte visto por quien lo radicó. Con el servidor real cada persona
-   * entra a «Mis reportes» con su propia sesión; la UAD no tiene este atajo.
+   * entra a «Mis reportes disciplinarios» con su propia sesión; la UAD no tiene este atajo. Solo aparece si
+   * «Mis reportes disciplinarios» también está simulado: con su puerto en HTTP el código del mock no existiría.
    */
   protected rutaMisReportesDemo(): string[] | null {
     const n = this.noticia();
-    if (!this.simulacion || !environment.features.uadMisReportes || !n?.reportante || n.origen.tipo !== 'FORMULARIO_WEB_CASILDA') return null;
+    if (!this.simulacion || !environment.features.uadMisReportes || adaptadorUad('misReportes') !== 'mock' || !n?.reportante || n.origen.tipo !== 'FORMULARIO_WEB_CASILDA') return null;
     return ['/mis-reportes', codigoReporteMock(n.consecutivo)];
   }
 
   protected simularRespuesta(): void {
     if (this.simulacion?.simularRespuestaReportante(this.noticiaId)) {
-      this.notificacion.info('Simulado: el reportante respondió desde «Mis reportes».');
+      this.notificacion.info('Simulado: el reportante respondió desde «Mis reportes disciplinarios».');
       this.recargar();
     }
   }

@@ -1,7 +1,8 @@
 /**
  * Tipos del contrato UAD (Equipos 3 y 4). **Espejo de `docs/contratos/uad/openapi-uad.yaml`.**
  *
- * Estado: PROPUESTO — NO IMPLEMENTADO en el backend (auditoría del 2026-11-14, `AUDITORIA_UAD.md`).
+ * Estado: implementado en el backend. Entregas 1 a 3 en main desde el PR #24 (2026-11-23); la Entrega 4
+ * (lectura global, decisiones registradas, remisión a la Ruta y límite de la NDA) en la rama de integración.
  * Si el OpenAPI cambia, este archivo cambia con él y en el mismo commit. Cuando Backend publique la
  * especificación real se puede generar con `openapi-typescript` (ver `docs/contratos/uad/README.md` §4)
  * y este archivo pasa a reexportar los tipos generados sin tocar componentes.
@@ -57,7 +58,11 @@ export type AccionNoticia =
   | 'REMISION_COMPETENCIA'
   | 'DESCARGAR_EVIDENCIAS';
 
-export type CapacidadUad = 'VER_NDI' | 'VER_NDA' | 'EVALUAR_NOTICIA' | 'VER_CASOS' | 'GESTIONAR_CASO';
+/**
+ * `LECTURA_GLOBAL` (Entrega 4): consulta de todo el módulo sin filtro de competencia, casos finalizados incluidos.
+ * La recibe `UAD_COORDINACION` (solo lectura). ADMIN actúa con `equipos: [EQUIPO_3, EQUIPO_4]` (decisión P2).
+ */
+export type CapacidadUad = 'VER_NDI' | 'VER_NDA' | 'EVALUAR_NOTICIA' | 'VER_CASOS' | 'GESTIONAR_CASO' | 'LECTURA_GLOBAL';
 
 export interface ContextoUsuarioUad {
   readonly equipos: readonly EquipoUad[];
@@ -114,6 +119,8 @@ export interface FiltroNoticias {
 
 export interface Reportante {
   readonly tipoSolicitud: 'DIRECTA' | 'INDIRECTA';
+  /** Nombre tal como lo registró el origen (Entrega 4). Los cuatro campos separados llegan en `null` desde el backend. */
+  readonly nombreCompleto?: string | null;
   readonly primerNombre: string | null;
   readonly segundoNombre: string | null;
   readonly primerApellido: string | null;
@@ -152,7 +159,7 @@ export interface SolicitudInformacionVigente {
   readonly fechaLimite: string;
   readonly vencida: boolean;
   readonly respondida: boolean;
-  /** Texto con el que respondió el reportante desde «Mis reportes». Ausente o `null` mientras no responda. */
+  /** Texto con el que respondió el reportante desde «Mis reportes disciplinarios». Ausente o `null` mientras no responda. */
   readonly respuesta?: string | null;
   readonly fechaRespuesta?: string | null;
 }
@@ -179,6 +186,28 @@ export interface NoticiaDetalle {
   readonly revisionConcurrente: RevisionConcurrente | null;
   readonly accionesDisponibles: readonly AccionNoticia[];
   readonly motivosNoDisponible: Readonly<Partial<Record<AccionNoticia, string>>>;
+  /**
+   * Última decisión registrada sobre la noticia, con sus datos propios (decisión P3, Entrega 4). `null` si no hay
+   * decisión o si es anterior a la Entrega 4 (en ese caso el dato solo está en el historial).
+   */
+  readonly decision?: DecisionRegistrada | null;
+}
+
+/** Los campos que no aplican al `tipo` llegan en `null`. */
+export interface DecisionRegistrada {
+  readonly tipo: TipoDecision;
+  readonly fecha: string;
+  readonly profesional: string | null;
+  /** `null` si actuó ADMIN sobre una noticia sin vinculación determinada. */
+  readonly equipo: EquipoUad | null;
+  readonly observaciones: string | null;
+  readonly causalCodigo: string | null;
+  readonly causalNombre: string | null;
+  readonly entidadDestinatariaCodigo: string | null;
+  readonly entidadDestinatariaNombre: string | null;
+  /** `YYYY-MM-DD`. */
+  readonly fechaRemision: string | null;
+  readonly justificacion: string | null;
 }
 
 export interface ClasificacionRequest {
@@ -270,6 +299,43 @@ export interface CasoUadDetalle extends CasoUadResumen {
   readonly fechaUltimoTraslado: string | null;
   readonly equipoInstructor: EquipoUad;
   readonly equipoDecisor: EquipoUad;
+  /** Remisión por competencia del caso (Entrega 4). `null` si no la hay o si es anterior a la Entrega 4. */
+  readonly remision?: RemisionCasoRegistrada | null;
+  /** Remisiones a otro actor de la Ruta Violeta, en orden cronológico (Entrega 4). `[]` si no hay. */
+  readonly remisionesRuta?: readonly RemisionRuta[];
+}
+
+export interface RemisionCasoRegistrada {
+  readonly fecha: string;
+  readonly profesional: string | null;
+  readonly equipo: EquipoUad | null;
+  readonly entidadDestinatariaCodigo: string;
+  readonly entidadDestinatariaNombre: string | null;
+  /** `YYYY-MM-DD`. */
+  readonly fechaRemision: string;
+  readonly justificacion: string | null;
+}
+
+/** Por ahora el actor destino no tiene bandeja de remisiones de la UAD: todas quedan `PENDIENTE_RECEPCION`. */
+export type EstadoRecepcionRemisionRuta = 'PENDIENTE_RECEPCION';
+
+export interface RemisionRuta {
+  readonly remisionRutaId: string;
+  readonly actorDestino: ActorRuta;
+  readonly motivo: string;
+  readonly fecha: string;
+  readonly profesional: string | null;
+  readonly equipo: EquipoUad | null;
+  readonly fase: FaseUad | null;
+  readonly estadoRecepcion: EstadoRecepcionRemisionRuta;
+}
+
+/** `POST /uad/casos/{casoUadId}/remisiones-ruta`. La gestión UAD sigue activa y conserva el `casoId`. */
+export interface RemisionRutaRequest {
+  readonly actorDestino: ActorRuta;
+  /** De 10 a 2000 caracteres, sin contar espacios al inicio y al final. */
+  readonly motivo: string;
+  readonly version: number;
 }
 
 /** Catálogo definitivo de la bitácora §7 (ordinarias) y §8 (permanentes). */
@@ -354,6 +420,8 @@ export type TipoEventoHistorial =
   | 'TRASLADO_FASE'
   | 'EXPEDIENTE_ACTUALIZADO'
   | 'REMISION_COMPETENCIA'
+  | 'REMISION_RUTA'
+  | 'EVIDENCIA_DESCARGADA'
   | 'RECTIFICACION';
 
 export interface EventoHistorial {
@@ -378,8 +446,13 @@ export interface MaestroUad {
 
 export type CatalogoUad = 'uad-causales-inhibitorio' | 'uad-entidades-remision' | 'uad-tipos-solicitud-informacion';
 
+/** Filtro de la bandeja de casos. Solo tiene efecto con `LECTURA_GLOBAL`; los equipos ven su bandeja activa. */
+export type FiltroEstadoGestion = EstadoGestionUad | 'TODAS';
+
 export interface FiltroCasosUad {
   readonly fase?: FaseUad | null;
+  /** Por defecto `ACTIVA` en el servidor. Solo se envía con `LECTURA_GLOBAL`. */
+  readonly estadoGestion?: FiltroEstadoGestion | null;
   readonly page: number;
   readonly size: number;
 }
@@ -413,7 +486,7 @@ export interface ErrorResponseUad {
 }
 
 // ---------------------------------------------------------------------------
-// «Mis reportes» (Entrega 3): lo que ve quien radicó. Sin datos internos de la UAD.
+// «Mis reportes disciplinarios» (Entrega 3): lo que ve quien radicó. Sin datos internos de la UAD.
 // ---------------------------------------------------------------------------
 
 /** Actor de la Ruta que gestiona el reporte. El backend hoy solo entrega `UAD`. */

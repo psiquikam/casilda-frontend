@@ -75,10 +75,50 @@ describe('UAD · adaptador mock (servidor simulado)', () => {
       expect(e3.every((n) => n.detalleExpandible.telefono === null && n.detalleExpandible.correo === null)).toBeTrue();
     });
 
-    it('coordinación sin matriz aprobada no tiene lectura global (D-UAD-03)', () => {
+    it('coordinación: lectura global sin escritura, como el backend (P2, contrato v1.1)', () => {
       const { api } = crear(['UAD_COORDINACION']);
-      expect(valor(api.obtenerContexto())).toEqual({ equipos: [], coordinacion: true, capacidades: [] });
-      expect(fallo(api.listarNoticias(NDI)).tipo).toBe('sin-permiso');
+      expect(valor(api.obtenerContexto())).toEqual({ equipos: [], coordinacion: true, capacidades: ['VER_NDI', 'VER_NDA', 'VER_CASOS', 'LECTURA_GLOBAL'] });
+      // Ve las NDI de ambos equipos.
+      const lista = consecutivos(valor(api.listarNoticias(NDI)).content);
+      expect(lista).toContain('NDI-2026-000141');
+      expect(lista).toContain('NDI-2026-000142');
+      // En el detalle no hay acciones de escritura: salen con su motivo.
+      const n = valor(api.obtenerNoticia('mock-ndi-141'));
+      expect(n.accionesDisponibles.filter((a) => a !== 'DESCARGAR_EVIDENCIAS' && a !== 'CONSULTAR_CASOS_ASOCIADOS')).toEqual([]);
+      expect(n.motivosNoDisponible.CONTINUAR_TRAMITE).toBe('Su rol es de solo consulta.');
+      // Toda escritura: 403 SIN_PERMISO.
+      const clasificar = fallo(api.clasificarVinculacion(n.noticiaId, { vinculacionInvestigado: 'NO_SE', version: n.version }));
+      expect(clasificar.estado).toBe(403);
+      expect(clasificar.codigo).toBe('SIN_PERMISO');
+      // Consultar casos asociados es lectura.
+      expect(valor(api.consultarCasosAsociados(n.noticiaId)).length).toBeGreaterThanOrEqual(0);
+    });
+
+    it('coordinación: casos de ambos equipos por estado de la gestión, con el catálogo en solo lectura', () => {
+      const { api } = crear(['UAD_COORDINACION']);
+      const activos = valor(api.listarCasos({ page: 0, size: 20 })).content;
+      expect(new Set(activos.map((c) => c.equipoResponsable)).size).toBe(2);
+      expect(activos.every((c) => c.estadoGestion === 'ACTIVA')).toBeTrue();
+      const finalizados = valor(api.listarCasos({ estadoGestion: 'FINALIZADA', page: 0, size: 20 })).content;
+      expect(finalizados.map((c) => c.casoUadId)).toEqual(['mock-cuad-204']);
+      const todos = valor(api.listarCasos({ estadoGestion: 'TODAS', page: 0, size: 20 })).content;
+      expect(todos.length).toBe(activos.length + finalizados.length);
+      expect(fallo(api.listarCasos({ estadoGestion: 'OTRO' as never, page: 0, size: 20 })).camposInvalidos['estadoGestion']).toBeTruthy();
+      expect(valor(api.catalogoActuaciones('mock-cuad-201')).some((a) => a.ejecutable)).toBeFalse();
+      const caso = valor(api.obtenerCaso('mock-cuad-201'));
+      expect(fallo(api.registrarActuaciones(caso.casoUadId, { actuaciones: ['PRACTICA_PRUEBAS'], observaciones: null, version: caso.version })).codigo).toBe(
+        'SIN_PERMISO'
+      );
+      expect(fallo(api.remitirActorRuta(caso.casoUadId, { actorDestino: 'LINEA_ALMA', motivo: 'Motivo ficticio suficiente.', version: caso.version })).codigo).toBe(
+        'SIN_PERMISO'
+      );
+    });
+
+    it('un equipo ignora estadoGestion: siempre su bandeja activa', () => {
+      const { api } = crear(['UAD_EQUIPO_3']);
+      const lista = valor(api.listarCasos({ estadoGestion: 'FINALIZADA', page: 0, size: 20 })).content;
+      expect(lista.length).toBeGreaterThan(0);
+      expect(lista.every((c) => c.estadoGestion === 'ACTIVA' && c.equipoResponsable === 'EQUIPO_3')).toBeTrue();
     });
 
     it('un rol ajeno a la UAD recibe 403', () => {
@@ -89,10 +129,61 @@ describe('UAD · adaptador mock (servidor simulado)', () => {
       expect(fallo(crear(['UAD_EQUIPO_4']).api.obtenerNoticia('mock-ndi-141')).estado).toBe(404);
     });
 
-    it('ADMIN actúa con el equipo simulado', () => {
+    it('ADMIN actúa con ambos equipos y todas las acciones, como el backend (P2)', () => {
+      const { api } = crear(['ADMIN']);
+      expect(valor(api.obtenerContexto())).toEqual({
+        equipos: ['EQUIPO_3', 'EQUIPO_4'],
+        coordinacion: false,
+        capacidades: ['VER_NDI', 'VER_NDA', 'EVALUAR_NOTICIA', 'VER_CASOS', 'GESTIONAR_CASO']
+      });
+      const lista = consecutivos(valor(api.listarNoticias(NDI)).content);
+      expect(lista).toContain('NDI-2026-000141');
+      expect(lista).toContain('NDI-2026-000142');
+      expect(valor(api.obtenerNoticia('mock-ndi-141')).accionesDisponibles).toContain('CLASIFICAR_VINCULACION');
+    });
+
+    it('un reporte radicado sin cuenta no admite «Solicitar información» (T5)', () => {
+      const { api } = crear(['UAD_EQUIPO_3']);
+      const antes = valor(api.obtenerNoticia('mock-ndi-141'));
+      expect(antes.accionesDisponibles).toContain('SOLICITAR_INFORMACION');
+      TestBed.inject(UadMockStore).buscar('mock-ndi-141')!.reportanteConCuenta = false;
+      const n = valor(api.obtenerNoticia('mock-ndi-141'));
+      expect(n.accionesDisponibles).not.toContain('SOLICITAR_INFORMACION');
+      expect(n.motivosNoDisponible.SOLICITAR_INFORMACION).toContain('sin cuenta');
+      const e = fallo(
+        api.registrarDecision(n.noticiaId, {
+          tipo: 'SOLICITAR_INFORMACION',
+          version: n.version,
+          solicitudInformacion: { tipoSolicitudCodigo: 'ACLARACION_HECHOS', informacionRequerida: 'Texto ficticio suficiente.', fechaLimite: LEJANA }
+        })
+      );
+      expect(e.estado).toBe(400);
+      expect(e.camposInvalidos['tipo']).toBeTruthy();
+    });
+
+    it('la decisión registrada vuelve con sus datos propios (P3)', () => {
+      const { api } = crear(['UAD_EQUIPO_3']);
+      const n = valor(api.obtenerNoticia('mock-ndi-141'));
+      expect(n.decision).toBeNull();
+      const r = valor(
+        api.registrarDecision(n.noticiaId, {
+          tipo: 'INHIBITORIO',
+          version: n.version,
+          inhibitorio: { causalCodigo: 'PRESCRIPCION', justificacion: 'Justificación ficticia.' }
+        })
+      );
+      expect(r.noticia.decision).toEqual(
+        jasmine.objectContaining({ tipo: 'INHIBITORIO', causalCodigo: 'PRESCRIPCION', justificacion: 'Justificación ficticia.', equipo: 'EQUIPO_3', entidadDestinatariaCodigo: null })
+      );
+      expect(r.noticia.decision?.causalNombre).toContain('Prescripción');
+    });
+
+    it('ADMIN puede limitarse a un equipo desde el panel de demostración (solo mock)', () => {
       const { api, simulacion } = crear(['ADMIN']);
       simulacion.equipoSimulado.set('EQUIPO_4');
-      expect(consecutivos(valor(api.listarNoticias(NDI)).content)).toContain('NDI-2026-000142');
+      const lista = consecutivos(valor(api.listarNoticias(NDI)).content);
+      expect(lista).toContain('NDI-2026-000142');
+      expect(lista).not.toContain('NDI-2026-000141');
     });
 
     it('pagina con la forma de Spring Page', () => {
@@ -456,6 +547,57 @@ describe('UAD · adaptador mock (servidor simulado)', () => {
       expect(caso.estadoGestion).toBe('ACTIVA');
       expect(valor(api.evidenciasCaso(caso.casoUadId)).length).toBe(n.evidencias.length);
       expect(valor(api.historialCaso(caso.casoUadId))[0].tipo).toBe('CASO_CREADO');
+    });
+
+    it('la remisión por competencia del caso queda registrada con sus datos (P3)', () => {
+      const { api } = crear(['UAD_EQUIPO_3']);
+      const caso = valor(api.obtenerCaso('mock-cuad-201'));
+      expect(caso.remision).toBeNull();
+      const hoy = fechaCalendario(new Date());
+      const r = valor(api.remitirCasoPorCompetencia(caso.casoUadId, { entidadDestinatariaCodigo: 'FISCALIA', fechaRemision: hoy, justificacion: 'Texto ficticio.', version: caso.version }));
+      expect(r.caso?.remision).toEqual(
+        jasmine.objectContaining({ entidadDestinatariaCodigo: 'FISCALIA', fechaRemision: hoy, justificacion: 'Texto ficticio.', equipo: 'EQUIPO_3' })
+      );
+      expect(r.caso?.remision?.entidadDestinatariaNombre).toContain('Fiscalía');
+    });
+
+    describe('remisión a otro actor de la Ruta (P5)', () => {
+      it('registra la remisión, deja la gestión activa y conserva el casoId', () => {
+        const { api } = crear(['UAD_EQUIPO_3']);
+        const caso = valor(api.obtenerCaso('mock-cuad-201'));
+        expect(caso.remisionesRuta).toEqual([]);
+        const r = valor(api.remitirActorRuta(caso.casoUadId, { actorDestino: 'LINEA_ALMA', motivo: '  Motivo ficticio de la remisión.  ', version: caso.version }));
+        expect(r.caso?.estadoGestion).toBe('ACTIVA');
+        expect(r.caso?.casoId).toBe(caso.casoId);
+        expect(r.caso?.faseActual).toBe(caso.faseActual);
+        expect(r.caso?.version).toBe(caso.version + 1);
+        expect(r.caso?.remisionesRuta?.length).toBe(1);
+        expect(r.caso?.remisionesRuta?.[0]).toEqual(
+          jasmine.objectContaining({ actorDestino: 'LINEA_ALMA', motivo: 'Motivo ficticio de la remisión.', estadoRecepcion: 'PENDIENTE_RECEPCION', equipo: 'EQUIPO_3' })
+        );
+        expect(r.eventos[0].tipo).toBe('REMISION_RUTA');
+        expect(r.notificaciones[0]).toEqual(jasmine.objectContaining({ evento: 'REMISION_INTERNA', destinatario: 'ACTOR_DESTINO', estado: 'PENDIENTE' }));
+        expect(ids(api)).toContain('mock-cuad-201');
+      });
+
+      it('valida actor y motivo (10 a 2000) y responde 409 con versión vieja o gestión finalizada', () => {
+        const { api } = crear(['UAD_EQUIPO_3']);
+        const caso = valor(api.obtenerCaso('mock-cuad-201'));
+        const corto = fallo(api.remitirActorRuta(caso.casoUadId, { actorDestino: 'SEGURIDAD', motivo: 'corto', version: caso.version }));
+        expect(corto.tipo).toBe('validacion');
+        expect(corto.camposInvalidos['motivo']).toBeTruthy();
+        const sinActor = fallo(api.remitirActorRuta(caso.casoUadId, { actorDestino: 'OTRO' as never, motivo: 'Motivo ficticio suficiente.', version: caso.version }));
+        expect(sinActor.camposInvalidos['actorDestino']).toBeTruthy();
+        expect(fallo(api.remitirActorRuta(caso.casoUadId, { actorDestino: 'SEGURIDAD', motivo: 'Motivo ficticio suficiente.', version: caso.version - 1 })).codigo).toBe(
+          'CONFLICTO_VERSION'
+        );
+      });
+
+      it('aparece habilitada en el catálogo del caso', () => {
+        const { api } = crear(['UAD_EQUIPO_3']);
+        const ruta = valor(api.catalogoActuaciones('mock-cuad-201')).find((a) => a.codigo === 'REMISION_RUTA');
+        expect(ruta?.ejecutable).toBeTrue();
+      });
     });
 
     it('descarga evidencias del caso para el equipo responsable', () => {
