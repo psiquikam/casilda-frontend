@@ -86,6 +86,12 @@
             <span>Bandeja de reparto</span>
           </a>
         }
+        @if (auth.puedeRepartirSolicitudes()) {
+          <a mat-menu-item routerLink="/reportes-recibidos" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
+            <mat-icon aria-hidden="true">campaign</mat-icon>
+            <span>Reportes recibidos</span>
+          </a>
+        }
         @if (auth.puedeVerDerivacionesRecibidas()) {
           <a mat-menu-item routerLink="/derivaciones-linea-alma" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
             <mat-icon aria-hidden="true">call_received</mat-icon>
@@ -347,6 +353,13 @@
                   class="hnav-mobile-item" (click)="closeMobileMenu()">
                   <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">move_to_inbox</mat-icon>
                   <span class="hnav-mobile-item__text">Bandeja de reparto</span>
+                </a>
+              }
+              @if (auth.puedeRepartirSolicitudes()) {
+                <a routerLink="/reportes-recibidos" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
+                  class="hnav-mobile-item" (click)="closeMobileMenu()">
+                  <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">campaign</mat-icon>
+                  <span class="hnav-mobile-item__text">Reportes recibidos</span>
                 </a>
               }
               @if (auth.puedeVerDerivacionesRecibidas()) {

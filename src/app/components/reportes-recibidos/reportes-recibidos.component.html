@@ -1,0 +1,52 @@
+<div class="reportes">
+  <h1>Reportes recibidos</h1>
+  <p class="ayuda">Lo que las personas envían desde «Reportar caso», del más reciente al más antiguo.</p>
+
+  @if (cargando()) {
+    <mat-spinner diameter="40" aria-label="Cargando reportes"></mat-spinner>
+  } @else if (fallo()) {
+    <p class="casilda-alerta casilda-alerta--peligro" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <span>No fue posible cargar los reportes.</span>
+    </p>
+    <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+  } @else {
+    <ul class="lista">
+      @for (r of reportes(); track r.codigo) {
+        <li class="tarjeta">
+          <h2>{{ r.codigo }}</h2>
+          <dl>
+            <dt>Fecha</dt>
+            <dd>{{ r.fechaRegistro | date: 'd MMM y, h:mm a' }}</dd>
+            <dt>Ruta que eligió</dt>
+            <dd>{{ r.ruta || 'Sin ruta elegida' }}</dd>
+            <dt>Persona afectada</dt>
+            <dd>
+              {{ r.personaAfectada || (r.anonimo ? 'Reporte anónimo' : 'Sin nombre registrado') }}
+              @if (r.porTercero) { (reporta otra persona) }
+            </dd>
+            <dt>Contacto</dt>
+            <dd>
+              @if (!r.deseaContacto) {
+                No pidió que la contacten
+              } @else {
+                @if (r.correo) { <a [href]="'mailto:' + r.correo">{{ r.correo }}</a> }
+                @if (r.whatsapp) { <a [href]="'tel:' + r.whatsapp">{{ r.whatsapp }}</a> }
+                @if (!r.correo && !r.whatsapp) { Pidió contacto y no dejó datos }
+              }
+            </dd>
+            <dt>Lugar</dt>
+            <dd>{{ r.lugar || 'No registrado' }}</dd>
+            <dt>Hechos</dt>
+            <dd class="relato">{{ r.descripcionHechos }}</dd>
+          </dl>
+        </li>
+      } @empty {
+        <li class="tarjeta">No hay reportes.</li>
+      }
+    </ul>
+  }
+
+  <mat-paginator [length]="total()" [pageIndex]="pagina()" [pageSize]="tamano()" [pageSizeOptions]="[20, 50, 100]"
+    (page)="cambiarPagina($event)" aria-label="Páginas de reportes"></mat-paginator>
+</div>

@@ -131,6 +131,13 @@ export const routes: Routes = [
     loadComponent: () => import('./components/gestion-listas/gestion-listas.component').then((m) => m.GestionListasComponent)
   },
   {
+    path: 'reportes-recibidos',
+    title: 'Reportes recibidos',
+    canActivate: [roleGuard],
+    data: { roles: ['ADMIN', 'COORDINADOR'] },
+    loadComponent: () => import('./components/reportes-recibidos/reportes-recibidos.component').then((m) => m.ReportesRecibidosComponent)
+  },
+  {
     path: 'remisiones-seguridad',
     title: 'Remisiones de Seguridad',
     canActivate: [() => inject(AuthService).puedeVerRemisionesSeguridad() || inject(Router).parseUrl('/inicio')],
