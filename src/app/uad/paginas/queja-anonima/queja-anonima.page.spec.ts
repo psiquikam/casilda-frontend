@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { throwError } from 'rxjs';
 import { UadRadicacionPort } from '../../contratos/uad-radicacion.port';
+import { ErrorUad } from '../../infraestructura/uad-error';
 import { UAD_MOCK_LATENCIA_MS } from '../../infraestructura/mock/uad-mock.adapter';
 import { provideUadRadicacion } from '../../uad.providers';
 import { QuejaAnonimaPage } from './queja-anonima.page';
@@ -74,4 +76,27 @@ describe('UAD · QuejaAnonimaPage', () => {
     expect(espia).toHaveBeenCalledTimes(1);
     tick(50);
   }));
+
+  it('ante el límite de envíos (429) dice cuánto esperar y conserva lo escrito', () => {
+    const fixture = montar();
+    const pagina = fixture.componentInstance as Pagina;
+    const limite: ErrorUad = {
+      estado: 429,
+      tipo: 'limite',
+      codigo: 'DEMASIADOS_ENVIOS',
+      mensaje: 'x',
+      camposInvalidos: {},
+      reintentarEnSegundos: 420
+    };
+    spyOn(TestBed.inject(UadRadicacionPort), 'radicarNoticiaAnonima').and.returnValue(throwError(() => limite));
+    const relato = 'Relato ficticio de prueba con detalle suficiente.';
+    pagina.form.patchValue({ descripcionHechos: relato });
+    pagina.enviar();
+    fixture.detectChanges();
+    const aviso = fixture.nativeElement.querySelector('#nda-limite') as HTMLElement;
+    expect(aviso).not.toBeNull();
+    expect(aviso.getAttribute('role')).toBe('alert');
+    expect(aviso.textContent).toContain('en unos 7 minutos');
+    expect(pagina.form.controls.descripcionHechos.value).toBe(relato);
+  });
 });

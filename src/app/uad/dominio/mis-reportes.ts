@@ -62,6 +62,8 @@ export function mensajeParaReportante(e: ErrorUad): string {
       return 'No pudimos conectar con el servidor. Revise su conexión; lo que escribió sigue en pantalla.';
     case 'validacion':
       return 'Revise el texto de su respuesta e intente de nuevo.';
+    case 'limite':
+      return 'Recibimos varias solicitudes seguidas. Espere un momento e intente de nuevo; lo que escribió sigue en pantalla.';
     case 'servidor':
       return 'Tuvimos un problema de nuestro lado. Intente de nuevo en unos minutos; lo que escribió no se perdió.';
   }

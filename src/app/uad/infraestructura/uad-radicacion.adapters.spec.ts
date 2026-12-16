@@ -53,8 +53,14 @@ describe('UAD · radicación de queja anónima', () => {
       api.radicarNoticiaAnonima(RELATO).subscribe({ error: (e: ErrorUad) => (error = e) });
       http
         .expectOne(`${environment.apiBaseUrl}/uad/noticias-anonimas`)
-        .flush({ status: 429, message: 'x', codigo: 'DEMASIADOS_ENVIOS' }, { status: 429, statusText: 'Too Many Requests' });
+        .flush(
+          { status: 429, message: 'x', codigo: 'DEMASIADOS_ENVIOS' },
+          { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '120' } }
+        );
       expect(error?.estado).toBe(429);
+      expect(error?.tipo).toBe('limite');
+      expect(error?.codigo).toBe('DEMASIADOS_ENVIOS');
+      expect(error?.reintentarEnSegundos).toBe(120);
       expect(error).not.toBeInstanceOf(HttpErrorResponse);
     });
   });

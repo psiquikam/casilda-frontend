@@ -89,6 +89,13 @@
 
         <p class="sub">Por ahora este formulario no recibe archivos adjuntos.</p>
 
+        @if (avisoLimite(); as aviso) {
+          <div id="nda-limite" class="casilda-alerta casilda-alerta--precaucion" role="alert" tabindex="-1">
+            <mat-icon aria-hidden="true">schedule</mat-icon>
+            <p>{{ aviso }}</p>
+          </div>
+        }
+
         <div class="acciones">
           <a class="boton boton--secundario" routerLink="/home">Cancelar</a>
           <button type="submit" class="boton boton--primario" [disabled]="enviando()" [attr.aria-busy]="enviando()">

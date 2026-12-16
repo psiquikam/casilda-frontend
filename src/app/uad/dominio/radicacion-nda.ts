@@ -33,6 +33,23 @@ export function construirRadicacionNda(v: ValoresNda): RadicacionNdaRequest {
   };
 }
 
+/**
+ * Mensaje ante el límite de envíos (429 `DEMASIADOS_ENVIOS`, T1): dice cuánto esperar según `Retry-After` y que lo
+ * escrito no se perdió. Sin culpa: el límite protege un formulario público.
+ */
+export function mensajeLimiteEnvios(segundos: number | null | undefined): string {
+  return `Recibimos varios envíos seguidos desde esta conexión. Podrá enviar de nuevo ${textoEspera(segundos)}. Lo que escribió sigue en pantalla.`;
+}
+
+function textoEspera(segundos: number | null | undefined): string {
+  if (segundos === null || segundos === undefined || segundos < 0) return 'en unos minutos';
+  if (segundos < 60) return 'en menos de un minuto';
+  const minutos = Math.ceil(segundos / 60);
+  if (minutos < 60) return minutos === 1 ? 'en un minuto' : `en unos ${minutos} minutos`;
+  const horas = Math.ceil(minutos / 60);
+  return horas === 1 ? 'en una hora' : `en unas ${horas} horas`;
+}
+
 /** Errores por campo, con el formato de `validationErrors` del backend. Objeto vacío = válida. */
 export function validarRadicacionNda(c: RadicacionNdaRequest): Record<string, string> {
   const errores: Record<string, string> = {};

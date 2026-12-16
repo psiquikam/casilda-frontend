@@ -17,6 +17,7 @@ import {
   LIMITE_CAMPO_CORTO_NDA,
   LIMITE_RELATO_NDA,
   construirRadicacionNda,
+  mensajeLimiteEnvios,
   validarRadicacionNda
 } from '../../dominio/radicacion-nda';
 import { ErrorUad } from '../../infraestructura/uad-error';
@@ -67,6 +68,8 @@ export class QuejaAnonimaPage implements ConCambiosPendientes {
   protected readonly resultado = signal<RadicacionNdaResponse | null>(null);
   protected readonly errores = signal<ErrorFormulario[]>([]);
   protected readonly erroresCampo = signal<Readonly<Record<string, string>>>({});
+  /** Aviso persistente del límite de envíos (429), con el tiempo de espera de `Retry-After`. */
+  protected readonly avisoLimite = signal<string | null>(null);
 
   protected readonly vinculaciones = VINCULACIONES;
   protected readonly etiquetaVinculacion = ETIQUETA_VINCULACION;
@@ -90,6 +93,7 @@ export class QuejaAnonimaPage implements ConCambiosPendientes {
       return;
     }
     this.mostrarErrores({});
+    this.avisoLimite.set(null);
     this.enviando.set(true);
     this.radicacion.radicarNoticiaAnonima(cuerpo).subscribe({
       next: (r) => {
@@ -106,9 +110,13 @@ export class QuejaAnonimaPage implements ConCambiosPendientes {
           this.mostrarErrores({ ...e.camposInvalidos });
           return;
         }
-        const mensaje =
-          e.estado === 429 ? 'Recibimos varios envíos seguidos desde esta conexión. Espere unos minutos e intente de nuevo; lo que escribió sigue en pantalla.' : e.mensaje;
-        this.notificacion.error(mensaje, e);
+        if (e.estado === 429) {
+          // Se queda en pantalla (no solo en un aviso que desaparece) y recibe el foco para que se lea.
+          this.avisoLimite.set(mensajeLimiteEnvios(e.reintentarEnSegundos));
+          queueMicrotask(() => this.documento.getElementById('nda-limite')?.focus());
+          return;
+        }
+        this.notificacion.error(e.mensaje, e);
       }
     });
   }

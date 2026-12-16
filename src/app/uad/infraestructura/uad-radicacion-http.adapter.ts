@@ -8,9 +8,9 @@ import { RadicacionNdaRequest, RadicacionNdaResponse } from '../contratos/uad-ap
 import { interpretarErrorUad } from './uad-error';
 
 /**
- * Adaptador HTTP de la radicación pública UAD. **`POST /uad/noticias-anonimas` no existe todavía en el
- * backend** (auditoría 2026-11-14). La petición sale con `SIN_CREDENCIALES`: sin `Authorization`, aunque
- * la persona tenga sesión abierta (UAD-NOT-04).
+ * Adaptador HTTP de la radicación pública UAD (`POST /uad/noticias-anonimas`, implementado en el backend).
+ * La petición sale con `SIN_CREDENCIALES`: sin `Authorization`, aunque la persona tenga sesión abierta
+ * (UAD-NOT-04). Si el servidor limita los envíos responde 429 `DEMASIADOS_ENVIOS` con `Retry-After`.
  */
 @Injectable()
 export class UadRadicacionHttpAdapter extends UadRadicacionPort {
