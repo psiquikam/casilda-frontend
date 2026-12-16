@@ -12,7 +12,6 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { animate, state, style, transition, trigger } from '@angular/animations';
 import { ModalDetalleSolicitudComponent } from '../modal-detalle-solicitud/modal-detalle-solicitud.component';
-import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { RepartoModalComponent } from '../modal-reparto/modal-reparto.component';
 import { Router } from '@angular/router';
 import { GrupoProfesionalDto, SolicitudService } from '../../services/solicitud.service';
@@ -467,25 +466,6 @@ export class ConsultaComponent implements OnInit, AfterViewInit {
         if (result.agresorRemitirUad) element.agresorRemitirUad = result.agresorRemitirUad;
         if (result.evidenciasResumen) element.evidenciasResumen = result.evidenciasResumen;
         this.inicializarTablas();
-      }
-    });
-  }
-
-  eliminarCaso(element: any): void {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '350px',
-      data: {
-        titulo: 'Eliminar solicitud',
-        mensaje: `¿Confirma que desea eliminar la solicitud asociada al caso ${element.id}?`
-      }
-    });
-
-    dialogRef.afterClosed().subscribe(confirmado => {
-      if (confirmado) {
-        this.solicitudService.eliminar(element.solicitudId).subscribe({
-          next: () => this.cargarDatos(this.pageIndex, this.pageSize),
-          error: (err) => this.notificacion.error('No fue posible eliminar la solicitud. Intente de nuevo.', err)
-        });
       }
     });
   }

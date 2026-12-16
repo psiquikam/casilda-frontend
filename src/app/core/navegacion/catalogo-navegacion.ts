@@ -117,6 +117,14 @@ export const CATALOGO_MODULOS: readonly ModuloCasilda[] = [
     seccion: 'Equipo de atención'
   },
   {
+    id: 'derivaciones-linea-alma',
+    nombre: 'Derivaciones de Línea Alma',
+    icono: 'call_received',
+    ruta: '/derivaciones-linea-alma',
+    roles: ['ADMIN', 'COORDINADOR'],
+    seccion: 'Equipo de atención'
+  },
+  {
     id: 'mis-asignaciones',
     nombre: 'Bandeja de contacto',
     icono: 'assignment_ind',
