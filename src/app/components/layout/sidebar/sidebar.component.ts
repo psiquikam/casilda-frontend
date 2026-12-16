@@ -21,6 +21,11 @@ export class SidebarComponent implements OnInit {
   readonly alma = inject(AlmaPermisosService);
   readonly features = environment.features;
 
+  /** Bandejas UAD (noticias y casos): flag `uadBandejas` y algún rol UAD o ADMIN. Ocultar no es control de acceso. */
+  muestraBandejasUad(): boolean {
+    return this.features.uadBandejas && this.auth.puedeVerUad();
+  }
+
   expandedSections: Record<MenuSectionKey, boolean> = {
     admin: true,
     contenidos: true,

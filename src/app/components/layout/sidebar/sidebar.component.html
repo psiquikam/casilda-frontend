@@ -41,7 +41,7 @@
             @if (features.uadMisReportes) {
               <a routerLink="/mis-reportes" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
                 <mat-icon class="nav-item__icon" aria-hidden="true">fact_check</mat-icon>
-                <span class="nav-item__text">Mis reportes</span>
+                <span class="nav-item__text">Mis reportes disciplinarios</span>
               </a>
             }
             @if (features.complaintIntakePrototype) {
@@ -257,7 +257,7 @@
     }
 
     <!-- 4. UAD EQUIPO 3 Y 4 (Funcionarios) -->
-    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma()) {
+    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma() && (muestraBandejasUad() || features.complaintIntakePrototype)) {
       <div class="nav-section">
         <button type="button" id="toggle-uad" class="section-toggle" (click)="toggleSection('uad')"
           [attr.aria-expanded]="isExpanded('uad')" aria-controls="section-uad">
@@ -271,7 +271,7 @@
         </button>
         @if (isExpanded('uad')) {
           <div id="section-uad" class="section-content" role="region" aria-labelledby="toggle-uad">
-            @if (auth.puedeVerUad()) {
+            @if (muestraBandejasUad()) {
               <a routerLink="/uad/noticias" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
                 <mat-icon class="nav-item__icon" aria-hidden="true">inbox</mat-icon>
                 <span class="nav-item__text">Noticias disciplinarias</span>

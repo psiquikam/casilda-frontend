@@ -2,7 +2,7 @@ import { Observable } from 'rxjs';
 import { MiReporteDetalle, MiReporteResumen, Pagina } from './uad-api.types';
 
 /**
- * Puerto de «Mis reportes» (Entrega 3). Va separado de `UadApiPort` porque lo usa la persona que radicó
+ * Puerto de «Mis reportes disciplinarios» (Entrega 3). Va separado de `UadApiPort` porque lo usa la persona que radicó
  * (rol `USUARIO`), fuera de las rutas `/uad` de los Equipos 3 y 4.
  *
  * ```text

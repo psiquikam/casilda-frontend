@@ -7,7 +7,7 @@ import { UadMisReportesPort } from '../contratos/uad-mis-reportes.port';
 import { interpretarErrorUad } from './uad-error';
 
 /**
- * Adaptador HTTP de «Mis reportes». Rutas de `docs/contratos/uad/openapi-uad.yaml` (Entrega 3 del backend,
+ * Adaptador HTTP de «Mis reportes disciplinarios». Rutas de `docs/contratos/uad/openapi-uad.yaml` (Entrega 3 del backend,
  * `casilda-backend/docs/UAD_BACKEND_ENTREGA3.md`). El JWT lo agrega el `authInterceptor` global: aquí la
  * sesión **sí** viaja, porque el servidor filtra por dueño.
  */

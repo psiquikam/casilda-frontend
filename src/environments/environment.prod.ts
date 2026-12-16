@@ -107,14 +107,21 @@ export const environment = {
     }
   },
   /**
-   * Módulo UAD Equipos 3 y 4: adaptador del puerto `UadApiPort` (`src/app/uad/uad.providers.ts`).
-   * `'mock'`: datos sintéticos en memoria, sin red. `'http'`: `{apiBaseUrl}/uad/...` según
-   * `docs/contratos/uad/openapi-uad.yaml`. El backend ya implementa las Entregas 1 y 2, pero el adaptador
-   * HTTP aún no se ha probado contra el servidor (ver `docs/contratos/uad/README.md` §3).
+   * Módulo UAD Equipos 3 y 4: un adaptador por puerto (`src/app/uad/uad.providers.ts`), para retirar los
+   * datos simulados flujo por flujo. `'mock'`: datos sintéticos en memoria, sin red. `'http'`:
+   * `{apiBaseUrl}/...` según `docs/contratos/uad/openapi-uad.yaml`.
+   * - `bandejas`: `UadApiPort` (contexto, noticias, evaluación, maestros y casos), ruta `/uad`.
+   * - `radicacion`: `UadRadicacionPort` (queja anónima NDA), ruta pública `/uad/queja-anonima`.
+   * - `misReportes`: `UadMisReportesPort` («Mis reportes disciplinarios»), ruta `/mis-reportes`.
+   * Lo que se ve lo deciden los flags `uadBandejas`, `uadQuejaAnonima` y `uadMisReportes`.
    * **Nunca `'mock'` en un entorno desplegado.**
    */
   uad: {
-    adaptador: 'http' as 'mock' | 'http'
+    adaptadores: {
+      bandejas: 'http' as 'mock' | 'http',
+      radicacion: 'http' as 'mock' | 'http',
+      misReportes: 'http' as 'mock' | 'http'
+    }
   },
   features: {
     complaintIntakePrototype: false,
@@ -123,9 +130,15 @@ export const environment = {
     consultaReportes: false,
     reviewerDashboardPrototype: false,
     assignmentsPrototype: true,
-    /** Apagada hasta probar `POST /uad/noticias-anonimas` de punta a punta: un formulario público que falla no se publica. */
+    /**
+     * Bandejas de los Equipos 3 y 4 (`/uad`: noticias NDI/NDA, evaluación y casos) y su entrada en el menú.
+     * Encendida en producción para conservar lo que ya se ve (decisión T8 del 2026-12-15). Apagarla oculta el
+     * módulo sin desplegar el backend.
+     */
+    uadBandejas: true,
+    /** Queja anónima NDA (`POST /uad/noticias-anonimas`). Apagada hasta probarla de punta a punta en QA: un formulario público que falla no se publica. */
     uadQuejaAnonima: false,
-    /** Apagada hasta que Backend despliegue la Entrega 3 (`GET /mis-reportes`) y se pruebe de punta a punta. */
+    /** «Mis reportes disciplinarios» (`GET /mis-reportes`). Apagada hasta probar la Entrega 3 de punta a punta en QA. */
     uadMisReportes: false,
     /** Accesos públicos al reporte anónimo: «Reportar VBG de forma anónima» en la navegación y «Iniciar reporte seguro» en la portada. Ocultos por decisión del equipo; la ruta `/formulario-anonimo` sigue activa. */
     reporteAnonimoPublico: false
