@@ -193,6 +193,61 @@ const crearAtencion = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   return ok(aVista(atencion), 201);
 };
 
+/** Remisión entrante de EA, SPyB o UAD: entra a la bandeja de APH como `PENDIENTE_APH`. */
+const crearRemision = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
+  const c = p.cuerpo ?? {};
+  const persona = c.persona ?? {};
+  const origen = c.origenRemision;
+  if (!['EA', 'SPYB', 'UAD'].includes(origen)) return validacion({ origenRemision: 'Seleccione un origen válido.' });
+  const faltantes: Record<string, string> = {};
+  const motivo = String(c.motivo ?? '').trim();
+  if (motivo.length < 10 || motivo.length > 2000) faltantes['motivo'] = 'Ingrese un motivo de 10 a 2000 caracteres.';
+  if (!persona.tipoIdentificacion) faltantes['persona.tipoIdentificacion'] = 'Seleccione el tipo de documento.';
+  if (!persona.numeroIdentificacion) faltantes['persona.numeroIdentificacion'] = 'Escriba el número de documento.';
+  if (!persona.telefonoPrincipal) faltantes['persona.telefonoPrincipal'] = 'Indique un teléfono.';
+  if (Object.keys(faltantes).length) return validacion(faltantes);
+  if (!c.peligroInminente && !c.consentimiento?.otorgado) {
+    return errorMock(422, 'CONSENTIMIENTO_REQUERIDO', 'Se requiere consentimiento para realizar esta operación.');
+  }
+  const duplicada = [...s.atenciones.values()].find(
+    (a) =>
+      a.origenRemision === origen &&
+      a.persona.numeroIdentificacion === persona.numeroIdentificacion &&
+      ['PENDIENTE_APH', 'EN_GESTION_APH'].includes(a.estado)
+  );
+  if (duplicada) {
+    return errorMock(409, 'REMISION_DUPLICADA', 'Ya existe una remisión abierta para esta persona y origen.', { idAtencion: duplicada.idAtencion });
+  }
+
+  const creada = crearAtencion(
+    {
+      ...p,
+      cuerpo: {
+        // `crearAtencion` solo admite los canales de ingreso directo; el de remisión se fija abajo.
+        canalIngreso: 'LLAMADA',
+        persona: {
+          ...persona,
+          nombres: [persona.primerNombre, persona.segundoNombre].filter(Boolean).join(' '),
+          apellidos: [persona.primerApellido, persona.segundoApellido].filter(Boolean).join(' ')
+        },
+        motivoConsulta: motivo
+      }
+    },
+    s
+  );
+  const id = (creada.cuerpo as AtencionAphDto).idAtencion;
+  const atencion: AtencionAphDto = {
+    ...s.atenciones.get(id)!,
+    estado: 'PENDIENTE_APH',
+    canalIngreso: `REMISION_${origen}` as AtencionAphDto['canalIngreso'],
+    origenRemision: origen,
+    consentimiento: c.consentimiento ?? null,
+    tomadaPor: null
+  };
+  s.atenciones.set(id, atencion);
+  return ok(aVista(atencion), 201);
+};
+
 const obtenerAtencion = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const atencion = buscar(s, p.parametros[0]);
   return esRespuesta(atencion) ? atencion : ok(aVista(atencion));
@@ -448,6 +503,27 @@ const crearDerivacionInterna = (p: PeticionMock, s: AlmaMockStore): RespuestaMoc
   s.registrarAuditoria(c.tipoContexto, c.idContexto, p.usuario, 'DERIVACION', `Derivación interna a ${c.destino}.`);
   return ok(derivacion, 201);
 };
+
+/** Vista de Equipo de Atención: solo lo derivado a «EA», con lo mínimo para contactar a la persona. */
+const listarDerivacionesRecibidas = (_p: PeticionMock, s: AlmaMockStore): RespuestaMock =>
+  ok(s.derivaciones.filter((d) => d.destino === 'EA').map((d) => {
+    const atencion = s.atenciones.get(d.idContexto);
+    const persona = atencion?.persona;
+    return {
+      idDerivacion: d.idDerivacion,
+      estado: d.estado,
+      fechaRegistro: d.fechaEnvio,
+      origen: d.perfilOrigen ?? null,
+      codigoOrigen: d.idContexto,
+      persona: persona
+        ? [persona.primerNombre, persona.segundoNombre, persona.primerApellido, persona.segundoApellido].filter(Boolean).join(' ')
+        : null,
+      documento: persona?.numeroIdentificacion ?? null,
+      telefono: persona?.telefonoPrincipal ?? null,
+      motivo: d.motivo,
+      peligroInminente: d.peligroInminente
+    };
+  }).reverse());
 
 const listarDerivacionesInternas = (p: PeticionMock, s: AlmaMockStore): RespuestaMock => {
   const tipo = p.query.get('tipoContexto');
@@ -811,6 +887,8 @@ export const RUTAS_MOCK_APH: readonly RutaMock[] = [
   { metodo: 'POST', patron: /^\/rutas-externas\/([\w-]+)\/seguimientos$/, grupo: 'derivaciones', manejador: crearSeguimientoRuta },
   { metodo: 'POST', patron: /^\/atenciones-aph\/([\w-]+)\/evidencias$/, grupo: 'atencionesAph', manejador: adjuntarEvidencias },
   { metodo: 'DELETE', patron: /^\/atenciones-aph\/([\w-]+)\/evidencias\/([\w-]+)$/, grupo: 'atencionesAph', manejador: quitarEvidencia },
+  { metodo: 'GET', patron: /^\/derivaciones\/internas\/recibidas$/, grupo: 'bandejaAph', manejador: listarDerivacionesRecibidas },
+  { metodo: 'POST', patron: /^\/remisiones-aph$/, grupo: 'bandejaAph', manejador: crearRemision },
   { metodo: 'GET', patron: /^\/bandeja\/aph$/, grupo: 'bandejaAph', manejador: listarBandejaAph },
   { metodo: 'POST', patron: /^\/bandeja\/aph\/([\w-]+)\/tomar$/, grupo: 'bandejaAph', manejador: tomarRemision },
   { metodo: 'POST', patron: /^\/contenciones-post-cierre$/, grupo: 'contenciones', manejador: crearContencion },
