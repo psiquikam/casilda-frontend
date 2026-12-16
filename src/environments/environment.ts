@@ -110,14 +110,21 @@ export const environment = {
     }
   },
   /**
-   * Módulo UAD Equipos 3 y 4: adaptador del puerto `UadApiPort` (`src/app/uad/uad.providers.ts`).
-   * `'mock'`: datos sintéticos en memoria, sin red. `'http'`: `{apiBaseUrl}/uad/...` según
-   * `docs/contratos/uad/openapi-uad.yaml`. El backend ya implementa las Entregas 1 y 2, pero el adaptador
-   * HTTP aún no se ha probado contra el servidor (ver `docs/contratos/uad/README.md` §3).
+   * Módulo UAD Equipos 3 y 4: un adaptador por puerto (`src/app/uad/uad.providers.ts`), para retirar los
+   * datos simulados flujo por flujo. `'mock'`: datos sintéticos en memoria, sin red. `'http'`:
+   * `{apiBaseUrl}/...` según `docs/contratos/uad/openapi-uad.yaml`.
+   * - `bandejas`: `UadApiPort` (contexto, noticias, evaluación, maestros y casos), ruta `/uad`.
+   * - `radicacion`: `UadRadicacionPort` (queja anónima NDA), ruta pública `/uad/queja-anonima`.
+   * - `misReportes`: `UadMisReportesPort` («Mis reportes disciplinarios»), ruta `/mis-reportes`.
+   * Lo que se ve lo deciden los flags `uadBandejas`, `uadQuejaAnonima` y `uadMisReportes`.
    * **Nunca `'mock'` en un entorno desplegado.**
    */
   uad: {
-    adaptador: 'mock' as 'mock' | 'http'
+    adaptadores: {
+      bandejas: 'mock' as 'mock' | 'http',
+      radicacion: 'mock' as 'mock' | 'http',
+      misReportes: 'mock' as 'mock' | 'http'
+    }
   },
   features: {
     complaintIntakePrototype: true,
@@ -126,9 +133,11 @@ export const environment = {
     consultaReportes: true,
     reviewerDashboardPrototype: true,
     assignmentsPrototype: true,
+    /** Bandejas de los Equipos 3 y 4 (`/uad`) y su entrada en el menú. */
+    uadBandejas: true,
     /** Queja anónima ante la UAD (`/uad/queja-anonima`). El backend ya tiene `POST /uad/noticias-anonimas`; falta probarlo de punta a punta. */
     uadQuejaAnonima: true,
-    /** «Mis reportes» (`/mis-reportes`), con datos simulados mientras `uad.adaptador` sea `'mock'`. */
+    /** «Mis reportes disciplinarios» (`/mis-reportes`), con datos simulados mientras `uad.adaptadores.misReportes` sea `'mock'`. */
     uadMisReportes: true,
     /** Accesos públicos al reporte anónimo: «Reportar VBG de forma anónima» en la navegación y «Iniciar reporte seguro» en la portada. Ocultos por decisión del equipo; la ruta `/formulario-anonimo` sigue activa. */
     reporteAnonimoPublico: false

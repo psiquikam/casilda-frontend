@@ -3,7 +3,9 @@ import {
   ActorCaso,
   EquipoUad,
   EstadoNoticia,
+  EstadoRecepcionRemisionRuta,
   FaseProcesoRemision,
+  FiltroEstadoGestion,
   FaseUad,
   NotificacionEstado,
   TipoDecision,
@@ -125,9 +127,17 @@ export const ETIQUETA_DECISION: Record<TipoDecision, string> = {
 
 export const DESCRIPCION_DECISION: Record<TipoDecision, string> = {
   CONTINUAR_TRAMITE: 'Ingresa la noticia a la bandeja de casos UAD. No reemplaza el acto jurídico que inicia cada etapa.',
-  SOLICITAR_INFORMACION: 'Pide al reportante identificado que complemente la información desde «Mis reportes».',
+  SOLICITAR_INFORMACION: 'Pide al reportante identificado que complemente la información desde «Mis reportes disciplinarios».',
   INHIBITORIO: 'Registra que no procede iniciar trámite por una causal establecida.',
   REMISION_COMPETENCIA: 'Registra que el asunto corresponde a otra autoridad. Casilda no envía nada a esa entidad.'
+};
+
+/** Decisión ya registrada, en sustantivo (tarjeta «Decisión registrada», P3). */
+export const ETIQUETA_DECISION_REGISTRADA: Record<TipoDecision, string> = {
+  CONTINUAR_TRAMITE: 'Continuar trámite',
+  SOLICITAR_INFORMACION: 'Solicitud de información adicional',
+  INHIBITORIO: 'Decisión inhibitoria',
+  REMISION_COMPETENCIA: 'Remisión por competencia'
 };
 
 /** Acción del contrato → decisión del formulario. */
@@ -153,7 +163,21 @@ export const ETIQUETA_EVENTO: Record<TipoEventoHistorial, string> = {
   TRASLADO_FASE: 'Traslado de fase',
   EXPEDIENTE_ACTUALIZADO: 'Expediente UAD actualizado',
   REMISION_COMPETENCIA: 'Remisión por competencia',
+  REMISION_RUTA: 'Remisión a otro actor de la Ruta',
+  EVIDENCIA_DESCARGADA: 'Descarga de evidencia',
   RECTIFICACION: 'Rectificación'
+};
+
+/** Estado de recepción de una remisión a la Ruta, en palabras para el equipo UAD. */
+export const ETIQUETA_RECEPCION_REMISION_RUTA: Record<EstadoRecepcionRemisionRuta, string> = {
+  PENDIENTE_RECEPCION: 'Pendiente de recepción'
+};
+
+/** Filtro de la bandeja de casos para quien consulta todo el módulo (`LECTURA_GLOBAL`). */
+export const ETIQUETA_FILTRO_ESTADO_GESTION: Record<FiltroEstadoGestion, string> = {
+  ACTIVA: 'Activos',
+  FINALIZADA: 'Finalizados',
+  TODAS: 'Todos'
 };
 
 export const ETIQUETA_ESTADO_NOTIFICACION: Record<NotificacionEstado['estado'], string> = {

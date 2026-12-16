@@ -18,7 +18,7 @@ export function codigoReporteMock(consecutivo: string): string {
 }
 
 /**
- * «Mis reportes» simulado. Comparte el store con las bandejas UAD: lo que la UAD solicita en la evaluación
+ * «Mis reportes disciplinarios» simulado. Comparte el store con las bandejas UAD: lo que la UAD solicita en la evaluación
  * aparece aquí, y la respuesta dada aquí aparece en la evaluación.
  *
  * **Dueño simulado:** el mock no tiene usuarios, así que trata como «propias» las NDI del formulario web con

@@ -25,7 +25,7 @@ function montar(casoUadId: string, equipo = 'UAD_EQUIPO_3', latencia = 0): Compo
       { provide: UAD_MOCK_LATENCIA_MS, useValue: latencia },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ casoUadId }) } } },
       { provide: DialogoService, useValue: { confirmar: () => of(true), aviso: () => of(undefined) } },
-      { provide: AuthService, useValue: { currentUser: { nombre: 'Prueba' }, hasRole: (r: string) => r === equipo, isAdmin: () => false } }
+      { provide: AuthService, useValue: { currentUser: { nombre: 'Prueba' }, hasRole: (r: string) => r === equipo, isAdmin: () => equipo === 'ADMIN' } }
     ]
   });
   const fixture = TestBed.createComponent(GestionarCasoPage);
@@ -62,7 +62,65 @@ describe('UAD · GestionarCasoPage', () => {
     expect(porNombre('Finalizar etapa de instrucción').disabled).toBeFalse();
     expect(porNombre('Inhibitorio').disabled).toBeTrue();
     expect(porNombre('Terminación').disabled).toBeTrue();
-    expect(porNombre('Remisión a otro actor de la Ruta').disabled).toBeTrue();
+    // P5: la remisión a la Ruta ya se ejecuta.
+    expect(porNombre('Remisión a otro actor de la Ruta').disabled).toBeFalse();
+  });
+
+  it('remisión a la Ruta: valida actor y motivo, confirma y la lista sin finalizar la gestión', () => {
+    const fixture = montar('mock-cuad-201');
+    const pagina = fixture.componentInstance as Pagina;
+    pagina.abrirPermanente(pagina.permanentes().find((a: Pagina) => a.codigo === 'REMISION_RUTA'));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('#uad-actor-ruta')).not.toBeNull();
+    expect(el.querySelector('#uad-motivo-ruta')).not.toBeNull();
+
+    const espia = spyOn(TestBed.inject(UadApiPort), 'remitirActorRuta').and.callThrough();
+    pagina.motivoRuta.set('corto');
+    pagina.remitirActorRuta();
+    fixture.detectChanges();
+    expect(espia).not.toHaveBeenCalled();
+    expect(el.querySelector('#uad-actor-ruta-error')?.getAttribute('role')).toBe('alert');
+    expect(el.querySelector('#uad-motivo-ruta-error')).not.toBeNull();
+
+    pagina.actorRuta.set('LINEA_ALMA');
+    pagina.motivoRuta.set('Motivo ficticio de la remisión a Línea Alma.');
+    pagina.remitirActorRuta();
+    fixture.detectChanges();
+    expect(espia).toHaveBeenCalledTimes(1);
+    expect(pagina.caso().estadoGestion).toBe('ACTIVA');
+    expect(pagina.permanente()).toBeNull();
+    const texto = textoDe(fixture);
+    expect(texto).toContain('Remisiones a otros actores de la Ruta (1)');
+    expect(texto).toContain('Pendiente de recepción');
+    expect(texto).toContain('Motivo ficticio de la remisión a Línea Alma.');
+  });
+
+  it('coordinación: solo consulta, sin formularios ni botones de escritura (P2)', () => {
+    const fixture = montar('mock-cuad-201', 'UAD_COORDINACION');
+    const el: HTMLElement = fixture.nativeElement;
+    expect(textoDe(fixture)).toContain('CAS-2026-000301');
+    expect(textoDe(fixture)).toContain('Solo consulta.');
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.querySelector('.permanente__boton')).toBeNull();
+    expect(textoDe(fixture)).not.toContain('Guardar actuación');
+    expect(Array.from(el.querySelectorAll('button')).some((b) => /Registrar|Corregir/.test(b.textContent ?? ''))).toBeFalse();
+    // Sigue pudiendo consultar historial y pruebas.
+    expect(textoDe(fixture)).toContain('Historial de actuaciones');
+    expect(textoDe(fixture)).toContain('Pruebas del caso');
+  });
+
+  it('muestra la remisión por competencia registrada en solo lectura (P3)', () => {
+    const fixture = montar('mock-cuad-204', 'UAD_COORDINACION');
+    const texto = textoDe(fixture);
+    expect(texto).toContain('Remisión por competencia registrada');
+    expect(texto).toContain('Procuraduría Regional de Instrucción (ejemplo)');
+  });
+
+  it('ADMIN gestiona casos de ambos equipos', () => {
+    expect(textoDe(montar('mock-cuad-201', 'ADMIN'))).toContain('Guardar actuación');
+    TestBed.resetTestingModule();
+    expect(textoDe(montar('mock-cuad-139', 'ADMIN'))).toContain('Guardar actuación');
   });
 
   it('guardar una actuación la agrega al historial sin cambiar la fase y observaciones opcionales', () => {

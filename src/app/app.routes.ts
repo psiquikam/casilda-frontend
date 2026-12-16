@@ -197,9 +197,10 @@ export const routes: Routes = [
     loadChildren: () => import('./seguridad-personas-bienes/seguridad-personas-bienes.routes').then((m) => m.SEGURIDAD_ROUTES)
   },
   {
-    // «Mis reportes» de quien radicó con su sesión (rol USUARIO; ADMIN por la regla general de `roleGuard`).
-    // El dueño de cada reporte lo filtra el servidor. Detrás del flag `uadMisReportes` (apagado en producción
-    // hasta que Backend despliegue la Entrega 3). Contrato: docs/contratos/uad/openapi-uad.yaml.
+    // «Mis reportes disciplinarios» de quien radicó con su sesión (rol USUARIO; ADMIN por la regla general de
+    // `roleGuard`). El dueño de cada reporte lo filtra el servidor. Convive con «Seguimiento de trámite»
+    // (`/seguimiento`, todos los reportes), decisión P1 del 2026-12-15. Detrás del flag `uadMisReportes`
+    // (apagado en producción hasta probar la Entrega 3 en QA). Contrato: docs/contratos/uad/openapi-uad.yaml.
     path: 'mis-reportes',
     canMatch: [featureCapabilityGuard],
     canActivate: [roleGuard],
@@ -208,19 +209,20 @@ export const routes: Routes = [
   },
   {
     // Queja anónima ante la UAD (NDA): ruta PÚBLICA, declarada antes de `uad` para no pasar por su
-    // `roleGuard`. Detrás del flag `uadQuejaAnonima` (apagado en producción hasta que exista el endpoint).
+    // `roleGuard`. Detrás del flag `uadQuejaAnonima` (apagado en producción hasta probar el envío en QA).
     path: 'uad/queja-anonima',
     canMatch: [featureCapabilityGuard],
     data: { feature: 'uadQuejaAnonima' },
     loadChildren: () => import('./uad/queja-anonima.routes').then((m) => m.QUEJA_ANONIMA_ROUTES)
   },
   {
-    // Módulo UAD Equipos 3 y 4 (bandejas NDI/NDA, evaluación preliminar y casos). Roles del catálogo
-    // propuesto (aún no creados en el backend); ADMIN entra por la regla general de `roleGuard`.
-    // Contrato: docs/contratos/uad/openapi-uad.yaml.
+    // Módulo UAD Equipos 3 y 4 (bandejas NDI/NDA, evaluación preliminar y casos). Roles `UAD_*` creados por
+    // `uad_modulo_entrega1.sql` del backend; ADMIN entra por la regla general de `roleGuard`. Detrás del flag
+    // `uadBandejas`. Contrato: docs/contratos/uad/openapi-uad.yaml.
     path: 'uad',
+    canMatch: [featureCapabilityGuard],
     canActivate: [roleGuard],
-    data: { roles: [...ROLES_UAD] },
+    data: { roles: [...ROLES_UAD], feature: 'uadBandejas' },
     loadChildren: () => import('./uad/routes').then((m) => m.UAD_ROUTES)
   },
   {

@@ -8,13 +8,14 @@ import { UadMisReportesPort } from '../../contratos/uad-mis-reportes.port';
 import { mensajeParaReportante } from '../../dominio/mis-reportes';
 import { ErrorUad } from '../../infraestructura/uad-error';
 import { UAD_MIS_REPORTES_SIMULADO } from '../../uad.providers';
+import { environment } from '../../../../environments/environment';
 
 export const TAMANO_PAGINA_MIS_REPORTES = 10;
 
 type Vista = 'cargando' | 'lista' | 'vacia' | 'error';
 
 /**
- * «Mis reportes» — `/mis-reportes` (UAD-NOT-02, UAD-EVA-04). Lista los reportes que la persona radicó con
+ * «Mis reportes disciplinarios»: `/mis-reportes` (UAD-NOT-02, UAD-EVA-04). Lista los reportes que la persona radicó con
  * su sesión y que llegaron a la UAD. Muestra solo lo que el servidor entrega para ella: código, estado en
  * lenguaje llano y si la UAD le pidió información. Sin relato de hechos, historial ni decisiones internas.
  *
@@ -30,6 +31,8 @@ type Vista = 'cargando' | 'lista' | 'vacia' | 'error';
 export class MisReportesPage implements OnInit {
   private readonly api = inject(UadMisReportesPort);
   protected readonly simulado = inject(UAD_MIS_REPORTES_SIMULADO);
+  /** Enlace a «Seguimiento de trámite», la otra entrada de la persona usuaria (decisión P1). */
+  protected readonly muestraSeguimiento = environment.features.consultaReportes;
 
   protected readonly vista = signal<Vista>('cargando');
   protected readonly reportes = signal<readonly MiReporteResumen[]>([]);

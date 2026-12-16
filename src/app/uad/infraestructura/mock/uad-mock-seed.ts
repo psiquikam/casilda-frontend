@@ -1,5 +1,6 @@
 import {
   CasoAsociado,
+  DecisionRegistrada,
   EstadoNoticia,
   EvidenciaMetadato,
   Hechos,
@@ -13,7 +14,9 @@ import {
   VinculacionInvestigado,
   EquipoUad,
   EstadoGestionUad,
-  FaseUad
+  FaseUad,
+  RemisionCasoRegistrada,
+  RemisionRuta
 } from '../../contratos/uad-api.types';
 
 /**
@@ -50,6 +53,10 @@ export interface NoticiaMock {
   correo: string | null;
   /** Clave sintética de la persona: el «servidor» la usa para encontrar casos asociados. Nunca sale al cliente. */
   personaClave: string | null;
+  /** Reporte radicado con cuenta de usuario: sin cuenta nadie podría responder una solicitud de información (T5). */
+  reportanteConCuenta: boolean;
+  /** Última decisión registrada, con sus datos propios (Entrega 4). */
+  decision: DecisionRegistrada | null;
 }
 
 export interface CasoUadMock {
@@ -68,6 +75,10 @@ export interface CasoUadMock {
   /** Pruebas del caso (UAD-PRU-01): se conservan en cada cambio de equipo o fase. */
   evidencias: EvidenciaMetadato[];
   version: number;
+  /** Remisión por competencia del caso (Entrega 4). */
+  remision: RemisionCasoRegistrada | null;
+  /** Remisiones a otro actor de la Ruta (Entrega 4), en orden cronológico. */
+  remisionesRuta: RemisionRuta[];
 }
 
 /** Evento sembrado del historial de un caso (el store lo completa con id y campos vacíos). */
@@ -80,13 +91,15 @@ export interface EventoCasoSemilla {
   readonly observaciones?: string;
 }
 
+/** Como el backend desde la Entrega 4: el nombre llega en `nombreCompleto` y los cuatro campos separados en `null`. */
 function reportanteFicticio(n: string, tipoSolicitud: 'DIRECTA' | 'INDIRECTA'): Reportante {
   return {
     tipoSolicitud,
-    primerNombre: 'Persona',
+    nombreCompleto: `Persona Ficticia ${n}`,
+    primerNombre: null,
     segundoNombre: null,
-    primerApellido: 'Ficticia',
-    segundoApellido: n,
+    primerApellido: null,
+    segundoApellido: null,
     tipoDocumento: 'Cédula de ciudadanía',
     numeroDocumento: `0000000${n}`,
     celular: `300 000 0${n}`,
@@ -119,6 +132,9 @@ function base(parcial: Partial<NoticiaMock> & Pick<NoticiaMock, 'noticiaId' | 'c
     telefono: null,
     correo: null,
     personaClave: null,
+    // Por defecto, quien radica en el formulario web lo hace con su cuenta.
+    reportanteConCuenta: !!parcial.reportante && parcial.tipo === 'NDI',
+    decision: null,
     ...parcial
   };
 }
@@ -240,6 +256,19 @@ export function sembrarNoticias(): NoticiaMock[] {
       estado: 'INHIBITORIA',
       version: 5,
       vinculacionDeclarada: 'TRABAJADOR_OFICIAL',
+      decision: {
+        tipo: 'INHIBITORIO',
+        fecha: '2026-10-28T16:30:00Z',
+        profesional: 'Profesional ficticio Equipo 3',
+        equipo: 'EQUIPO_3',
+        observaciones: null,
+        causalCodigo: 'NO_FALTA_DISCIPLINARIA',
+        causalNombre: 'Los hechos no constituyen falta disciplinaria',
+        entidadDestinatariaCodigo: null,
+        entidadDestinatariaNombre: null,
+        fechaRemision: null,
+        justificacion: 'Justificación ficticia: la conducta descrita no se enmarca en una falta del régimen disciplinario.'
+      },
       reportante: reportanteFicticio('140', 'DIRECTA'),
       telefono: '300 000 0140',
       correo: 'reportante.140@example.org',
@@ -283,7 +312,20 @@ export function sembrarNoticias(): NoticiaMock[] {
       fechaRecepcion: '2026-10-25T10:00:00Z',
       estado: 'REMITIDA_POR_COMPETENCIA',
       version: 3,
-      vinculacionDeclarada: 'ESTUDIANTE_POSGRADO'
+      vinculacionDeclarada: 'ESTUDIANTE_POSGRADO',
+      decision: {
+        tipo: 'REMISION_COMPETENCIA',
+        fecha: '2026-11-03T14:00:00Z',
+        profesional: 'Profesional ficticio Equipo 4',
+        equipo: 'EQUIPO_4',
+        observaciones: null,
+        causalCodigo: null,
+        causalNombre: null,
+        entidadDestinatariaCodigo: 'FISCALIA',
+        entidadDestinatariaNombre: 'Fiscalía General de la Nación (ejemplo)',
+        fechaRemision: '2026-11-03',
+        justificacion: 'Justificación ficticia: los hechos podrían constituir un delito.'
+      }
     })
   ];
 
@@ -336,6 +378,8 @@ function caso(
     fechaUltimoTraslado: null,
     evidencias: [],
     version: 1,
+    remision: null,
+    remisionesRuta: [],
     ...parcial
   };
 }
@@ -414,7 +458,16 @@ export function sembrarCasosUad(): CasoUadMock[] {
       equipoResponsable: 'EQUIPO_3',
       estadoGestion: 'FINALIZADA',
       motivoFinGestion: 'REMITIDA_POR_COMPETENCIA',
-      version: 4
+      version: 4,
+      remision: {
+        fecha: '2026-10-30T15:00:00Z',
+        profesional: 'Profesional ficticio Equipo 3',
+        equipo: 'EQUIPO_3',
+        entidadDestinatariaCodigo: 'PROCURADURIA_REGIONAL',
+        entidadDestinatariaNombre: 'Procuraduría Regional de Instrucción (ejemplo)',
+        fechaRemision: '2026-10-30',
+        justificacion: null
+      }
     })
   ];
 }

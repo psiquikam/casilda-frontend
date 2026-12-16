@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, forkJoin, shareReplay, tap } from 'rxjs';
 import { UadApiPort } from '../contratos/uad-api.port';
 import {
+  ActorRuta,
   ActuacionDisponible,
   CasoAsociado,
   CasoUadDetalle,
@@ -116,6 +117,10 @@ export class UadFacade {
     datos: { entidadDestinatariaCodigo: string; fechaRemision: string; justificacion: string | null }
   ): Observable<ResultadoAccionCaso> {
     return this.api.remitirCasoPorCompetencia(caso.casoUadId, { ...datos, version: caso.version });
+  }
+
+  remitirActorRuta(caso: CasoUadDetalle, actorDestino: ActorRuta, motivo: string): Observable<ResultadoAccionCaso> {
+    return this.api.remitirActorRuta(caso.casoUadId, { actorDestino, motivo, version: caso.version });
   }
 
   /** Catálogos de la evaluación, una vez por sesión del módulo. Si fallan, se vuelven a pedir la próxima vez. */

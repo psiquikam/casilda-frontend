@@ -25,7 +25,7 @@
       @if (features.uadMisReportes) {
         <a routerLink="/mis-reportes" routerLinkActive="hnav-item--active" ariaCurrentWhenActive="page" class="hnav-link">
           <mat-icon class="hnav-icon" aria-hidden="true">fact_check</mat-icon>
-          <span class="hnav-text">Mis reportes</span>
+          <span class="hnav-text">Mis reportes disciplinarios</span>
         </a>
       }
 
@@ -146,7 +146,7 @@
     }
 
     <!-- 4. UAD (Equipos 3 y 4 - Funcionarios) -->
-    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma()) {
+    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma() && (muestraBandejasUad() || features.complaintIntakePrototype)) {
       <button type="button" class="hnav-dropdown-btn" [matMenuTriggerFor]="uadMenu"
         aria-label="Abrir menú de UAD">
         <mat-icon class="hnav-icon" aria-hidden="true">balance</mat-icon>
@@ -155,7 +155,7 @@
       </button>
 
       <mat-menu #uadMenu="matMenu" class="hnav-menu">
-        @if (auth.puedeVerUad()) {
+        @if (muestraBandejasUad()) {
           <a mat-menu-item routerLink="/uad/noticias" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
             <mat-icon aria-hidden="true">inbox</mat-icon>
             <span>Noticias disciplinarias</span>
@@ -248,7 +248,7 @@
                 <a routerLink="/mis-reportes" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
                   class="hnav-mobile-item" (click)="closeMobileMenu()">
                   <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">fact_check</mat-icon>
-                  <span class="hnav-mobile-item__text">Mis reportes</span>
+                  <span class="hnav-mobile-item__text">Mis reportes disciplinarios</span>
                 </a>
               }
               @if (features.complaintIntakePrototype) {
@@ -408,7 +408,7 @@
       }
 
       <!-- 4. UAD (Funcionarios) -->
-      @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma()) {
+      @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma() && (muestraBandejasUad() || features.complaintIntakePrototype)) {
         <div class="hnav-mobile-group">
           <button type="button" class="hnav-mobile-group-header" (click)="toggleSection('uad')"
             [attr.aria-expanded]="isSectionExpanded('uad')">
@@ -423,6 +423,18 @@
 
           @if (isSectionExpanded('uad')) {
             <div class="hnav-mobile-group-content">
+              @if (muestraBandejasUad()) {
+                <a routerLink="/uad/noticias" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
+                  class="hnav-mobile-item" (click)="closeMobileMenu()">
+                  <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">inbox</mat-icon>
+                  <span class="hnav-mobile-item__text">Noticias disciplinarias</span>
+                </a>
+                <a routerLink="/uad/casos" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
+                  class="hnav-mobile-item" (click)="closeMobileMenu()">
+                  <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">folder_shared</mat-icon>
+                  <span class="hnav-mobile-item__text">Casos UAD</span>
+                </a>
+              }
               @if (features.complaintIntakePrototype) {
                 <a routerLink="/nueva-queja" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
                   class="hnav-mobile-item" (click)="closeMobileMenu()">

@@ -51,9 +51,17 @@ describe('UAD · BandejaNoticiasPage', () => {
     expect(el.querySelector('.bandeja__detalle')?.textContent).toContain('No aplica (anónima)');
   });
 
-  it('coordinación sin equipo ve «Acceso restringido», sin datos', () => {
+  it('coordinación ve las noticias de ambos equipos en solo consulta (P2)', () => {
     const el: HTMLElement = montar(['UAD_COORDINACION']).nativeElement;
-    expect(el.textContent).toContain('Acceso restringido');
+    expect(el.textContent).not.toContain('Acceso restringido');
+    expect(el.textContent).toContain('Solo consulta.');
+    expect(el.querySelector('table')).not.toBeNull();
+    expect(el.textContent).toContain('Consultar noticia disciplinaria');
+    expect(el.textContent).not.toContain('Evaluar noticia disciplinaria');
+  });
+
+  it('un usuario sin rol UAD ni equipo no ve datos', () => {
+    const el: HTMLElement = montar(['USUARIO']).nativeElement;
     expect(el.querySelector('table')).toBeNull();
   });
 

@@ -7,10 +7,10 @@ import { environment as produccion } from './environment.prod';
  * los adaptadores de los módulos que aún no tienen backend, para poder mostrarlos con datos
  * sintéticos. Así, cualquier clave nueva de `environment.prod.ts` llega aquí sin tocar este archivo.
  *
- * - UAD Equipos 3 y 4: adaptador mock (el adaptador HTTP aún no se ha probado contra el backend; ver
- *   `docs/contratos/uad/README.md`). Las pantallas muestran la franja «Datos de demostración».
+ * - UAD Equipos 3 y 4: los tres puertos en mock (`uad.adaptadores`). Las pantallas muestran la franja
+ *   «Datos de demostración».
  * - Queja anónima UAD (`features.uadQuejaAnonima`): visible, con la radicación simulada.
- * - «Mis reportes» (`features.uadMisReportes`): visible, con reportes simulados.
+ * - «Mis reportes disciplinarios» (`features.uadMisReportes`): visible, con reportes simulados.
  * - Línea Alma (APH y Psicología): todos los grupos del servidor simulado encendidos. El interceptor
  *   solo atiende `{apiBaseUrl}/alma/...`, así que no oculta endpoints reales del backend. Se generan
  *   a partir de las claves de producción: un grupo nuevo queda simulado sin tocar este archivo.
@@ -51,7 +51,11 @@ export const environment = {
     mocks: todosLosGruposSimulados
   },
   uad: {
-    adaptador: 'mock' as 'mock' | 'http'
+    adaptadores: {
+      bandejas: 'mock' as 'mock' | 'http',
+      radicacion: 'mock' as 'mock' | 'http',
+      misReportes: 'mock' as 'mock' | 'http'
+    }
   },
   features: {
     ...produccion.features,

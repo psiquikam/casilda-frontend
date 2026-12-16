@@ -82,7 +82,7 @@
                   }
                 } @else {
                   {{ c.expedienteUad ?? 'Sin registrar' }}
-                  @if (activa()) {
+                  @if (activa() && puedeEscribir()) {
                     <button type="button" class="enlace" (click)="editarExpediente()">
                       {{ c.expedienteUad ? 'Corregir' : 'Registrar' }}<span class="visually-hidden"> número de expediente UAD</span>
                     </button>
@@ -132,6 +132,15 @@
           </div>
         }
 
+        @if (!puedeEscribir()) {
+          <p class="casilda-alerta" role="note">
+            <mat-icon aria-hidden="true">visibility</mat-icon>
+            <span>
+              <strong>Solo consulta.</strong> Puede ver los datos del caso, sus remisiones, las pruebas y el historial, pero no registrar actuaciones.
+            </span>
+          </p>
+        }
+
         @if (ultimoResultado(); as r) {
           @if (r.notificaciones.length > 0) {
             <div class="casilda-alerta" role="status">
@@ -147,6 +156,7 @@
 
         <div class="gestion__rejilla">
           <div class="gestion__columna">
+            @if (puedeEscribir()) {
             <!-- Registrar actuación ordinaria (bitácora §7) -->
             <section class="tarjeta" aria-labelledby="uad-registrar-titulo">
               <h2 id="uad-registrar-titulo" class="tarjeta__titulo"><mat-icon aria-hidden="true">edit_note</mat-icon> Registrar actuación</h2>
@@ -265,6 +275,61 @@
                     </div>
                   </div>
                 }
+                @case ('REMISION_RUTA') {
+                  <div id="uad-panel-permanente" class="subformulario" tabindex="-1" role="group" aria-labelledby="uad-ruta-titulo">
+                    <h3 id="uad-ruta-titulo" class="subformulario__titulo">Remisión a otro actor de la Ruta</h3>
+                    <p class="sub">
+                      La gestión de la UAD sigue activa y el caso conserva su ID. Por ahora la remisión queda registrada y pendiente de recepción en el
+                      actor destino.
+                    </p>
+                    <mat-form-field appearance="outline" class="campo">
+                      <mat-label>Actor de la Ruta</mat-label>
+                      <mat-select
+                        id="uad-actor-ruta"
+                        [value]="actorRuta()"
+                        (valueChange)="actorRuta.set($event)"
+                        required
+                        [attr.aria-describedby]="erroresPermanente()['actorDestino'] ? 'uad-actor-ruta-error' : null"
+                        [attr.aria-invalid]="erroresPermanente()['actorDestino'] ? true : null"
+                      >
+                        @for (a of actoresRuta; track a) {
+                          <mat-option [value]="a">{{ etiquetaActor[a] }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    @if (erroresPermanente()['actorDestino']; as m) {
+                      <p id="uad-actor-ruta-error" class="campo-error" role="alert">{{ m }}</p>
+                    }
+                    <mat-form-field appearance="outline" class="campo">
+                      <mat-label>Motivo de la remisión</mat-label>
+                      <textarea
+                        matInput
+                        id="uad-motivo-ruta"
+                        rows="4"
+                        autocomplete="off"
+                        required
+                        [maxlength]="motivoRutaMaximo"
+                        [ngModel]="motivoRuta()"
+                        (ngModelChange)="motivoRuta.set($event)"
+                        name="motivoRuta"
+                        [attr.aria-describedby]="erroresPermanente()['motivo'] ? 'uad-motivo-ruta-error' : null"
+                        [attr.aria-invalid]="erroresPermanente()['motivo'] ? true : null"
+                      ></textarea>
+                      <mat-hint>Entre {{ motivoRutaMinimo }} y {{ motivoRutaMaximo }} caracteres.</mat-hint>
+                      <mat-hint align="end">{{ motivoRuta().length }} / {{ motivoRutaMaximo }}</mat-hint>
+                    </mat-form-field>
+                    @if (erroresPermanente()['motivo']; as m) {
+                      <p id="uad-motivo-ruta-error" class="campo-error" role="alert">{{ m }}</p>
+                    }
+                    <div class="acciones">
+                      <button type="button" class="boton boton--secundario" (click)="cerrarPermanente()">Cancelar</button>
+                      <button type="button" class="boton boton--primario" [disabled]="ocupado()" (click)="remitirActorRuta()">
+                        <mat-icon aria-hidden="true">alt_route</mat-icon>
+                        Registrar remisión
+                      </button>
+                    </div>
+                  </div>
+                }
                 @case ('REMISION_COMPETENCIA') {
                   <div id="uad-panel-permanente" class="subformulario" tabindex="-1" role="group" aria-labelledby="uad-remision-titulo">
                     <h3 id="uad-remision-titulo" class="subformulario__titulo">Remisión por competencia</h3>
@@ -316,6 +381,52 @@
                 }
               }
             </section>
+            }
+
+            <!-- Remisión por competencia registrada, en solo lectura (P3, Entrega 4) -->
+            @if (c.remision; as rm) {
+              <section class="tarjeta" aria-labelledby="uad-remision-registrada-titulo">
+                <h2 id="uad-remision-registrada-titulo" class="tarjeta__titulo">
+                  <mat-icon aria-hidden="true">forward_to_inbox</mat-icon> Remisión por competencia registrada
+                </h2>
+                <dl class="datos">
+                  <div><dt>Entidad destinataria</dt><dd>{{ rm.entidadDestinatariaNombre ?? rm.entidadDestinatariaCodigo }}</dd></div>
+                  <div><dt>Fecha de remisión</dt><dd>{{ rm.fechaRemision | date: 'd MMM y' : 'UTC' }}</dd></div>
+                  <div>
+                    <dt>Registrada por</dt>
+                    <dd>{{ rm.profesional ?? 'Sin dato' }}{{ rm.equipo ? ', ' + etiquetaEquipo[rm.equipo] : '' }}, {{ rm.fecha | date: 'd MMM y, h:mm a' }}</dd>
+                  </div>
+                  @if (rm.justificacion) {
+                    <div><dt>Justificación</dt><dd>{{ rm.justificacion }}</dd></div>
+                  }
+                </dl>
+              </section>
+            }
+
+            <!-- Remisiones a otros actores de la Ruta (P5, Entrega 4) -->
+            @if (remisionesRuta().length > 0) {
+              <section class="tarjeta" aria-labelledby="uad-remisiones-ruta-titulo">
+                <h2 id="uad-remisiones-ruta-titulo" class="tarjeta__titulo">
+                  <mat-icon aria-hidden="true">alt_route</mat-icon> Remisiones a otros actores de la Ruta ({{ remisionesRuta().length }})
+                </h2>
+                <ul class="remisiones-ruta">
+                  @for (r of remisionesRuta(); track r.remisionRutaId) {
+                    <li class="remisiones-ruta__item">
+                      <p class="remisiones-ruta__actor">
+                        <strong>{{ etiquetaActor[r.actorDestino] }}</strong>
+                        <span class="sub">· {{ etiquetaRecepcion[r.estadoRecepcion] }}</span>
+                      </p>
+                      <p class="sub">
+                        {{ r.fecha | date: 'd MMM y, h:mm a' }} · {{ r.profesional ?? 'Sin dato' }}{{ r.equipo ? ', ' + etiquetaEquipo[r.equipo] : '' }}{{
+                          r.fase ? ' · ' + etiquetaFase[r.fase] : ''
+                        }}
+                      </p>
+                      <p>{{ r.motivo }}</p>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
           </div>
 
           <div class="gestion__columna">

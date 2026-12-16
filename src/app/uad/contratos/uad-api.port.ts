@@ -21,6 +21,7 @@ import {
   Pagina,
   RegistrarActuacionesRequest,
   RemisionCompetenciaCasoRequest,
+  RemisionRutaRequest,
   ResultadoAccionCaso,
   TrasladoRequest
 } from './uad-api.types';
@@ -30,13 +31,13 @@ import {
  *
  * ```text
  * Página / componentes  →  UadFacade  →  UadApiPort
- *                                          ├─ UadHttpAdapter  (backend Spring Boot, cuando exista)
- *                                          └─ UadMockAdapter  (primera iteración; datos sintéticos)
+ *                                          ├─ UadHttpAdapter  (backend Spring Boot)
+ *                                          └─ UadMockAdapter  (datos sintéticos: desarrollo, demo y pruebas)
  * ```
  *
  * Cada método corresponde a un `operationId` de `docs/contratos/uad/openapi-uad.yaml`. Los errores
  * se entregan ya traducidos a `ErrorUad` (`infraestructura/uad-error.ts`), igual en ambos adaptadores.
- * El adaptador lo elige `provideUadApi()` según `environment.uad.adaptador`.
+ * El adaptador lo elige `provideUadApi()` según `environment.uad.adaptadores.bandejas`.
  */
 export abstract class UadApiPort {
   /** `GET /uad/contexto` — obtenerContextoUad. */
@@ -68,7 +69,10 @@ export abstract class UadApiPort {
 
   // ------------------------------------------------------------------ Entrega 2: casos UAD
 
-  /** `GET /uad/casos` — listarCasosUad. Solo casos activos del equipo y la fase del usuario. */
+  /**
+   * `GET /uad/casos` — listarCasosUad. Equipos: casos activos de su equipo y fase. Con `LECTURA_GLOBAL`
+   * (coordinación): ambos equipos, filtrados por `estadoGestion`.
+   */
   abstract listarCasos(filtro: FiltroCasosUad): Observable<Pagina<CasoUadResumen>>;
 
   /** `GET /uad/casos/{casoUadId}` — obtenerCasoUad. Operación segura. */
@@ -94,4 +98,12 @@ export abstract class UadApiPort {
 
   /** `POST /uad/casos/{casoUadId}/remisiones-competencia` — remitirCasoPorCompetencia (solo registra). */
   abstract remitirCasoPorCompetencia(casoUadId: string, cuerpo: RemisionCompetenciaCasoRequest): Observable<ResultadoAccionCaso>;
+
+  // ------------------------------------------------------------------ Entrega 4
+
+  /**
+   * `POST /uad/casos/{casoUadId}/remisiones-ruta` — remitirActorRuta. Remite a otro actor de la Ruta Violeta;
+   * la gestión UAD sigue activa y conserva el `casoId`.
+   */
+  abstract remitirActorRuta(casoUadId: string, cuerpo: RemisionRutaRequest): Observable<ResultadoAccionCaso>;
 }

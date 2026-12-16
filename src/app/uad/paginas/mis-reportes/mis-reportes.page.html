@@ -1,9 +1,15 @@
 <div class="reportes">
-  <h1 class="reportes__titulo">Mis reportes</h1>
+  <h1 class="reportes__titulo">Mis reportes disciplinarios</h1>
   <p class="reportes__intro">
     Aquí aparecen los reportes que usted radicó con su sesión y que llegaron a la Unidad de Asuntos Disciplinarios (UAD). Si la UAD
     necesita más información, se lo indicamos en el reporte.
   </p>
+  @if (muestraSeguimiento) {
+    <p class="reportes__intro">
+      Para ver todos sus reportes, incluidos los que no son disciplinarios, entre a
+      <a routerLink="/seguimiento">Seguimiento de trámite</a>.
+    </p>
+  }
 
   @if (simulado) {
     <p class="casilda-alerta casilda-alerta--precaucion" role="note">

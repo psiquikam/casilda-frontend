@@ -1,4 +1,6 @@
-# Auditoría UAD Equipos 3 y 4: frontend y backend
+# Auditoría UAD Equipos 3 y 4: frontend y backend (documento histórico)
+
+> **Histórico (marcado el 2026-12-15).** Es la foto del 2026-11-14, anterior al backend UAD. No describe el estado actual y no se actualiza más. El estado vigente está en [`README.md`](README.md), [`MATRIZ_CONTRATOS_UAD.md`](MATRIZ_CONTRATOS_UAD.md) y en los `x-estado` de [`openapi-uad.yaml`](openapi-uad.yaml).
 
 **Fecha:** 2026-11-14. **Alcance:** módulo UAD Equipos 3 y 4. El backend se revisó **solo en lectura**.
 

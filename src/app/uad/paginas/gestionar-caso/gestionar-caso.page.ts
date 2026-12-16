@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DOCUMENT, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,6 +12,7 @@ import { DialogoService } from '../../../core/a11y/dialogo.service';
 import { NotificacionService } from '../../../core/a11y/notificacion.service';
 import { ConCambiosPendientes } from '../../../core/navegacion/cambios-sin-guardar.guard';
 import {
+  ActorRuta,
   ActuacionDisponible,
   CasoUadDetalle,
   CodigoActuacion,
@@ -22,13 +23,24 @@ import {
 } from '../../contratos/uad-api.types';
 import { PanelSimulacionComponent } from '../../componentes/panel-simulacion/panel-simulacion.component';
 import { LIMITE_EXPEDIENTE_UAD, LIMITE_TEXTO_DECISION, fechaCalendario, fechaContrato, inicioDelDia } from '../../dominio/decision-evaluacion';
-import { ETIQUETA_DESTINATARIO, ETIQUETA_EQUIPO, ETIQUETA_ESTADO_NOTIFICACION, ETIQUETA_EVENTO, ETIQUETA_FASE, ETIQUETA_VINCULACION } from '../../dominio/etiquetas';
+import {
+  ETIQUETA_ACTOR,
+  ETIQUETA_DESTINATARIO,
+  ETIQUETA_EQUIPO,
+  ETIQUETA_ESTADO_NOTIFICACION,
+  ETIQUETA_EVENTO,
+  ETIQUETA_FASE,
+  ETIQUETA_RECEPCION_REMISION_RUTA,
+  ETIQUETA_VINCULACION
+} from '../../dominio/etiquetas';
+import { ACTORES_RUTA, MOTIVO_REMISION_RUTA_MAXIMO, MOTIVO_REMISION_RUTA_MINIMO, validarRemisionRuta } from '../../dominio/remision-ruta';
 import { ErrorUad } from '../../infraestructura/uad-error';
 import { UadFacade } from '../../servicios/uad.facade';
 import { AvisoBandeja } from '../bandeja-noticias/bandeja-noticias.page';
 
 type Vista = 'cargando' | 'listo' | 'error' | 'no-encontrado' | 'sin-permiso';
-type Permanente = 'REMISION_COMPETENCIA' | 'FINALIZAR_INSTRUCCION';
+type Permanente = 'REMISION_COMPETENCIA' | 'FINALIZAR_INSTRUCCION' | 'REMISION_RUTA';
+const PERMANENTES_CON_FORMULARIO: ReadonlySet<string> = new Set<Permanente>(['REMISION_COMPETENCIA', 'FINALIZAR_INSTRUCCION', 'REMISION_RUTA']);
 
 /**
  * Gestionar caso disciplinario — `/uad/casos/:casoUadId` (P-UAD-07/08/09; bitácora §7–10, UAD-CAS, UAD-HIS, UAD-PRU).
@@ -42,6 +54,9 @@ type Permanente = 'REMISION_COMPETENCIA' | 'FINALIZAR_INSTRUCCION';
  *   esta bandeja y aparece en la del equipo decisor, con su historial intacto (UAD-CAS-08 a 10).
  * - Aquí **no** se muestran «Casos asociados de la persona» (solo en evaluación, UAD-EVA-06).
  * - La carga de pruebas está deshabilitada hasta definir su política (bitácora §10).
+ * - «Remisión a otro actor de la Ruta» (P5): actor y motivo, con confirmación. La gestión UAD sigue activa.
+ * - Quien solo consulta (coordinación, o un caso que no es de su equipo) no ve formularios ni botones de
+ *   escritura: solo datos, remisiones, pruebas e historial (P2). El servidor igual responde 403 a toda escritura.
  */
 @Component({
   selector: 'app-uad-gestionar-caso-page',
@@ -87,7 +102,12 @@ export class GestionarCasoPage implements OnInit, ConCambiosPendientes {
   protected readonly justificacion = signal('');
   protected readonly confirmaTraslado = signal(false);
   protected readonly observacionesTraslado = signal('');
+  protected readonly actorRuta = signal<ActorRuta | null>(null);
+  protected readonly motivoRuta = signal('');
   protected readonly erroresPermanente = signal<Readonly<Record<string, string>>>({});
+  protected readonly actoresRuta = ACTORES_RUTA;
+  protected readonly motivoRutaMinimo = MOTIVO_REMISION_RUTA_MINIMO;
+  protected readonly motivoRutaMaximo = MOTIVO_REMISION_RUTA_MAXIMO;
 
   protected readonly hoy = fechaCalendario(new Date());
   protected readonly limiteTexto = LIMITE_TEXTO_DECISION;
@@ -98,10 +118,22 @@ export class GestionarCasoPage implements OnInit, ConCambiosPendientes {
   protected readonly etiquetaEvento = ETIQUETA_EVENTO;
   protected readonly etiquetaNotificacion = ETIQUETA_ESTADO_NOTIFICACION;
   protected readonly etiquetaDestinatario = ETIQUETA_DESTINATARIO;
+  protected readonly etiquetaActor = ETIQUETA_ACTOR;
+  protected readonly etiquetaRecepcion = ETIQUETA_RECEPCION_REMISION_RUTA;
 
   protected readonly ordinarias = computed(() => this.catalogo().filter((a) => !a.permanente));
   protected readonly permanentes = computed(() => this.catalogo().filter((a) => a.permanente));
   protected readonly activa = computed(() => this.caso()?.estadoGestion === 'ACTIVA');
+  /**
+   * Puede escribir en este caso: capacidad `GESTIONAR_CASO` y caso de su equipo. Sin eso (coordinación, o un caso
+   * de otro equipo visto con lectura global) la página es de solo consulta. Es presentación: autoriza el servidor.
+   */
+  protected readonly puedeEscribir = computed(() => {
+    const ctx = this.facade.contexto();
+    const c = this.caso();
+    return !!ctx && !!c && ctx.capacidades.includes('GESTIONAR_CASO') && ctx.equipos.includes(c.equipoResponsable);
+  });
+  protected readonly remisionesRuta = computed(() => this.caso()?.remisionesRuta ?? []);
 
   ngOnInit(): void {
     this.cargar();
@@ -113,7 +145,8 @@ export class GestionarCasoPage implements OnInit, ConCambiosPendientes {
       this.seleccion().size > 0 ||
       this.observaciones().trim().length > 0 ||
       this.editandoExpediente() ||
-      (this.permanente() !== null && (this.justificacion().trim().length > 0 || this.confirmaTraslado()))
+      (this.permanente() !== null &&
+        (this.justificacion().trim().length > 0 || this.confirmaTraslado() || this.motivoRuta().trim().length > 0 || this.actorRuta() !== null))
     );
   }
 
@@ -129,6 +162,8 @@ export class GestionarCasoPage implements OnInit, ConCambiosPendientes {
   /** Lee caso, catálogo, historial y pruebas. No toca lo que la persona escribió. */
   protected recargar(primeraVez = false): void {
     forkJoin({
+      // El contexto decide si se muestran formularios (solo consulta). Si falla, la página queda en solo lectura.
+      contexto: this.facade.contexto() ? of(this.facade.contexto()) : this.facade.cargarContexto(),
       caso: this.facade.obtenerCaso(this.casoUadId),
       catalogo: this.facade.catalogoActuaciones(this.casoUadId),
       historial: this.facade.historialCaso(this.casoUadId),
@@ -260,8 +295,8 @@ export class GestionarCasoPage implements OnInit, ConCambiosPendientes {
   // ------------------------------------------------------------------ acciones permanentes
 
   protected abrirPermanente(a: ActuacionDisponible): void {
-    if (!a.ejecutable || (a.codigo !== 'REMISION_COMPETENCIA' && a.codigo !== 'FINALIZAR_INSTRUCCION')) return;
-    this.permanente.set(this.permanente() === a.codigo ? null : a.codigo);
+    if (!a.ejecutable || !PERMANENTES_CON_FORMULARIO.has(a.codigo)) return;
+    this.permanente.set(this.permanente() === a.codigo ? null : (a.codigo as Permanente));
     this.erroresPermanente.set({});
     queueMicrotask(() => this.documento.getElementById('uad-panel-permanente')?.focus());
   }
@@ -272,6 +307,8 @@ export class GestionarCasoPage implements OnInit, ConCambiosPendientes {
     this.justificacion.set('');
     this.confirmaTraslado.set(false);
     this.observacionesTraslado.set('');
+    this.actorRuta.set(null);
+    this.motivoRuta.set('');
   }
 
   protected finalizarInstruccion(): void {
@@ -360,6 +397,46 @@ export class GestionarCasoPage implements OnInit, ConCambiosPendientes {
               },
               error: (e: ErrorUad) => this.errorDeAccion(e, () => undefined)
             });
+        },
+        error: () => undefined
+      });
+  }
+
+  /** Remisión a otro actor de la Ruta (P5): la gestión UAD sigue activa y el caso conserva su `casoId`. */
+  protected remitirActorRuta(): void {
+    const caso = this.caso();
+    if (!caso || this.ocupado()) return;
+    const actor = this.actorRuta();
+    const errores = validarRemisionRuta({ actorDestino: actor ?? undefined, motivo: this.motivoRuta() });
+    if (Object.keys(errores).length > 0 || !actor) {
+      this.erroresPermanente.set(errores);
+      this.documento.getElementById(errores['actorDestino'] ? 'uad-actor-ruta' : 'uad-motivo-ruta')?.focus();
+      return;
+    }
+    this.erroresPermanente.set({});
+    this.dialogo
+      .confirmar({
+        titulo: 'Remitir a otro actor de la Ruta',
+        subtitulo: `${caso.casoId} · ${ETIQUETA_ACTOR[actor]}`,
+        mensaje: `El caso se remitirá a ${ETIQUETA_ACTOR[actor]}. La gestión de la UAD sigue activa y el caso conserva su ID. Por ahora la remisión queda registrada y pendiente de recepción en ese actor.`,
+        textoConfirmar: 'Sí, remitir',
+        iconoConfirmar: 'alt_route',
+        textoCancelar: 'Revisar'
+      })
+      .subscribe({
+        next: (ok) => {
+          if (!ok || this.ocupado()) return;
+          this.ocupado.set(true);
+          this.facade.remitirActorRuta(caso, actor, this.motivoRuta().trim()).subscribe({
+            next: (r) => {
+              this.ocupado.set(false);
+              this.cerrarPermanente();
+              this.ultimoResultado.set(r);
+              this.aplicarResultado(r);
+              this.notificacion.exito(`Remisión a ${ETIQUETA_ACTOR[actor]} registrada.`);
+            },
+            error: (e: ErrorUad) => this.errorDeAccion(e, () => undefined)
+          });
         },
         error: () => undefined
       });

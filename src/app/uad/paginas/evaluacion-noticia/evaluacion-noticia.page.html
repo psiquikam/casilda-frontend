@@ -19,7 +19,7 @@
       @if (noticia()?.estado === 'PENDIENTE_SUBSANACION') {
         <button type="button" class="boton boton--secundario" (click)="simularRespuesta()">Simular respuesta del reportante</button>
         @if (rutaMisReportesDemo(); as ruta) {
-          <a class="boton boton--secundario" [routerLink]="ruta">Responder como reportante en «Mis reportes»</a>
+          <a class="boton boton--secundario" [routerLink]="ruta">Responder como reportante en «Mis reportes disciplinarios»</a>
         }
       }
     }
@@ -264,7 +264,7 @@
                 <p class="texto-largo">{{ s.informacionRequerida }}</p>
                 <p class="sub">Enviada el {{ s.fechaSolicitud | date: 'd MMM y' }} · Fecha límite: {{ s.fechaLimite | date: 'd MMM y' }}</p>
                 @if (s.respondida) {
-                  <p>El reportante respondió desde «Mis reportes». Puede continuar la evaluación.</p>
+                  <p>El reportante respondió desde «Mis reportes disciplinarios». Puede continuar la evaluación.</p>
                   @if (s.respuesta) {
                     <h3 class="tarjeta__subtitulo">Respuesta del reportante</h3>
                     <p class="texto-largo">{{ s.respuesta }}</p>
@@ -280,6 +280,38 @@
                 } @else {
                   <p class="sub">Esperando respuesta del reportante.</p>
                 }
+              </section>
+            }
+
+            <!-- Decisión registrada, en solo lectura (P3, Entrega 4) -->
+            @if (n.decision; as d) {
+              <section class="tarjeta" aria-labelledby="uad-decision-registrada-titulo">
+                <h2 id="uad-decision-registrada-titulo" class="tarjeta__titulo">
+                  <mat-icon aria-hidden="true">gavel</mat-icon> Decisión registrada
+                </h2>
+                <dl class="datos">
+                  <div><dt>Decisión</dt><dd>{{ etiquetaDecisionRegistrada[d.tipo] }}</dd></div>
+                  <div><dt>Fecha</dt><dd>{{ d.fecha | date: 'd MMM y, h:mm a' }}</dd></div>
+                  <div>
+                    <dt>Registrada por</dt>
+                    <dd>{{ d.profesional ?? 'Sin dato' }}{{ d.equipo ? ', ' + etiquetaEquipo[d.equipo] : '' }}</dd>
+                  </div>
+                  @if (d.causalCodigo) {
+                    <div><dt>Causal</dt><dd>{{ d.causalNombre ?? d.causalCodigo }}</dd></div>
+                  }
+                  @if (d.entidadDestinatariaCodigo) {
+                    <div><dt>Entidad destinataria</dt><dd>{{ d.entidadDestinatariaNombre ?? d.entidadDestinatariaCodigo }}</dd></div>
+                  }
+                  @if (d.fechaRemision) {
+                    <div><dt>Fecha de remisión</dt><dd>{{ d.fechaRemision | date: 'd MMM y' : 'UTC' }}</dd></div>
+                  }
+                  @if (d.justificacion) {
+                    <div><dt>Justificación</dt><dd>{{ d.justificacion }}</dd></div>
+                  }
+                  @if (d.observaciones) {
+                    <div><dt>Observaciones</dt><dd>{{ d.observaciones }}</dd></div>
+                  }
+                </dl>
               </section>
             }
 
@@ -380,7 +412,7 @@
                     @case ('SOLICITAR_INFORMACION') {
                       <fieldset class="subformulario">
                         <legend class="subformulario__titulo">Solicitud de información adicional</legend>
-                        <p class="sub">Dirigida a: reportante identificado. Canal: Casilda («Mis reportes»); el aviso por correo lo envía el sistema al contacto autorizado.</p>
+                        <p class="sub">Dirigida a: reportante identificado. Canal: Casilda («Mis reportes disciplinarios»); el aviso por correo lo envía el sistema al contacto autorizado.</p>
                         <mat-form-field appearance="outline" class="campo">
                           <mat-label>Tipo de solicitud</mat-label>
                           <mat-select id="uad-tipo-solicitud" formControlName="tipoSolicitudCodigo">
@@ -508,6 +540,15 @@
                     </button>
                   </div>
                 </form>
+              </section>
+            } @else if (soloConsulta()) {
+              <section class="tarjeta" aria-labelledby="uad-solo-consulta-titulo">
+                <h2 id="uad-solo-consulta-titulo" class="tarjeta__titulo"><mat-icon aria-hidden="true">visibility</mat-icon> Evaluación preliminar de la UAD</h2>
+                <p>Su rol es de solo consulta: puede ver la noticia, su historial y sus evidencias, pero no registrar decisiones.</p>
+                @if (!n.casoId && acciones().has('CONSULTAR_CASOS_ASOCIADOS')) {
+                  <app-uad-casos-asociados [noticiaId]="n.noticiaId" [disponible]="true" [seleccionable]="false" />
+                }
+                <a class="boton boton--secundario" routerLink="/uad/noticias" [queryParams]="{ tipo: n.tipo }">Volver a la bandeja</a>
               </section>
             } @else if (!resultado()) {
               <section class="tarjeta" aria-labelledby="uad-sin-decision-titulo">

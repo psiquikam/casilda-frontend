@@ -12,6 +12,7 @@ import { NotificacionService } from '../../../core/a11y/notificacion.service';
 import { EstadoNoticia, NoticiaResumen, TipoNoticia } from '../../contratos/uad-api.types';
 import { EstadoNoticiaComponent } from '../../componentes/estado-noticia/estado-noticia.component';
 import { PanelSimulacionComponent } from '../../componentes/panel-simulacion/panel-simulacion.component';
+import { esSoloConsulta, puedeVerBandejas, tieneLecturaGlobal } from '../../dominio/contexto-uad';
 import { fechaContrato } from '../../dominio/decision-evaluacion';
 import { ESTADOS_NOTICIA, ETIQUETA_ACTOR, ETIQUETA_EQUIPO, ETIQUETA_ESTADO_NOTICIA, ETIQUETA_ORIGEN, ETIQUETA_VINCULACION } from '../../dominio/etiquetas';
 import { ErrorUad } from '../../infraestructura/uad-error';
@@ -75,6 +76,9 @@ export class BandejaNoticiasPage implements OnInit {
   protected readonly vacio = computed(() => this.vista() === 'listo' && this.items().length === 0);
   protected readonly contexto = this.facade.contexto;
   protected readonly equiposTexto = computed(() => (this.contexto()?.equipos ?? []).map((e) => ETIQUETA_EQUIPO[e]).join(' y '));
+  /** Coordinación: ve todo el módulo, sin escribir (decisión P2). */
+  protected readonly soloConsulta = computed(() => esSoloConsulta(this.contexto()));
+  protected readonly lecturaGlobal = computed(() => tieneLecturaGlobal(this.contexto()));
 
   protected readonly tamano = TAMANO_PAGINA_NOTICIAS;
   protected readonly estados = ESTADOS_NOTICIA;
@@ -97,7 +101,7 @@ export class BandejaNoticiasPage implements OnInit {
     this.vista.set('cargando');
     this.facade.cargarContexto().subscribe({
       next: (ctx) => {
-        if (ctx.equipos.length === 0) {
+        if (!puedeVerBandejas(ctx)) {
           this.vista.set('sin-equipo');
           return;
         }
