@@ -23,7 +23,7 @@ const solicitudDirecta = [
   radio('#acomp-medioSolicitud', 'presencial'),
   elegir('acomp-tipoDocumento', 'Cédula de ciudadanía'),
   escribir('acomp-numeroDocumento', '1000000001'),
-  clic('button[aria-label="Buscar solicitante por documento"]'),
+  clic('button[aria-label="Buscar por documento a la persona que requiere atención"]'),
   esperar(900),
   elegir('acomp-identidadGenero', 'Mujer'),
   elegir('acomp-vinculoUniversidad', 'Estudiante de pregrado')
@@ -94,9 +94,9 @@ export const capturas = [
       escribir('acomp-remitentePrimerNombre', 'Persona'), escribir('acomp-remitentePrimerApellido', 'Remitente'),
       elegir('acomp-remitenteCargo', 'Docente'), elegir('acomp-remitenteCampus', 'Ciudad Universitaria')],
     marcas: [
-      { n: 1, sel: '.form-tabs [role=tab]', i: 0 },
-      { n: 2, sel: '.form-tabs [role=tab]', i: 1 },
-      { n: 3, sel: 'button[aria-label="Buscar funcionario por documento"]' }
+      { n: 1, sel: '#sec-remitente' },
+      { n: 2, sel: '#sec-persona' },
+      { n: 3, sel: 'button[aria-label="Buscar a quien realiza la solicitud por documento"]' }
     ]
   },
   {
@@ -113,7 +113,7 @@ export const capturas = [
     archivo: '07-solicitud-agresor-evidencias.png', ruta: '/solicitud-acompanamiento', ancho: W, alto: 1150,
     pasos: [...solicitudDirecta, ...hechos, ...agresor], ver: '.victimario-card-section',
     marcas: [
-      { n: 1, sel: '.grid-agresor' },
+      { n: 1, sel: '.victimario-card-section .spyb-grid' },
       { n: 2, sel: '.uad-section' },
       { n: 3, sel: '.upload-zone' },
       { n: 4, sel: 'mat-card-actions button[color="primary"]' }
