@@ -86,7 +86,7 @@
             <span>Bandeja de reparto</span>
           </a>
         }
-        @if (auth.hasAnyRole(['ADMIN', 'COORDINADOR'])) {
+        @if (auth.puedeVerDerivacionesRecibidas()) {
           <a mat-menu-item routerLink="/derivaciones-linea-alma" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
             <mat-icon aria-hidden="true">call_received</mat-icon>
             <span>Derivaciones de Línea Alma</span>
@@ -337,7 +337,7 @@
                   <span class="hnav-mobile-item__text">Bandeja de reparto</span>
                 </a>
               }
-              @if (auth.hasAnyRole(['ADMIN', 'COORDINADOR'])) {
+              @if (auth.puedeVerDerivacionesRecibidas()) {
                 <a routerLink="/derivaciones-linea-alma" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
                   class="hnav-mobile-item" (click)="closeMobileMenu()">
                   <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">call_received</mat-icon>

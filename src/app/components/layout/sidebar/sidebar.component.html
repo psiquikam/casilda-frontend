@@ -135,7 +135,7 @@
                 <span class="nav-item__text">Bandeja de reparto</span>
               </a>
             }
-            @if (auth.hasAnyRole(['ADMIN', 'COORDINADOR'])) {
+            @if (auth.puedeVerDerivacionesRecibidas()) {
               <a routerLink="/derivaciones-linea-alma" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
                 <mat-icon class="nav-item__icon" aria-hidden="true">call_received</mat-icon>
                 <span class="nav-item__text">Derivaciones de Línea Alma</span>

@@ -1,9 +1,10 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { featureCapabilityGuard } from './core/features/feature-capability.guard';
 import { authGuard } from './services/auth.guard';
 import { roleGuard } from './services/role.guard';
 import { cambiosSinGuardarGuard } from './core/navegacion/cambios-sin-guardar.guard';
-import { ROLES_UAD } from './services/auth.service';
+import { AuthService, ROLES_UAD } from './services/auth.service';
 
 export const routes: Routes = [
   {
@@ -132,8 +133,7 @@ export const routes: Routes = [
   {
     path: 'derivaciones-linea-alma',
     title: 'Derivaciones de Línea Alma',
-    canActivate: [roleGuard],
-    data: { roles: ['ADMIN', 'COORDINADOR'] },
+    canActivate: [() => inject(AuthService).puedeVerDerivacionesRecibidas() || inject(Router).parseUrl('/inicio')],
     loadComponent: () => import('./components/derivaciones-linea-alma/derivaciones-linea-alma.component').then((m) => m.DerivacionesLineaAlmaComponent)
   },
   {
