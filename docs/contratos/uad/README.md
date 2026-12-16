@@ -1,18 +1,17 @@
 # Módulo UAD Equipos 3 y 4: contratos y guía técnica
 
-**Estado (2026-11-19):**
+**Estado (2026-12-15):**
 
-- **Frontend:** las Entregas 1 (bandejas NDI/NDA y evaluación) y 2 (bandeja de casos, Gestionar caso, historial, pruebas y traslado) y la queja anónima de la Entrega 3 funcionan con el adaptador mock.
-- **Backend:** las Entregas 1 y 2 y la radicación pública de la NDA están en `main` (PR #21 y #23). Guías: `casilda-backend/docs/UAD_BACKEND_ENTREGA1.md` y `UAD_BACKEND_ENTREGA2.md`.
-- **Paso a HTTP, aplazado:** el equipo de Backend tiene pendiente desplegar varios cambios en el servidor. Hasta que lo haga, el módulo sigue con `'mock'` en desarrollo y demo, y el adaptador HTTP queda sin probar contra el servidor real.
-- **Entrega 3 en el backend (rama `feature/06/20/casilda/modulo-uad-back`, sin integrar a `main`):** «Mis reportes» (`GET /mis-reportes`, `GET /mis-reportes/{codigo}`), respuesta a la subsanación solo con texto y corrección de la privacidad de `/solicitudes` (D-UAD-16). Guía: `casilda-backend/docs/UAD_BACKEND_ENTREGA3.md`.
-- **«Mis reportes» en el frontend (mock):** listado y detalle con respuesta a la solicitud de información, en `/mis-reportes`, detrás del flag `uadMisReportes` (apagado en producción).
-- **Sin implementar:** remisión a la Ruta, carga de evidencias y acceso histórico.
+- **Backend:** Entregas 1 a 3 en `main` (la 3 entró con el PR #24 del 2026-11-23). La Entrega 4 está en la rama `feat/12/023/casilda/uad-integracion`: roles de ADMIN y coordinación (P2), `estadoGestion` en la bandeja de casos, decisión y remisión registradas (P3), remisión a la Ruta (P5), límite de envíos de la NDA (429), `codigo: VALIDACION` en los 400, `nombreCompleto` y evento `EVIDENCIA_DESCARGADA`. Guías: `casilda-backend/docs/UAD_BACKEND_ENTREGA{1,2,3,4}.md`.
+- **Frontend (misma rama):** un adaptador por puerto (`uad.adaptadores.{bandejas,radicacion,misReportes}`) y flag `uadBandejas` para `/uad`. Las pantallas ya consumen la Entrega 4 con HTTP y con mock.
+- **Producción (decisión T8):** los tres puertos en `'http'`; `uadBandejas` encendido (se conserva lo que ya se veía); `uadQuejaAnonima` y `uadMisReportes` apagados hasta probarlos en QA. La demo sigue en mock.
+- **Nada se ha probado de punta a punta** contra un servidor desplegado.
+- **Sin implementar:** carga de evidencias (D-UAD-09) y recepción de las remisiones a la Ruta en los módulos destino.
 
 | Documento | Para qué |
 |---|---|
 | [`openapi-uad.yaml`](openapi-uad.yaml) | **Fuente de verdad** de los contratos (OpenAPI 3.0.3). Cada operación lleva `x-estado` y `x-entrega`. |
-| [`AUDITORIA_UAD.md`](AUDITORIA_UAD.md) | Diagnóstico de los dos repositorios al 2026-11-14 (antes del backend UAD), con evidencia, inventario de endpoints y tabla requisito → estado. Lleva una nota de actualización al inicio. |
+| [`AUDITORIA_UAD.md`](AUDITORIA_UAD.md) | **Histórico.** Diagnóstico de los dos repositorios al 2026-11-14, antes de que existiera el backend UAD. No describe el estado actual. |
 | [`MATRIZ_CONTRATOS_UAD.md`](MATRIZ_CONTRATOS_UAD.md) | Requisito → UI → tipo/schema → endpoint → estado, y mapeo contrato → TS → puerto → adaptadores. |
 | [`DECISIONES_PENDIENTES_UAD.md`](DECISIONES_PENDIENTES_UAD.md) | D-UAD-01…32: impacto, fuente, decisión provisional y quién valida. |
 
@@ -31,7 +30,7 @@ Fuera de las rutas `/uad` hay dos puertos más, cada uno con su adaptador HTTP y
 | Puerto | Ruta | Quién lo usa | Proveedor |
 |---|---|---|---|
 | `UadRadicacionPort` | `/uad/queja-anonima` (pública) | Cualquier persona, sin sesión | `provideUadRadicacion()` |
-| `UadMisReportesPort` | `/mis-reportes` | Quien radicó un reporte (rol USUARIO) | `provideUadMisReportes()` |
+| `UadMisReportesPort` | `/mis-reportes` («Mis reportes disciplinarios») | Quien radicó un reporte (rol USUARIO) | `provideUadMisReportes()` |
 
 Los tres mocks comparten `UadMockStore`: la queja anónima llega a la bandeja NDA, y la solicitud de información y su respuesta viajan entre la evaluación y «Mis reportes».
 
@@ -39,6 +38,7 @@ Los tres mocks comparten `UadMockStore`: la queja anónima llega a la bandeja ND
 - `dominio/` tiene reglas puras: competencia por equipo y validación de la decisión. Las usan la UI y el mock. **El servidor las aplica por su cuenta** (`UadCompetencia`, `UadDecisionValidator`, `UadCatalogoActuaciones`); si cambia una regla, cambia en los dos lados.
 - Ambos adaptadores entregan los errores como `ErrorUad` (`infraestructura/uad-error.ts`), leído del `ErrorResponse` real del backend.
 - El puerto se provee en las rutas `/uad` (`provideUadApi()` en `routes.ts`), no en la raíz.
+- `dominio/contexto-uad.ts` lee `GET /uad/contexto` para decidir qué se muestra: lectura global (coordinación o ambos equipos) y solo consulta (coordinación). No autoriza: el servidor responde 403 `SIN_PERMISO` a toda escritura de la coordinación.
 
 ## 2. Ejecutar la interfaz
 
@@ -50,7 +50,8 @@ npm start          # http://localhost:4200
    Los roles `UAD_*` los crea `database/uad_modulo_entrega1.sql` en el backend, pero el script no los asigna a nadie: cada usuario real se asigna aparte en `usuariorol`.
 2. Abra el menú **UAD Equipos 3 y 4 → Noticias disciplinarias** (`/uad/noticias`).
 3. En la franja **"Datos de demostración"**:
-   - Elija el **equipo simulado** (3 o 4). Así se comprueba qué ve cada equipo.
+   - **Actuar como**: por defecto ADMIN actúa con ambos equipos, como en el servidor. Elija «Solo Equipo 3» o «Solo Equipo 4» para ver la bandeja de cada uno.
+   - Para ver la coordinación en solo lectura, entre con una cuenta con el rol `UAD_COORDINACION`.
    - **Simular fallo del servidor** fuerza un error 500 en la próxima consulta.
 4. Escenarios sembrados (todos ficticios):
 
@@ -63,9 +64,9 @@ npm start          # http://localhost:4200
 | `NDI-2026-000145` | Subsanación vencida: no se cierra sola. Pruebe "Simular respuesta del reportante". |
 | `NDI-2026-000146` | Revisión concurrente. |
 | `NDI-2026-000147` | "No tiene vínculo". |
-| `NDI-2026-000140` | Inhibitoria (solo lectura). |
+| `NDI-2026-000140` | Inhibitoria: muestra la decisión registrada con causal y justificación (P3). |
 | `NDI-2026-000139` | Admitida. |
-| `NDA-2026-000020` a `000022` | Anónimas, visibles a ambos equipos. |
+| `NDA-2026-000020` a `000022` | Anónimas, visibles a ambos equipos. `000020` muestra una remisión por competencia registrada. |
 
 5. En la evaluación, **"Simular que otra persona modifica la noticia"** hace que la siguiente acción reciba el aviso de conflicto (409).
 6. Casos sembrados (menú **Casos UAD**, `/uad/casos`):
@@ -76,37 +77,51 @@ npm start          # http://localhost:4200
 | `CAS-2026-000248` | Estudiante, instrucción con Equipo 4. |
 | `CAS-2026-000302` | Administrativo, ya trasladado: decisión con Equipo 4. Su historial conserva lo hecho por Equipo 3. |
 | `CAS-2026-000303` | Estudiante, ya trasladado: decisión con Equipo 3. |
-| `CAS-2026-000304` | Gestión finalizada por remisión: no aparece en la bandeja activa. |
+| `CAS-2026-000304` | Gestión finalizada por remisión: no aparece en la bandeja activa. Con lectura global, filtre «Finalizados» para verla con su remisión registrada. |
 
-   Para ver el traslado completo: con Equipo 3 finalice la instrucción de `CAS-2026-000301`, que sale de su bandeja; cambie el equipo simulado a Equipo 4 y aparece en decisión.
-7. «Mis reportes» (`/mis-reportes`, rol USUARIO; un ADMIN entra por la URL). En el menú aparece en «Mis solicitudes» para el rol USUARIO.
+   Para ver el traslado completo: con «Solo Equipo 3» finalice la instrucción de `CAS-2026-000301`, que sale de su bandeja; cambie a «Solo Equipo 4» y aparece en decisión.
+   Para la remisión a la Ruta: en «Gestionar caso», «Acciones permanentes» → «Remisión a otro actor de la Ruta». El caso sigue activo y la remisión aparece en la lista con «Pendiente de recepción».
+7. «Mis reportes disciplinarios» (`/mis-reportes`, rol USUARIO; un ADMIN entra por la URL). En el menú aparece en «Mis solicitudes», después de «Seguimiento de trámite» (decisión P1).
    - El mock trata como propias las NDI del formulario web con reportante; las NDA y `NDI-2026-000144` (remitida) no aparecen.
    - `CAS-DEMO-000145` tiene una solicitud de información vencida: se puede responder igual.
-   - Para ver el ciclo completo: en la evaluación de una NDI use «Solicitar información adicional»; abra «Responder como reportante en "Mis reportes"» en la franja de demostración, responda y vuelva a la evaluación: la respuesta aparece en la tarjeta de la solicitud.
+   - Para ver el ciclo completo: en la evaluación de una NDI use «Solicitar información adicional»; abra «Responder como reportante en "Mis reportes disciplinarios"» en la franja de demostración, responda y vuelva a la evaluación: la respuesta aparece en la tarjeta de la solicitud. El atajo solo aparece si `misReportes` también está en mock.
 8. Queja anónima (`/uad/queja-anonima`, **sin iniciar sesión**). También se llega desde el formulario general, paso del presunto agresor, junto a la selección de ruta. Al enviarla aparece un consecutivo `NDA-…`; inicie sesión como ADMIN y la verá en la pestaña NDA de la bandeja. El store del mock es único en la aplicación para que esto funcione. Se reinicia al recargar.
 
 ## 3. Alternar mock ↔ HTTP
 
-En `src/environments/environment*.ts`:
+Un adaptador por puerto en `src/environments/environment*.ts` (decisión T8), para retirar los mocks flujo por flujo:
 
 ```ts
-uad: { adaptador: 'mock' }   // desarrollo: datos sintéticos, sin red
-uad: { adaptador: 'http' }   // producción: {apiBaseUrl}/uad/... según openapi-uad.yaml
+uad: {
+  adaptadores: {
+    bandejas: 'http',      // UadApiPort: contexto, noticias, evaluación, maestros y casos (/uad)
+    radicacion: 'http',    // UadRadicacionPort: queja anónima NDA (/uad/queja-anonima)
+    misReportes: 'http'    // UadMisReportesPort: «Mis reportes disciplinarios» (/mis-reportes)
+  }
+}
 ```
 
+Lo que se ve lo deciden los flags `features.uadBandejas` (ruta `/uad` y menú), `uadQuejaAnonima` y `uadMisReportes`.
+
+| Entorno | Adaptadores | `uadBandejas` | `uadQuejaAnonima` | `uadMisReportes` |
+|---|---|---|---|---|
+| Desarrollo (`environment.ts`) | mock | sí | sí | sí |
+| Producción (`environment.prod.ts`) | http | sí | no | no |
+| Demo (`environment.demo.ts`) | mock | sí | sí | sí |
+
 **Vista previa de demostración en Vercel:** `npm run deploy:vercel:demo` compila con `--configuration production,demo`
-(`environment.demo.ts`, que hereda de producción y solo simula la UAD y Línea Alma) y sube una vista previa al proyecto
+(`environment.demo.ts`, que hereda de producción y solo simula la UAD, Línea Alma y Seguridad) y sube una vista previa al proyecto
 `casilda-preview`. Se entra con un usuario ADMIN real de QA. `npm run build`, `deploy:vercel:preview` y `deploy:vercel` no cambian.
 
-No hay que tocar componentes. **Nunca desplegar con `'mock'`** (`environment.prod.ts` ya tiene `'http'`).
+No hay que tocar componentes. **Nunca desplegar con `'mock'`**: `environments.spec.ts` falla si producción simula algún puerto.
 
 Para que `'http'` responda, el servidor de ese entorno necesita:
 
-1. El WAR con el módulo UAD (Entregas 1 y 2, ya en `main` del backend) desplegado.
-2. `database/uad_modulo_entrega1.sql` y, para casos, `uad_modulo_entrega2.sql`: crean los roles y registran las rutas en `endpoint` / `endpointrole`.
-3. Un usuario con `UAD_EQUIPO_3` o `UAD_EQUIPO_4`. **ADMIN y `UAD_COORDINACION` solo alcanzan `GET /uad/contexto`, que les devuelve `capacidades: []`** (D-UAD-03): con `'http'` un ADMIN ve «Acceso restringido», no las bandejas.
+1. El WAR con el módulo UAD desplegado (Entregas 1 a 3 en `main`; la 4 en la rama de integración).
+2. Los SQL `database/uad_modulo_entrega{1,2,3,4}.sql`: crean los roles y registran las rutas en `endpoint` / `endpointrole`.
+3. Usuarios con `UAD_EQUIPO_3`, `UAD_EQUIPO_4` o `UAD_COORDINACION` (los scripts no asignan roles a nadie). Con la Entrega 4, ADMIN ve ambas bandejas y actúa con los dos equipos, y la coordinación consulta todo sin escribir.
 
-Si falta alguno, el servidor responde 403 o 404 y la UI muestra sus estados de error. La franja «Datos de demostración» y el equipo simulado solo existen con `'mock'`.
+Si falta alguno, el servidor responde 403 o 404 y la UI muestra sus estados de error. La franja «Datos de demostración» y el selector «Actuar como» solo existen con `'mock'`.
 
 ## 4. Generación de tipos desde OpenAPI
 
@@ -127,9 +142,10 @@ npm run a11y:audit
 
 Qué cubren:
 - `dominio/*.spec.ts`: competencia y reglas de la decisión.
-- `infraestructura/mock/uad-mock.adapter.spec.ts`: visibilidad por equipo, NDA, coordinación sin acceso, identificadores, decisiones, 409, reclasificación e historial append-only.
-- `infraestructura/uad-http.adapter.spec.ts`: rutas, verbos y traducción de errores contra el contrato.
-- `uad.providers.spec.ts`: selección de adaptador y protección de rutas.
+- `infraestructura/mock/uad-mock.adapter.spec.ts`: visibilidad por equipo, NDA, coordinación en solo lectura, ADMIN con ambos equipos, `estadoGestion`, identificadores, decisiones y su registro, remisión a la Ruta, 409, reclasificación e historial append-only.
+- `infraestructura/uad-http.adapter.spec.ts`: rutas, verbos, parámetros (`sort`, `fase`, `estadoGestion`) y traducción de errores contra el contrato, incluidos `GET /uad/contexto` y `Retry-After`.
+- `uad.providers.spec.ts`: un adaptador por puerto, flag `uadBandejas` y protección de rutas.
+- `dominio/contexto-uad.spec.ts` y `dominio/remision-ruta.spec.ts`: lectura del contexto y reglas de la remisión a la Ruta.
 - Páginas: bandeja, evaluación, casos, queja anónima y «Mis reportes» (listado y detalle).
 - `dominio/mis-reportes.spec.ts` e `infraestructura/uad-mis-reportes.adapters.spec.ts`: reglas de la respuesta, textos para la persona usuaria, rutas HTTP y reglas del mock (dueño, 404, doble respuesta).
 - `services/auth.service.spec.ts`: roles UAD.
@@ -151,14 +167,14 @@ Los campos de fecha del módulo usan el calendario de Material (`matDatepicker`)
 - El calendario entrega un `Date`. `fechaContrato()` (`dominio/decision-evaluacion.ts`) lo convierte al `YYYY-MM-DD` local del contrato, sin corrimiento de zona horaria. Los límites salen de `inicioDelDia()`.
 - El formato visible (`dd/mm/aaaa`) y el idioma vienen de `CustomDateAdapter` y `MAT_DATE_LOCALE`, provistos en `app.config.ts`. Las pruebas de página usan `provideNativeDateAdapter()`.
 - El módulo UAD no tiene campos de hora. Si se agrega uno, usar `mat-timepicker` de Material con el mismo patrón.
-
 ## 7. Plan de las siguientes entregas
 
-**Entregas 1 y 2: hechas en el frontend (mock) y en el backend.** Falta que Backend despliegue, ejecute los dos scripts SQL y asigne roles; después se prueba el frontend con `'http'`.
+**Entregas 1 a 3:** hechas en el frontend y en el backend (`main`). **Entrega 4:** hecha en la rama `feat/12/023/casilda/uad-integracion` de los dos repositorios.
 
-**Entrega 3: transversal.**
-- **Hecho en el frontend (mock) y en el backend:** queja anónima NDA con envío sin credenciales y acceso desde el formulario general. `POST /uad/noticias-anonimas` ya existe; el flag `uadQuejaAnonima` sigue apagado en producción hasta probarlo de punta a punta.
-- **Hecho en el frontend (mock) y en el backend (rama, sin integrar):** "Mis reportes" y la respuesta a la subsanación, solo con texto. La evaluación muestra a la UAD la respuesta del reportante. Falta validar con UAD jurídica los textos de estado y de las pantallas (D-UAD-32).
-- **Contrato en borrador, sin interfaz:** remisión a otro actor de la Ruta (campos sin aprobar).
-- **Bloqueado por decisiones:** pregunta de vinculación de 10 opciones en el formulario general (D-UAD-05). El nacimiento de la NDI al radicar (D-UAD-17) ya lo hace el backend con una regla provisional.
-- **Pendiente de Backend:** integrar y desplegar la Entrega 3, evidencias en la respuesta (D-UAD-09), acceso histórico y servicio de notificaciones.
+Orden para retirar los mocks en QA (diagnóstico del 2026-12-15, sección 7), cada flujo con su interruptor:
+1. Bandejas y evaluación (`bandejas`, `uadBandejas`).
+2. Casos (mismo puerto).
+3. «Mis reportes disciplinarios» y la respuesta a la subsanación (`misReportes`, `uadMisReportes`).
+4. Queja anónima NDA (`radicacion`, `uadQuejaAnonima`), al final porque es pública y depende del límite de envíos y de la política de IP en el proxy.
+
+**Pendiente:** prueba de punta a punta en QA con una cuenta de cada rol; recepción de las remisiones a la Ruta en Equipo de Atención, Línea Alma y Seguridad; carga de evidencias (D-UAD-09); pregunta de vinculación de 10 opciones en el formulario general (D-UAD-05); servicio de notificaciones (D-UAD-10).

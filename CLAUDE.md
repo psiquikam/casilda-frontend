@@ -3,7 +3,7 @@
 > Archivo vivo. Se actualiza al cerrar cada fase de trabajo para que cualquier
 > sesión posterior (humana o asistida) retome sin repetir el análisis.
 >
-> **Última actualización:** 14 de diciembre de 2026 (Línea Alma, iteración 2: fase 3 con sus nueve banderas encendidas en producción y `REVISOR` con auditoría; antes, Línea Alma: integración con el backend, roles del catálogo, recontactos completos, evidencias con límites propios y `extensiones` encendida en producción; antes, Línea Alma Psicología: cierre por «No contacto» en el quinto intento, con pedido BE-PI-01 para Backend; antes, cinco observaciones de producto, con pedidos BE-PP-01…03; antes, manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
+> **Última actualización:** 15 de diciembre de 2026 (módulo UAD: integración de la Entrega 4, con un adaptador por puerto, roles de ADMIN y coordinación, decisiones registradas, remisión a la Ruta y límite de la NDA; antes, Línea Alma, iteración 2: fase 3 con sus nueve banderas encendidas en producción y `REVISOR` con auditoría; antes, Línea Alma: integración con el backend, roles del catálogo, recontactos completos, evidencias con límites propios y `extensiones` encendida en producción; antes, Línea Alma Psicología: cierre por «No contacto» en el quinto intento, con pedido BE-PI-01 para Backend; antes, cinco observaciones de producto, con pedidos BE-PP-01…03; antes, manual de usuario del módulo Equipo de Atención; antes, Línea Alma Psicología: ajustes post-revisión de producto, con mocks y banderas
 > apagadas en producción; antes, Formulario Violeta en el primer contacto; antes, recontactos al contrato real del backend y ajustes que no dependen de decisiones; antes, módulo UAD: pantalla «Mis reportes» con mock; antes, documentación
 > al día con el backend y calendario en los campos de fecha; antes, Entregas 1 a 3 del módulo UAD, reporte de caso v2 y Línea Alma)
 
@@ -36,7 +36,7 @@ Documentos de referencia, en orden de precedencia para decisiones de diseño:
 | `docs/contratos/contrato-consultar-reporte.md` | Propuesta de `GET /reportes/{codigo}` para «Seguimiento de trámite». Hoy no existe ningún endpoint de consulta por código. |
 | `docs/contratos/linea-alma/` | **Empiece por la sección 0 del `README.md`: índice de vigencia de los 17 documentos y contrato vigente al 2026-12-14.** Contratos para Backend de Línea Alma: APH (`README.md` con guía, plantilla y decisiones D-ALMA-01…13; atenciones/triaje/derivación; derivaciones, bandeja, contención y auditoría) y **Psicología** (`contrato-psicologia-bandeja-novedades.md`, `contrato-psicologia-casos-seguimientos-recontactos.md`, decisiones D-PSI-01…19). Plan: `docs/plan-implementacion-front-linea-alma.md`. **Pedidos vigentes para Backend de Psicología:** `pedidos-backend-postrevision-2026-12-11.md` (BE-PP-01…03) y `pedidos-backend-postrevision-2026-12-13.md` (BE-PI-01…02, protocolo de intentos), escritos para ejecutarse sin leer el front. |
 | `docs/contratos/seguridad-personas-bienes/` | Diseño técnico de SPyB y `contrato-registro-solicitud-canal-virtual.md`: lo que Backend necesita para `/seguridad/registro-solicitud` (permisos, canal virtual, evidencias). |
-| `docs/contratos/uad/` | Módulo UAD Equipos 3 y 4: `openapi-uad.yaml` (**fuente de verdad** de los contratos; cada operación lleva su `x-estado`: Entregas 1 y 2 ya implementadas en el backend), auditoría de ambos repos al 2026-11-14, matriz requisito→contrato y `DECISIONES_PENDIENTES_UAD.md` (D-UAD-01…32). |
+| `docs/contratos/uad/` | Módulo UAD Equipos 3 y 4: `openapi-uad.yaml` (**fuente de verdad** de los contratos; cada operación lleva su `x-estado`: Entregas 1 a 3 en `main` del backend, Entrega 4 en la rama de integración), matriz requisito→contrato, `DECISIONES_PENDIENTES_UAD.md` (D-UAD-01…32) y la auditoría del 2026-11-14 (histórica). |
 | `.claude/skills/contrato-backend/SKILL.md` | Skill para redactar contratos de API para Backend a partir del código del front. ⚠️ **Solo local**: misma regla `skills/` de `.gitignore` (ver pendiente 11). |
 
 ## 2. Stack y comandos
@@ -138,15 +138,16 @@ espaciados ni radios literales**: siempre `var(--token)`.
 | `compararBandeja()` | `src/app/linea-alma/psicologia/dominio/orden-bandeja.ts` | Orden de la bandeja de Psicología: en plazo (vence antes, primero), vencidos después, cerrados al final. Novedades y controles se ordenan juntos. |
 | `TipologiaViolenciasComponent` · `ContextoHechosComponent` · `EvaluacionComponent` · `dominio/violencias.ts` | `src/app/linea-alma/psicologia/` | Bloques del Formulario Violeta, independientes del primer contacto. Las reglas de la tipología son puras y las comparte el mock. |
 | `NotificacionesPsicologiaService` | `src/app/linea-alma/psicologia/services/` | Polling cada 30 s de `GET /psicologia/notificaciones` detrás de una abstracción intercambiable por SSE/WebSocket (Q7). |
-| `UadApiPort` · `UadHttpAdapter` · `UadMockAdapter` · `provideUadApi()` | `src/app/uad/` | Puerto del módulo UAD y sus dos adaptadores; `environment.uad.adaptador` elige (`'mock'` en desarrollo, `'http'` en prod). Se provee en las rutas `/uad`, no en la raíz. |
+| `UadApiPort` · `UadHttpAdapter` · `UadMockAdapter` · `provideUadApi()` | `src/app/uad/` | Puerto del módulo UAD y sus dos adaptadores. **Un adaptador por puerto:** `environment.uad.adaptadores.{bandejas,radicacion,misReportes}` (`'mock'` en desarrollo y demo, `'http'` en prod); `adaptadorUad(puerto)` lo lee. `/uad` va detrás del flag `uadBandejas`. Se provee en las rutas `/uad`, no en la raíz. |
 | `UadFacade` · `interpretarErrorUad()` | `src/app/uad/servicios/`, `infraestructura/uad-error.ts` | Lo único que inyectan las páginas UAD; errores del `ErrorResponse` real del backend traducidos a `ErrorUad`, igual en mock y HTTP. |
 | `competencia.ts` · `decision-evaluacion.ts` · `etiquetas.ts` | `src/app/uad/dominio/` | Reglas puras de reparto Equipo 3/4 y de la decisión de evaluación; **único lugar** de etiquetas de los enums UAD. |
 | `fechaContrato()` · `inicioDelDia()` | `src/app/uad/dominio/decision-evaluacion.ts` | Puente entre el calendario de Material (`Date`) y las fechas `YYYY-MM-DD` del contrato UAD, y límites `min`/`max` del calendario. |
 | `SIN_CREDENCIALES` | `src/app/services/auth.interceptor.ts` | `HttpContextToken` opt-in: la petición marcada sale sin `Authorization` y un 401 no cierra la sesión. Lo usa la queja anónima UAD; el servidor igual debe ignorar tokens en esa ruta. |
 | `UadRadicacionPort` · `provideUadRadicacion()` | `src/app/uad/` | Radicación **pública** UAD (queja anónima NDA), separada de `UadApiPort`; ruta `/uad/queja-anonima` fuera de `roleGuard`, flag `uadQuejaAnonima`. |
-| `UadMisReportesPort` · `provideUadMisReportes()` | `src/app/uad/` | «Mis reportes» de quien radicó (rol USUARIO): ruta `/mis-reportes` fuera de `/uad`, flag `uadMisReportes`. El dueño lo filtra el servidor. |
+| `UadMisReportesPort` · `provideUadMisReportes()` | `src/app/uad/` | «Mis reportes disciplinarios» de quien radicó (rol USUARIO): ruta `/mis-reportes` fuera de `/uad`, flag `uadMisReportes`. Convive con «Seguimiento de trámite» (P1). El dueño lo filtra el servidor. |
+| `contexto-uad.ts` (`tieneLecturaGlobal`, `esSoloConsulta`, `puedeVerBandejas`) · `remision-ruta.ts` | `src/app/uad/dominio/` | Lectura de `GET /uad/contexto` para mostrar u ocultar (coordinación en solo consulta, ADMIN con ambos equipos) y reglas de la remisión a la Ruta. No autorizan: el servidor responde 403 `SIN_PERMISO`. |
 | `mis-reportes.ts` (`mensajeParaReportante`, `validarRespuestaSolicitud`) | `src/app/uad/dominio/` | Reglas y textos para la persona usuaria; los de `uad-error.ts` hablan de «bandeja» y «equipo» y no se usan con ella. |
-| `ROLES_UAD` · `AuthService.puedeVerUad()` | `src/app/services/auth.service.ts` | Roles `UAD_COORDINACION`/`UAD_EQUIPO_3`/`UAD_EQUIPO_4` (catálogo propuesto). El backend los crea con `database/uad_modulo_entrega1.sql`, que no los asigna a ningún usuario. |
+| `ROLES_UAD` · `AuthService.puedeVerUad()` | `src/app/services/auth.service.ts` | Roles `UAD_COORDINACION`/`UAD_EQUIPO_3`/`UAD_EQUIPO_4`. El backend los crea con `database/uad_modulo_entrega1.sql`, que no los asigna a ningún usuario. El menú muestra las bandejas con `puedeVerUad()` y el flag `uadBandejas`. |
 | `orden-columna-bandeja.ts` (`siguienteOrden`, `aParametroSort`, `compararPorColumna`) | `src/app/linea-alma/psicologia/dominio/` | Orden por columna de la bandeja de Psicología (bandera `ordenBandeja`). El orden es del servidor (`sort=columna,direccion`) porque la bandeja pagina allá; el mock comparte los comparadores. |
 | `construirDireccion()` · `ModalDireccionComponent` (`DatosModalDireccion`) | `src/app/core/direccion/`, `src/app/components/modal-direccion/` | Texto único de una dirección a partir de sus piezas, y el modal que las captura. Con `sinBarrio` y `longitudMaxima` lo reutiliza Línea Alma; sin datos se comporta como en Equipo de Atención. **Toda captura nueva de dirección de residencia los usa.** |
 | `alternarOpcion()` · tipo `multiple` de `CAMPOS_CARACTERIZACION` | `src/app/linea-alma/shared/components/caracterizacion-form/` | Campo de casillas sobre un catálogo, con una opción excluyente. El valor del control es `string[]` (`ValoresCaracterizacion`). Lo usa la discapacidad. |
@@ -858,6 +859,24 @@ Rama `feat/12/023/casilda/usuario-mis-reportes`. Cruce con «Planificación comp
   `CASILDA_NOTIFICACIONES_*`), IP y versión del texto en la aceptación de habeas data.
 - **Sin hacer:** botón «Volver al inicio» uniforme (HU-03), revisión de reflujo 320 px (HU-05), prueba contra QA (el backend nuevo no está desplegado).
 
+### 2026-12-15. Módulo UAD: integración de la Entrega 4
+Rama `feat/12/023/casilda/uad-integracion`, en paralelo con la misma rama del backend. Decisiones P1 a P6 y T1 a T9 del 2026-12-15;
+contrato del backend v1.3. **Nada se probó contra un servidor desplegado.**
+
+- **Un adaptador por puerto** (`uad.adaptadores.{bandejas,radicacion,misReportes}`) y flag `uadBandejas` para `/uad` y el menú (T8).
+  Producción conserva lo que ya se veía: todo en `'http'`, bandejas visibles, NDA y «Mis reportes» apagados. La demo sigue en mock.
+- **Menú:** «Mis reportes disciplinarios» después de «Seguimiento de trámite» (P1); el menú móvil ahora también enlaza las bandejas UAD
+  y la sección UAD no se pinta vacía.
+- **Roles (P2):** ADMIN actúa con ambos equipos; la coordinación ve noticias y casos (activos y finalizados, filtro `estadoGestion`) sin
+  formularios ni botones de escritura. El mock se comporta igual que el backend (403 `SIN_PERMISO`); en la demo, «Actuar como» limita a ADMIN a un equipo.
+- **Decisiones registradas (P3):** tarjetas de solo lectura con la decisión de la evaluación y la remisión por competencia del caso.
+- **Remisión a la Ruta (P5):** acción permanente con actor, motivo de 10 a 2000 caracteres y confirmación. La gestión sigue activa;
+  la remisión queda «Pendiente de recepción».
+- **NDA:** el 429 muestra cuánto esperar (`Retry-After`) en un aviso que se queda en pantalla y conserva lo escrito.
+- **Contrato:** `openapi-uad.yaml` 0.4.0 con `x-estado` reales, ids opacos, `nombreCompleto`, `Pagina` única, 401/403 completos,
+  justificación del inhibitorio obligatoria y ADMIN en `x-roles`. La auditoría del 2026-11-14 queda marcada como histórica.
+- **Verificación:** 1203 pruebas en verde, build de producción y lint sin errores en el código versionado.
+
 ### Pendiente
 0. **Fase 3 de Línea Alma (2026-12-14, iteración 2):** banderas encendidas en producción: `ordenBandeja`, `remisionEspecialistas`, `caracterizacionAmpliada`, `violencias`, `evaluacion`, `contactoEfectivo`, `controlesVioleta`, `reservaCaso`, `seguimientosEnBandeja`; apagadas: ninguna. Antes de
    desplegar: backend de la misma iteración, `update_fase3_formulario_violeta.sql`, las tres propiedades `APP_ALMA_FASE3_*`
@@ -991,10 +1010,11 @@ Rama `feat/12/023/casilda/usuario-mis-reportes`. Cruce con «Planificación comp
 16. **Seguimiento de trámite sin endpoint:** `/seguimiento` sigue simulando resultados y los diálogos de
     éxito prometen una consulta que no existe. Contrato propuesto en
     `docs/contratos/contrato-consultar-reporte.md`; hasta que exista, mantener el flag `publicTrackingPrototype`.
-17. **UAD:** el backend ya implementó las Entregas 1 y 2 y `POST /uad/noticias-anonimas`. Todo está en `main` del backend. Falta que Backend despliegue,
-    ejecute `uad_modulo_entrega1.sql` y `uad_modulo_entrega2.sql`, asigne roles `UAD_EQUIPO_3/4` a usuarios reales; **después se prueba el frontend con
-    `uad.adaptador: 'http'`** (ADMIN no ve bandejas con el servidor real, D-UAD-03). El equipo jurídico debe validar D-UAD-02…13 y 18–32. La corrección
-    de `/solicitudes` (D-UAD-16), «Mis reportes» y la respuesta a la subsanación están en la rama del backend, sin integrar. La pantalla «Mis reportes» existe con mock; para producción falta el deploy, la prueba con HTTP y encender `uadMisReportes`. Hasta la prueba con HTTP, `/uad` funciona con datos simulados.
+17. **UAD (actualizado el 2026-12-15):** Entregas 1 a 3 en `main` del backend; Entrega 4 en la rama `feat/12/023/casilda/uad-integracion` de los dos
+    repositorios. Antes de producción: desplegar el backend, ejecutar `uad_modulo_entrega{1,2,3,4}.sql`, asignar `UAD_EQUIPO_3/4` y `UAD_COORDINACION`
+    a usuarios reales y recorrer en QA, flujo por flujo, bandejas, casos, «Mis reportes disciplinarios» y la NDA (en ese orden). El acceso de ADMIN y de
+    la coordinación (P2) contradice el catálogo de roles hasta que jurídica lo ratifique (D-UAD-03). Pendiente: recepción de las remisiones a la Ruta en
+    los módulos destino y aprobación definitiva de los textos de «Mis reportes disciplinarios» (D-UAD-32).
 
 ### 2026-11-30 — Ajustes de revisión de Equipo de Atención
 
