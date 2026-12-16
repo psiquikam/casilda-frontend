@@ -462,6 +462,11 @@ export class AuthService {
     return this.isAdmin() || (this.currentUser?.roles ?? []).includes('EA_COORDINACION');
   }
 
+  /** Remisiones de Seguridad: el backend las da a `ADMIN`, `EA_COORDINACION` y `ALMA_APH`, cada uno las suyas. */
+  puedeVerRemisionesSeguridad(): boolean {
+    return this.puedeVerDerivacionesRecibidas() || this.isAlmaAph();
+  }
+
   isUsuario(): boolean {
     return this.hasRole('USUARIO');
   }

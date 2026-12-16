@@ -141,6 +141,12 @@
                 <span class="nav-item__text">Derivaciones de Línea Alma</span>
               </a>
             }
+            @if (auth.puedeVerDerivacionesRecibidas()) {
+              <a routerLink="/remisiones-seguridad" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
+                <mat-icon class="nav-item__icon" aria-hidden="true">security</mat-icon>
+                <span class="nav-item__text">Remisiones de Seguridad</span>
+              </a>
+            }
             @if (features.assignmentsPrototype && auth.hasAnyRole(['ADMIN', 'COORDINADOR', 'PROFESIONAL'])) {
               <a routerLink="/mis-asignaciones" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
                 <mat-icon class="nav-item__icon" aria-hidden="true">assignment_ind</mat-icon>
@@ -187,6 +193,12 @@
                 <mat-icon class="nav-item__icon" aria-hidden="true">forward_to_inbox</mat-icon>
                 <span class="nav-item__text">Remisiones recibidas</span>
               </a>
+              @if (auth.isAlmaAph()) {
+                <a routerLink="/remisiones-seguridad" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
+                  <mat-icon class="nav-item__icon" aria-hidden="true">security</mat-icon>
+                  <span class="nav-item__text">Remisiones de Seguridad</span>
+                </a>
+              }
             }
             <!-- Psicología: roles de `ROLES_HABILITADOS_PSICOLOGIA` -->
             @if (alma.psicologiaHabilitada()) {

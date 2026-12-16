@@ -131,6 +131,12 @@ export const routes: Routes = [
     loadComponent: () => import('./components/gestion-listas/gestion-listas.component').then((m) => m.GestionListasComponent)
   },
   {
+    path: 'remisiones-seguridad',
+    title: 'Remisiones de Seguridad',
+    canActivate: [() => inject(AuthService).puedeVerRemisionesSeguridad() || inject(Router).parseUrl('/inicio')],
+    loadComponent: () => import('./components/remisiones-seguridad/remisiones-seguridad.component').then((m) => m.RemisionesSeguridadComponent)
+  },
+  {
     path: 'derivaciones-linea-alma',
     title: 'Derivaciones de Línea Alma',
     canActivate: [() => inject(AuthService).puedeVerDerivacionesRecibidas() || inject(Router).parseUrl('/inicio')],
