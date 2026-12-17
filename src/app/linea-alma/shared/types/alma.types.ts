@@ -91,7 +91,7 @@ export const ESTADOS_CASO_ACTIVOS: readonly EstadoCaso[] = ['ABIERTO', 'ACTIVO',
 
 // ───────────────────────── canales y remisiones ─────────────────────────
 
-export const CANALES_INGRESO = ['LLAMADA', 'WHATSAPP', 'REMISION_EA', 'REMISION_SPYB', 'REMISION_UAD'] as const;
+export const CANALES_INGRESO = ['LLAMADA', 'WHATSAPP', 'REMISION_EA', 'REMISION_SPYB', 'REMISION_UAD', 'REMISION_REPORTE'] as const;
 export type CanalIngreso = (typeof CANALES_INGRESO)[number];
 
 export const ETIQUETA_CANAL_INGRESO: Record<CanalIngreso, string> = {
@@ -99,15 +99,17 @@ export const ETIQUETA_CANAL_INGRESO: Record<CanalIngreso, string> = {
   WHATSAPP: 'WhatsApp',
   REMISION_EA: 'Remisión del Equipo de Atención',
   REMISION_SPYB: 'Remisión de Seguridad a Personas y Bienes',
-  REMISION_UAD: 'Remisión de la Unidad de Asuntos Disciplinarios'
+  REMISION_UAD: 'Remisión de la Unidad de Asuntos Disciplinarios',
+  REMISION_REPORTE: 'Reporte de «Reportar caso»'
 };
 
-export type OrigenRemision = 'EA' | 'SPYB' | 'UAD';
-export const ORIGENES_REMISION: readonly OrigenRemision[] = ['EA', 'SPYB', 'UAD'];
+export type OrigenRemision = 'EA' | 'SPYB' | 'UAD' | 'REPORTE';
+export const ORIGENES_REMISION: readonly OrigenRemision[] = ['EA', 'SPYB', 'UAD', 'REPORTE'];
 export const ETIQUETA_ORIGEN_REMISION: Record<OrigenRemision, string> = {
   EA: 'Equipo de Atención',
   SPYB: 'Seguridad a Personas y Bienes',
-  UAD: 'Asuntos Disciplinarios'
+  UAD: 'Asuntos Disciplinarios',
+  REPORTE: 'Reporte de «Reportar caso»'
 };
 
 // ───────────────────────── consentimiento y contexto ─────────────────────────
