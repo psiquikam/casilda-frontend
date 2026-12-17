@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
+import { EstadoBandejaComponent } from '../estado-bandeja/estado-bandeja.component';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 import { SpybApiClient } from '../../seguridad-personas-bienes/services/spyb-api.client';
 
@@ -24,9 +23,9 @@ export interface RemisionRecibidaDto {
 @Component({
   selector: 'app-remisiones-seguridad',
   standalone: true,
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [DatePipe, MatIconModule, EstadoBandejaComponent],
   templateUrl: './remisiones-seguridad.component.html',
-  styleUrl: './remisiones-seguridad.component.scss',
+  styleUrl: '../../../styles/bandeja-entradas.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RemisionesSeguridadComponent {

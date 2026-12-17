@@ -1,34 +1,33 @@
-<div class="derivaciones">
-  <p class="ayuda">Personas que Línea Alma derivó a Equipo de Atención. La derivación se gestiona y se cierra en Línea Alma.</p>
+<div class="barra">
+  <p class="descripcion">
+    Personas que Línea Alma derivó a Equipo de Atención. La derivación se gestiona y se cierra en Línea Alma.
+  </p>
+</div>
 
-  @if (cargando()) {
-    <mat-spinner diameter="40" aria-label="Cargando derivaciones"></mat-spinner>
-  } @else if (fallo()) {
-    <p class="casilda-alerta casilda-alerta--peligro" role="alert">
-      <mat-icon aria-hidden="true">error</mat-icon>
-      <span>No fue posible cargar las derivaciones.</span>
-    </p>
-    <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
-  } @else {
-    <ul class="lista">
-      @for (d of derivaciones(); track d.idDerivacion) {
-        <li class="tarjeta">
-          <h2>{{ d.persona || 'Persona sin nombre registrado' }}</h2>
-          @if (d.peligroInminente) {
-            <p class="casilda-alerta casilda-alerta--peligro">
-              <mat-icon aria-hidden="true">warning</mat-icon>
-              <span>Peligro inminente</span>
-            </p>
-          }
-          <dl>
-            <dt>Derivación</dt>
-            <dd>{{ d.idDerivacion }} · {{ etiquetaEstado(d.estado) }}</dd>
-            <dt>Fecha</dt>
-            <dd>{{ d.fechaRegistro | date: 'd MMM y, h:mm a' }}</dd>
-            <dt>Registro en Línea Alma</dt>
-            <dd>{{ d.codigoOrigen || 'Sin código' }}</dd>
-            <dt>Documento</dt>
-            <dd>{{ d.documento || 'No registrado' }}</dd>
+<app-estado-bandeja [cargando]="cargando()" [fallo]="fallo() ? 'No fue posible cargar las derivaciones.' : ''"
+  [vacio]="!derivaciones().length" icono="support_agent" titulo="No hay derivaciones de Línea Alma"
+  ayuda="Cuando Línea Alma derive a una persona, aparecerá aquí." (reintentar)="cargar()">
+  <ul class="lista">
+    @for (d of derivaciones(); track d.idDerivacion) {
+      <li class="tarjeta">
+        <div class="cabecera">
+          <div>
+            <h2>{{ d.persona || 'Persona sin nombre registrado' }}</h2>
+            <p>{{ d.idDerivacion }} · {{ d.fechaRegistro | date: 'd MMM y, h:mm a' }}</p>
+          </div>
+          <div class="insignias">
+            @if (d.peligroInminente) {
+              <span class="insignia insignia--peligro">
+                <mat-icon aria-hidden="true">warning</mat-icon>
+                Peligro inminente
+              </span>
+            }
+            <span class="insignia">{{ etiquetaEstado(d.estado) }}</span>
+          </div>
+        </div>
+        <dl>
+          <div><dt>Documento</dt><dd>{{ d.documento || 'No registrado' }}</dd></div>
+          <div>
             <dt>Teléfono</dt>
             <dd>
               @if (d.telefono) {
@@ -37,13 +36,11 @@
                 No registrado
               }
             </dd>
-            <dt>Motivo</dt>
-            <dd>{{ d.motivo || 'No registrado' }}</dd>
-          </dl>
-        </li>
-      } @empty {
-        <li class="tarjeta">No hay derivaciones de Línea Alma.</li>
-      }
-    </ul>
-  }
-</div>
+          </div>
+          <div><dt>Registro en Línea Alma</dt><dd>{{ d.codigoOrigen || 'Sin código' }}</dd></div>
+          <div class="ancho"><dt>Motivo</dt><dd class="relato">{{ d.motivo || 'No registrado' }}</dd></div>
+        </dl>
+      </li>
+    }
+  </ul>
+</app-estado-bandeja>

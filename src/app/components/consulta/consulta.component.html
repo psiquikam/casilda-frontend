@@ -2,22 +2,27 @@
   <header class="page-header">
     <div class="header-content">
       <h1>Bandeja de reparto</h1>
-      <p>Gestión y distribución de solicitudes por estado actual</p>
+      <p>Lo que llega a Equipo de Atención, para revisar y repartir</p>
     </div>
   </header>
 
-  <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Contenido de la bandeja">
+  <nav mat-tab-nav-bar class="pestanas" [mat-stretch-tabs]="false" [tabPanel]="panel"
+    aria-label="Contenido de la bandeja">
     <button mat-tab-link type="button" [active]="vista === 'solicitudes'" (click)="vista = 'solicitudes'">
+      <mat-icon aria-hidden="true">assignment</mat-icon>
       Solicitudes
     </button>
     <button mat-tab-link type="button" [active]="vista === 'reportes'" (click)="vista = 'reportes'">
+      <mat-icon aria-hidden="true">campaign</mat-icon>
       Reportes
     </button>
     @if (authService.puedeVerDerivacionesRecibidas()) {
       <button mat-tab-link type="button" [active]="vista === 'linea-alma'" (click)="vista = 'linea-alma'">
+        <mat-icon aria-hidden="true">support_agent</mat-icon>
         De Línea Alma
       </button>
       <button mat-tab-link type="button" [active]="vista === 'seguridad'" (click)="vista = 'seguridad'">
+        <mat-icon aria-hidden="true">security</mat-icon>
         De Seguridad
       </button>
     }

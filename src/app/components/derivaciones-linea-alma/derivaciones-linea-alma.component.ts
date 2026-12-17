@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
+import { EstadoBandejaComponent } from '../estado-bandeja/estado-bandeja.component';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 import { AlmaApiClient } from '../../linea-alma/shared/http/alma-api.client';
 
@@ -25,9 +24,9 @@ export interface DerivacionRecibidaDto {
 @Component({
   selector: 'app-derivaciones-linea-alma',
   standalone: true,
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [DatePipe, MatIconModule, EstadoBandejaComponent],
   templateUrl: './derivaciones-linea-alma.component.html',
-  styleUrl: './derivaciones-linea-alma.component.scss',
+  styleUrl: '../../../styles/bandeja-entradas.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DerivacionesLineaAlmaComponent {

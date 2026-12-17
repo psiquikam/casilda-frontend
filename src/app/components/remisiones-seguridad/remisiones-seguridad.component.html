@@ -1,29 +1,28 @@
-<div class="remisiones">
+<div class="barra">
   @if (!incrustado()) {
     <h1>Remisiones de Seguridad</h1>
   }
-  <p class="ayuda">Personas que Seguridad a Personas y Bienes remitió a su área.</p>
+  <p class="descripcion">Personas que Seguridad a Personas y Bienes remitió a su área.</p>
+</div>
 
-  @if (cargando()) {
-    <mat-spinner diameter="40" aria-label="Cargando remisiones"></mat-spinner>
-  } @else if (fallo()) {
-    <p class="casilda-alerta casilda-alerta--peligro" role="alert">
-      <mat-icon aria-hidden="true">error</mat-icon>
-      <span>No fue posible cargar las remisiones.</span>
-    </p>
-    <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
-  } @else {
-    <ul class="lista">
-      @for (r of remisiones(); track r.id) {
-        <li class="tarjeta">
-          <h2>{{ r.persona || 'Persona sin identificar' }}</h2>
-          <dl>
-            <dt>Actuación de Seguridad</dt>
-            <dd>{{ r.consecutivoSeguridad }} · para {{ etiquetaDestino(r.destino) }}</dd>
-            <dt>Fecha</dt>
-            <dd>{{ r.fechaRemision | date: 'd MMM y, h:mm a' }}</dd>
-            <dt>Documento</dt>
-            <dd>{{ r.documento || 'No registrado' }}</dd>
+<app-estado-bandeja [cargando]="cargando()" [fallo]="fallo() ? 'No fue posible cargar las remisiones.' : ''"
+  [vacio]="!remisiones().length" icono="security" titulo="No hay remisiones de Seguridad"
+  ayuda="Cuando Seguridad remita a una persona, aparecerá aquí." (reintentar)="cargar()">
+  <ul class="lista">
+    @for (r of remisiones(); track r.id) {
+      <li class="tarjeta">
+        <div class="cabecera">
+          <div>
+            <h2>{{ r.persona || 'Persona sin identificar' }}</h2>
+            <p>{{ r.consecutivoSeguridad }} · {{ r.fechaRemision | date: 'd MMM y, h:mm a' }}</p>
+          </div>
+          <div class="insignias">
+            <span class="insignia">Para {{ etiquetaDestino(r.destino) }}</span>
+          </div>
+        </div>
+        <dl>
+          <div><dt>Documento</dt><dd>{{ r.documento || 'No registrado' }}</dd></div>
+          <div>
             <dt>Teléfono</dt>
             <dd>
               @if (r.telefono) {
@@ -32,17 +31,13 @@
                 No registrado
               }
             </dd>
-            @if (r.codigoCaso) {
-              <dt>Caso</dt>
-              <dd>{{ r.codigoCaso }}</dd>
-            }
-            <dt>Motivo</dt>
-            <dd>{{ r.motivo }}</dd>
-          </dl>
-        </li>
-      } @empty {
-        <li class="tarjeta">No hay remisiones de Seguridad.</li>
-      }
-    </ul>
-  }
-</div>
+          </div>
+          @if (r.codigoCaso) {
+            <div><dt>Caso</dt><dd>{{ r.codigoCaso }}</dd></div>
+          }
+          <div class="ancho"><dt>Motivo</dt><dd class="relato">{{ r.motivo }}</dd></div>
+        </dl>
+      </li>
+    }
+  </ul>
+</app-estado-bandeja>

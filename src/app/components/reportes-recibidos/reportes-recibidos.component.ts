@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTabsModule } from '@angular/material/tabs';
 
+import { EstadoBandejaComponent } from '../estado-bandeja/estado-bandeja.component';
 import { environment } from '../../../environments/environment';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 
@@ -40,10 +39,10 @@ interface PaginaReportes {
   selector: 'app-reportes-recibidos',
   standalone: true,
   imports: [
-    DatePipe, MatButtonModule, MatIconModule, MatPaginatorModule, MatProgressSpinnerModule, MatTabsModule,
+    DatePipe, MatButtonModule, MatIconModule, MatPaginatorModule, EstadoBandejaComponent,
   ],
   templateUrl: './reportes-recibidos.component.html',
-  styleUrl: './reportes-recibidos.component.scss',
+  styleUrl: '../../../styles/bandeja-entradas.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportesRecibidosComponent {
@@ -63,7 +62,7 @@ export class ReportesRecibidosComponent {
   readonly pagina = signal(0);
   readonly tamano = signal(20);
   readonly cargando = signal(true);
-  readonly fallo = signal(false);
+  readonly fallo = signal('');
 
   constructor() {
     this.cargar();
@@ -87,7 +86,7 @@ export class ReportesRecibidosComponent {
 
   cargar(): void {
     this.cargando.set(true);
-    this.fallo.set(false);
+    this.fallo.set('');
     // La respuesta de la pestaña anterior no debe pisar la de la actual.
     this.peticion?.unsubscribe();
     this.peticion = this.http.get<PaginaReportes>(`${environment.apiBaseUrl}/reportes/recibidos`, {
@@ -99,7 +98,10 @@ export class ReportesRecibidosComponent {
         this.cargando.set(false);
       },
       error: (error) => {
-        this.fallo.set(true);
+        const sinHabilitar = error instanceof HttpErrorResponse && (error.status === 403 || error.status === 404);
+        this.fallo.set(sinHabilitar
+          ? 'La consulta de reportes todavía no está habilitada en el servidor.'
+          : 'No fue posible cargar los reportes.');
         this.cargando.set(false);
         this.notificacion.error('No fue posible cargar los reportes.', error);
       },

@@ -562,3 +562,17 @@ th.mat-mdc-header-cell {
     opacity: 0.5;
   }
 }
+
+// La pestaña muestra solo el ícono como adorno: el nombre accesible es su texto.
+.pestanas {
+  border-bottom: 1px solid var(--color-border);
+
+  .mat-mdc-tab-link {
+    letter-spacing: normal;
+    font-size: var(--font-size-base);
+
+    mat-icon {
+      margin-right: var(--space-2);
+    }
+  }
+}
