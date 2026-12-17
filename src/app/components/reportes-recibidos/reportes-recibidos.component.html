@@ -23,6 +23,12 @@
             <p>{{ r.codigo }} · {{ r.fechaRegistro | date: 'd MMM y, h:mm a' }}</p>
           </div>
           <div class="insignias">
+            @if (r.solicitudId) {
+              <span class="insignia insignia--exito">
+                <mat-icon aria-hidden="true">assignment_turned_in</mat-icon>
+                Ya es la solicitud n.º {{ r.solicitudId }}
+              </span>
+            }
             @if (r.porTercero) {
               <span class="insignia"><mat-icon aria-hidden="true">group</mat-icon>Reporta otra persona</span>
             }
@@ -51,6 +57,15 @@
           <div><dt>Lugar</dt><dd>{{ r.lugar || 'No registrado' }}</dd></div>
           <div class="ancho"><dt>Hechos</dt><dd class="relato">{{ r.descripcionHechos }}</dd></div>
         </dl>
+        @if (r.datosCompletos && !r.solicitudId) {
+          <div class="acciones">
+            <button mat-flat-button color="primary" type="button" (click)="convertirEnSolicitud(r)"
+              [disabled]="convirtiendo() === r.codigo">
+              <mat-icon aria-hidden="true">assignment_add</mat-icon>
+              Convertir en solicitud
+            </button>
+          </div>
+        }
       </li>
     }
   </ul>
