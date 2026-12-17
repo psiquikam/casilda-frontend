@@ -7,6 +7,7 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './services/auth.interceptor';
 import { loadingInterceptor } from './services/loading.interceptor';
+import { entradasDemoInterceptor } from './components/consulta/entradas-demo.interceptor';
 import { almaMockInterceptor } from './linea-alma/mocks/alma-mock.interceptor';
 import { almaContratoInterceptor } from './linea-alma/shared/http/alma-contrato.interceptor';
 import { spybMockInterceptor } from './seguridad-personas-bienes/mocks/spyb-mock.interceptor';
@@ -24,7 +25,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes),
     provideAnimationsAsync(),
-    provideHttpClient(withInterceptors([loadingInterceptor, almaMockInterceptor, spybMockInterceptor, almaContratoInterceptor, authInterceptor])),
+    provideHttpClient(withInterceptors([loadingInterceptor, entradasDemoInterceptor, almaMockInterceptor, spybMockInterceptor, almaContratoInterceptor, authInterceptor])),
     { provide: LOCALE_ID, useValue: 'es-CO' },
     { provide: MAT_DATE_LOCALE, useValue: 'es-CO' },
     { provide: DateAdapter, useClass: CustomDateAdapter },

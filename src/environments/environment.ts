@@ -30,6 +30,11 @@ export const environment = {
    */
   datosDemostracion: false,
   /**
+   * Datos de ejemplo en las pestañas «Reportes», «De Línea Alma» y «De Seguridad» de la Bandeja de reparto.
+   * **Nunca `true` en un entorno desplegado.**
+   */
+  entradasSimuladas: true,
+  /**
    * Módulo Línea Alma (submódulos APH y Psicología): servicios simulados mientras Backend
    * publica los contratos de `docs/contratos/linea-alma/`. Un interruptor por
    * grupo de endpoints (`mocks/alma-mock.interceptor.ts`): al publicarse uno,

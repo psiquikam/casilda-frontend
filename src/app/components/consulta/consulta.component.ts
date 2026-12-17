@@ -22,6 +22,7 @@ import { formatFechaCreacion } from '../../custom-date-adapter';
 import { FiltroColumnaDirective } from '../../core/a11y/filtro-columna.directive';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 import { MaestroDto } from '../../services/listas.service';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -52,6 +53,7 @@ export class ConsultaComponent implements OnInit, AfterViewInit {
 
   private solicitudService = inject(SolicitudService);
   readonly authService = inject(AuthService);
+  readonly entradasSimuladas = environment.entradasSimuladas;
   private router = inject(Router);
 
   constructor(private dialog: MatDialog) { }
