@@ -122,6 +122,6 @@ describe('UAD · MiReportePage', () => {
     const el: HTMLElement = montar('CAS-DEMO-000144').nativeElement;
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('No encontramos este reporte entre los suyos');
     expect(el.querySelector('form')).toBeNull();
-    expect(el.querySelector('a[href="/mis-reportes"]')).not.toBeNull();
+    expect(el.querySelector('a[href="/seguimiento"]')).not.toBeNull();
   });
 });

@@ -173,7 +173,7 @@ export class UadSimulacionService {
     });
   }
 
-  /** El reportante responde desde «Mis reportes disciplinarios» (Entrega 3): `PENDIENTE_SUBSANACION` → `SUBSANACION_RECIBIDA`. */
+  /** El reportante responde desde «Seguimiento de trámite» (Entrega 3): `PENDIENTE_SUBSANACION` → `SUBSANACION_RECIBIDA`. */
   simularRespuestaReportante(noticiaId: string): boolean {
     const n = this.store.buscar(noticiaId);
     if (!n || n.estado !== 'PENDIENTE_SUBSANACION' || !n.solicitudInformacion) return false;
@@ -185,7 +185,7 @@ export class UadSimulacionService {
       respuesta: 'Respuesta ficticia del reportante: los hechos ocurrieron el 3 de noviembre en horas de la tarde.',
       fechaRespuesta: new Date().toISOString()
     };
-    this.store.registrarEvento(noticiaId, 'SUBSANACION_RECIBIDA', 'El reportante respondió la solicitud desde «Mis reportes disciplinarios» (simulado).', {
+    this.store.registrarEvento(noticiaId, 'SUBSANACION_RECIBIDA', 'El reportante respondió la solicitud desde «Seguimiento de trámite» (simulado).', {
       estadoAnterior: 'PENDIENTE_SUBSANACION',
       estadoNuevo: 'SUBSANACION_RECIBIDA'
     });

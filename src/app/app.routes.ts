@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { featureCapabilityGuard } from './core/features/feature-capability.guard';
+import { provideUadMisReportes } from './uad/uad.providers';
 import { authGuard } from './services/auth.guard';
 import { roleGuard } from './services/role.guard';
 import { cambiosSinGuardarGuard } from './core/navegacion/cambios-sin-guardar.guard';
@@ -55,6 +56,7 @@ export const routes: Routes = [
   {
     path: 'seguimiento',
     title: 'Seguimiento de trámite',
+    providers: [provideUadMisReportes()],
     canMatch: [featureCapabilityGuard],
     canActivate: [roleGuard],
     data: { feature: 'consultaReportes', roles: ['USUARIO'] },

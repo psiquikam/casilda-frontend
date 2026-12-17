@@ -398,7 +398,7 @@ export class EvaluacionNoticiaPage implements OnInit, ConCambiosPendientes {
         return `La noticia pasará a «Procede trámite» y entrará a la bandeja de casos UAD${equipo ? ` de ${ETIQUETA_EQUIPO[equipo]}` : ''} en instrucción. ${caso} ${expediente} Esta decisión operativa no reemplaza el acto jurídico que inicia cada etapa.`;
       }
       case 'SOLICITAR_INFORMACION':
-        return `La solicitud llegará al reportante dentro de Casilda («Mis reportes disciplinarios») y la noticia quedará «Pendiente de subsanación». Si no responde antes del ${this.fechaLimiteLegible()}, la noticia no se cierra sola: usted decide cómo continuar.`;
+        return `La solicitud llegará al reportante dentro de Casilda («Seguimiento de trámite») y la noticia quedará «Pendiente de subsanación». Si no responde antes del ${this.fechaLimiteLegible()}, la noticia no se cierra sola: usted decide cómo continuar.`;
       case 'INHIBITORIO':
         return `Causal: ${UadFacade.nombreDe(c?.causalesInhibitorio ?? [], this.form.controls.causalCodigo.value)}. La gestión de la UAD sobre esta noticia queda como inhibitoria. El caso institucional, si existe, no se cierra. Este flujo está pendiente de validación jurídica.`;
       case 'REMISION_COMPETENCIA':
@@ -468,8 +468,8 @@ export class EvaluacionNoticiaPage implements OnInit, ConCambiosPendientes {
 
   /**
    * Solo demostración: enlace al mismo reporte visto por quien lo radicó. Con el servidor real cada persona
-   * entra a «Mis reportes disciplinarios» con su propia sesión; la UAD no tiene este atajo. Solo aparece si
-   * «Mis reportes disciplinarios» también está simulado: con su puerto en HTTP el código del mock no existiría.
+   * entra a «Seguimiento de trámite» con su propia sesión; la UAD no tiene este atajo. Solo aparece si
+   * «Seguimiento de trámite» también está simulado: con su puerto en HTTP el código del mock no existiría.
    */
   protected rutaMisReportesDemo(): string[] | null {
     const n = this.noticia();
@@ -479,7 +479,7 @@ export class EvaluacionNoticiaPage implements OnInit, ConCambiosPendientes {
 
   protected simularRespuesta(): void {
     if (this.simulacion?.simularRespuestaReportante(this.noticiaId)) {
-      this.notificacion.info('Simulado: el reportante respondió desde «Mis reportes disciplinarios».');
+      this.notificacion.info('Simulado: el reportante respondió desde «Seguimiento de trámite».');
       this.recargar();
     }
   }

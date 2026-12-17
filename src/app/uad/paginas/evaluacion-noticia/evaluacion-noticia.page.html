@@ -19,7 +19,7 @@
       @if (noticia()?.estado === 'PENDIENTE_SUBSANACION') {
         <button type="button" class="boton boton--secundario" (click)="simularRespuesta()">Simular respuesta del reportante</button>
         @if (rutaMisReportesDemo(); as ruta) {
-          <a class="boton boton--secundario" [routerLink]="ruta">Responder como reportante en «Mis reportes disciplinarios»</a>
+          <a class="boton boton--secundario" [routerLink]="ruta">Responder como reportante en «Seguimiento de trámite»</a>
         }
       }
     }
@@ -264,7 +264,7 @@
                 <p class="texto-largo">{{ s.informacionRequerida }}</p>
                 <p class="sub">Enviada el {{ s.fechaSolicitud | date: 'd MMM y' }} · Fecha límite: {{ s.fechaLimite | date: 'd MMM y' }}</p>
                 @if (s.respondida) {
-                  <p>El reportante respondió desde «Mis reportes disciplinarios». Puede continuar la evaluación.</p>
+                  <p>El reportante respondió desde «Seguimiento de trámite». Puede continuar la evaluación.</p>
                   @if (s.respuesta) {
                     <h3 class="tarjeta__subtitulo">Respuesta del reportante</h3>
                     <p class="texto-largo">{{ s.respuesta }}</p>
@@ -412,7 +412,7 @@
                     @case ('SOLICITAR_INFORMACION') {
                       <fieldset class="subformulario">
                         <legend class="subformulario__titulo">Solicitud de información adicional</legend>
-                        <p class="sub">Dirigida a: reportante identificado. Canal: Casilda («Mis reportes disciplinarios»); el aviso por correo lo envía el sistema al contacto autorizado.</p>
+                        <p class="sub">Dirigida a: reportante identificado. Canal: Casilda («Seguimiento de trámite»); el aviso por correo lo envía el sistema al contacto autorizado.</p>
                         <mat-form-field appearance="outline" class="campo">
                           <mat-label>Tipo de solicitud</mat-label>
                           <mat-select id="uad-tipo-solicitud" formControlName="tipoSolicitudCodigo">

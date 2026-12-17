@@ -50,17 +50,6 @@ export const CATALOGO_MODULOS: readonly ModuloCasilda[] = [
     feature: 'consultaReportes',
     seccion: 'Mis solicitudes'
   },
-  // «Mis reportes disciplinarios» (UAD) convive con «Seguimiento de trámite», que lista todos los reportes
-  // (decisión P1 del 2026-12-15). Van en este orden en todos los menús.
-  {
-    id: 'mis-reportes',
-    nombre: 'Mis reportes disciplinarios',
-    icono: 'fact_check',
-    ruta: '/mis-reportes',
-    roles: ['USUARIO'],
-    feature: 'uadMisReportes',
-    seccion: 'Mis solicitudes'
-  },
 
   // --- Administración ---
   {

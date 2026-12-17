@@ -3,7 +3,7 @@ import { cambiosSinGuardarGuard } from '../core/navegacion/cambios-sin-guardar.g
 import { provideUadMisReportes } from './uad.providers';
 
 /**
- * Rutas de «Mis reportes disciplinarios» (`/mis-reportes`), para quien radicó un reporte con su sesión. El rol lo exige
+ * Rutas para responder a la UAD (`/mis-reportes/:codigo`), para quien radicó un reporte con su sesión. El rol lo exige
  * `roleGuard` en `app.routes.ts`; el dueño de cada reporte lo filtra el servidor. Se cargan en diferido
  * para que el puerto y su mock no entren al bundle inicial.
  */
@@ -12,12 +12,8 @@ export const MIS_REPORTES_ROUTES: Routes = [
     path: '',
     providers: [provideUadMisReportes()],
     children: [
-      {
-        path: '',
-        pathMatch: 'full',
-        title: 'Mis reportes disciplinarios',
-        loadComponent: () => import('./paginas/mis-reportes/mis-reportes.page').then((m) => m.MisReportesPage)
-      },
+      // La lista vive en «Seguimiento de trámite», junto con los demás reportes.
+      { path: '', pathMatch: 'full', redirectTo: '/seguimiento' },
       {
         path: ':codigo',
         title: 'Detalle del reporte disciplinario',
