@@ -2,6 +2,15 @@
   <h1>Reportes recibidos</h1>
   <p class="ayuda">Lo que las personas envían desde «Reportar caso», del más reciente al más antiguo.</p>
 
+  <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Tipo de reporte">
+    @for (p of pestanas; track p.completos) {
+      <button mat-tab-link type="button" [active]="completos() === p.completos" (click)="cambiarPestana(p.completos)">
+        {{ p.nombre }}
+      </button>
+    }
+  </nav>
+
+  <mat-tab-nav-panel #panel>
   @if (cargando()) {
     <mat-spinner diameter="40" aria-label="Cargando reportes"></mat-spinner>
   } @else if (fallo()) {
@@ -25,6 +34,20 @@
               {{ r.personaAfectada || (r.anonimo ? 'Reporte anónimo' : 'Sin nombre registrado') }}
               @if (r.porTercero) { (reporta otra persona) }
             </dd>
+            @if (r.documento) {
+              <dt>Documento</dt>
+              <dd>{{ r.documento }}</dd>
+            }
+            @if (r.datosCompletos) {
+              <dt>Bandeja de reparto</dt>
+              <dd>
+                @if (r.solicitudId) {
+                  <a routerLink="/consulta">Solicitud n.º {{ r.solicitudId }}</a>
+                } @else {
+                  No se creó la solicitud
+                }
+              </dd>
+            }
             <dt>Contacto</dt>
             <dd>
               @if (!r.deseaContacto) {
@@ -42,10 +65,11 @@
           </dl>
         </li>
       } @empty {
-        <li class="tarjeta">No hay reportes.</li>
+        <li class="tarjeta">No hay reportes en esta pestaña.</li>
       }
     </ul>
   }
+  </mat-tab-nav-panel>
 
   <mat-paginator [length]="total()" [pageIndex]="pagina()" [pageSize]="tamano()" [pageSizeOptions]="[20, 50, 100]"
     (page)="cambiarPagina($event)" aria-label="Páginas de reportes"></mat-paginator>
