@@ -1,0 +1,163 @@
+// Vista común de las pestañas de la Bandeja de reparto (reportes, Línea Alma y Seguridad).
+:host {
+  display: block;
+  padding-top: var(--space-4);
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+h1 {
+  flex-basis: 100%;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-xl);
+}
+
+.descripcion {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.filtro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  button {
+    min-height: 44px;
+    border-radius: var(--radius-full);
+    letter-spacing: normal;
+  }
+
+  button[aria-pressed='true'] {
+    background: var(--color-primary-tint);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+}
+
+.lista {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--font-size-md);
+  }
+
+  p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+}
+
+.insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+
+  mat-icon {
+    width: 1rem;
+    height: 1rem;
+    font-size: 1rem;
+  }
+
+  &--exito {
+    background: var(--color-bg-success-light);
+    border-color: var(--color-success);
+  }
+
+  &--aviso {
+    background: var(--color-bg-warning-light);
+    border-color: var(--color-warning);
+  }
+
+  &--peligro {
+    background: var(--color-bg-danger-light);
+    border-color: var(--color-danger);
+    color: var(--color-danger-text);
+  }
+}
+
+dl {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  margin: var(--space-4) 0 0;
+}
+
+dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-primary);
+}
+
+.ancho {
+  grid-column: 1 / -1;
+}
+
+.relato {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-primary-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-main);
+  white-space: pre-line;
+}
+
+.tarjeta a {
+  color: var(--color-secondary);
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-3);
+}

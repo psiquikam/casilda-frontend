@@ -181,6 +181,12 @@
                 <mat-icon class="nav-item__icon" aria-hidden="true">forward_to_inbox</mat-icon>
                 <span class="nav-item__text">Remisiones recibidas</span>
               </a>
+              @if (auth.isAlmaAph()) {
+                <a routerLink="/remisiones-seguridad" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
+                  <mat-icon class="nav-item__icon" aria-hidden="true">security</mat-icon>
+                  <span class="nav-item__text">Remisiones de Seguridad</span>
+                </a>
+              }
             }
             <!-- Psicología: roles de `ROLES_HABILITADOS_PSICOLOGIA` -->
             @if (alma.psicologiaHabilitada()) {

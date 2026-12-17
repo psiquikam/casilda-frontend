@@ -1,0 +1,111 @@
+<h2 mat-dialog-title>Remitir a Línea Alma</h2>
+
+@if (recibida(); as codigo) {
+  <mat-dialog-content>
+    <p class="casilda-alerta casilda-alerta--exito" role="status">
+      <mat-icon aria-hidden="true">check_circle</mat-icon>
+      <span>Línea Alma recibió la remisión <strong>{{ codigo }}</strong>. Queda pendiente de que APH la tome.</span>
+    </p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-raised-button color="primary" type="button" mat-dialog-close>Cerrar</button>
+  </mat-dialog-actions>
+} @else {
+  <mat-dialog-content>
+    <form class="remitir" [formGroup]="form" autocomplete="off">
+      <p>La recibe Atención Primaria (APH) en «Remisiones recibidas». Verifique los datos antes de enviar.</p>
+
+      @if (errorCatalogo()) {
+        <div class="casilda-alerta casilda-alerta--peligro" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>No pudimos cargar los tipos de documento.</span>
+          <button type="button" class="boton boton--secundario" (click)="cargarTiposDocumento()">Intentar de nuevo</button>
+        </div>
+      }
+
+      <div class="spyb-grid">
+        <div class="spyb-campo">
+          <app-etiqueta-campo texto="Tipo de documento" para="rla-tipo" [obligatorio]="true" />
+          <mat-form-field appearance="outline">
+            <mat-select id="rla-tipo" formControlName="tipoIdentificacion" placeholder="Seleccione una opción">
+              @for (t of tiposDocumento(); track t.codigo) {
+                <mat-option [value]="t.codigo">{{ t.etiqueta }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>Seleccione el tipo de documento</mat-error>
+          </mat-form-field>
+        </div>
+        <div class="spyb-campo">
+          <app-etiqueta-campo texto="Número de documento" para="rla-numero" [obligatorio]="true" />
+          <mat-form-field appearance="outline">
+            <input matInput id="rla-numero" formControlName="numeroIdentificacion" />
+            <mat-error>Escriba el número de documento</mat-error>
+          </mat-form-field>
+        </div>
+        <div class="spyb-campo">
+          <app-etiqueta-campo texto="Primer nombre" para="rla-nombre1" [obligatorio]="true" />
+          <mat-form-field appearance="outline">
+            <input matInput id="rla-nombre1" formControlName="primerNombre" maxlength="100" />
+            <mat-error>Escriba el primer nombre</mat-error>
+          </mat-form-field>
+        </div>
+        <div class="spyb-campo">
+          <app-etiqueta-campo texto="Segundo nombre" para="rla-nombre2" />
+          <mat-form-field appearance="outline">
+            <input matInput id="rla-nombre2" formControlName="segundoNombre" maxlength="100" />
+          </mat-form-field>
+        </div>
+        <div class="spyb-campo">
+          <app-etiqueta-campo texto="Primer apellido" para="rla-apellido1" [obligatorio]="true" />
+          <mat-form-field appearance="outline">
+            <input matInput id="rla-apellido1" formControlName="primerApellido" maxlength="100" />
+            <mat-error>Escriba el primer apellido</mat-error>
+          </mat-form-field>
+        </div>
+        <div class="spyb-campo">
+          <app-etiqueta-campo texto="Segundo apellido" para="rla-apellido2" />
+          <mat-form-field appearance="outline">
+            <input matInput id="rla-apellido2" formControlName="segundoApellido" maxlength="100" />
+          </mat-form-field>
+        </div>
+        <div class="spyb-campo">
+          <app-etiqueta-campo texto="Teléfono de la persona" para="rla-telefono" [obligatorio]="true" />
+          <mat-form-field appearance="outline">
+            <input matInput type="tel" id="rla-telefono" formControlName="telefonoPrincipal" placeholder="Ej: 3001234567" />
+            <mat-error>De 7 a 10 dígitos, o un número internacional con +</mat-error>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <div class="spyb-campo">
+        <app-etiqueta-campo texto="Motivo de la remisión" para="rla-motivo" [obligatorio]="true" ayuda="Lo que APH necesita saber para contactar a la persona. No copie el relato completo." />
+        <mat-form-field appearance="outline">
+          <textarea matInput id="rla-motivo" formControlName="motivo" rows="3" maxlength="2000"></textarea>
+          <mat-error>Escriba al menos 10 caracteres</mat-error>
+        </mat-form-field>
+      </div>
+
+      <mat-checkbox formControlName="peligroInminente" class="remitir__peligro">
+        Hay peligro inminente: se remite aunque no se haya podido obtener el consentimiento.
+      </mat-checkbox>
+
+      @if (!form.controls.peligroInminente.value) {
+        <app-consentimiento-informado [valor]="consentimiento()" (valorChange)="consentimiento.set($event)" />
+      }
+
+      @if (error(); as mensaje) {
+        <p class="casilda-alerta casilda-alerta--peligro" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>{{ mensaje }}</span>
+        </p>
+      }
+    </form>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="enviando()">Cancelar</button>
+    <button mat-raised-button color="primary" type="button" (click)="enviar()" [disabled]="enviando()">
+      <mat-icon aria-hidden="true">send</mat-icon> {{ enviando() ? 'Enviando…' : 'Enviar remisión' }}
+    </button>
+  </mat-dialog-actions>
+}

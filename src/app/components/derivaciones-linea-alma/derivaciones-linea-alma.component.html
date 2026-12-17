@@ -1,0 +1,46 @@
+<div class="barra">
+  <p class="descripcion">
+    Personas que Línea Alma derivó a Equipo de Atención. La derivación se gestiona y se cierra en Línea Alma.
+  </p>
+</div>
+
+<app-estado-bandeja [cargando]="cargando()" [fallo]="fallo() ? 'No fue posible cargar las derivaciones.' : ''"
+  [vacio]="!derivaciones().length" icono="support_agent" titulo="No hay derivaciones de Línea Alma"
+  ayuda="Cuando Línea Alma derive a una persona, aparecerá aquí." (reintentar)="cargar()">
+  <ul class="lista">
+    @for (d of derivaciones(); track d.idDerivacion) {
+      <li class="tarjeta">
+        <div class="cabecera">
+          <div>
+            <h2>{{ d.persona || 'Persona sin nombre registrado' }}</h2>
+            <p>{{ d.idDerivacion }} · {{ d.fechaRegistro | date: 'd MMM y, h:mm a' }}</p>
+          </div>
+          <div class="insignias">
+            @if (d.peligroInminente) {
+              <span class="insignia insignia--peligro">
+                <mat-icon aria-hidden="true">warning</mat-icon>
+                Peligro inminente
+              </span>
+            }
+            <span class="insignia">{{ etiquetaEstado(d.estado) }}</span>
+          </div>
+        </div>
+        <dl>
+          <div><dt>Documento</dt><dd>{{ d.documento || 'No registrado' }}</dd></div>
+          <div>
+            <dt>Teléfono</dt>
+            <dd>
+              @if (d.telefono) {
+                <a [href]="'tel:' + d.telefono">{{ d.telefono }}</a>
+              } @else {
+                No registrado
+              }
+            </dd>
+          </div>
+          <div><dt>Registro en Línea Alma</dt><dd>{{ d.codigoOrigen || 'Sin código' }}</dd></div>
+          <div class="ancho"><dt>Motivo</dt><dd class="relato">{{ d.motivo || 'No registrado' }}</dd></div>
+        </dl>
+      </li>
+    }
+  </ul>
+</app-estado-bandeja>

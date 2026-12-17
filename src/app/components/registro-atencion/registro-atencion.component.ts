@@ -36,6 +36,8 @@ import { ModalCorreoComponent } from '../modal-correo/modal-correo.component';
 import { ModalTelefonoComponent } from '../modal-telefono/modal-telefono.component';
 import { ModalHechosComponent } from '../modal-hechos/modal-hechos.component';
 import { ModalRemisionComponent } from '../modal-remision/modal-remision.component';
+import { RemitirLineaAlmaComponent } from '../remitir-linea-alma/remitir-linea-alma.component';
+import { DatosRemisionLineaAlma } from '../remitir-linea-alma/remitir-linea-alma-dialog.component';
 import { ModalMedidasProteccionComponent } from '../modal-medidas-proteccion/modal-medidas-proteccion.component';
 import { SeccionPresuntoAgresorComponent, AgresorRegistrado } from '../seccion-presunto-agresor/seccion-presunto-agresor.component';
 import { SeccionApreciacionesComponent, ApreciacionRegistrada } from '../seccion-apreciaciones/seccion-apreciaciones.component';
@@ -65,6 +67,7 @@ import { formatFechaHoraCita } from '../../custom-date-adapter';
 @Component({
     selector: 'app-registro-atencion',
     imports: [
+      RemitirLineaAlmaComponent,
         CommonModule,
         ReactiveFormsModule,
         MatTabsModule,
@@ -1345,6 +1348,21 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       }
     });
   }
+
+  /** Datos con los que se abre la remisión a Línea Alma (lo que la atención ya muestra). */
+  readonly datosRemisionLineaAlma = (): DatosRemisionLineaAlma => {
+    const valor = this.atencionForm.getRawValue();
+    return {
+      tipoDocumento: String(valor.tipoDocumento ?? ''),
+      numeroDocumento: String(valor.documento ?? ''),
+      primerNombre: String(valor.primerNombre ?? ''),
+      segundoNombre: String(valor.segundoNombre ?? ''),
+      primerApellido: String(valor.primerApellido ?? ''),
+      segundoApellido: String(valor.segundoApellido ?? ''),
+      telefono: String(this.telefonosRegistrados[0]?.telefono ?? ''),
+      referencia: this.casoSeleccionado?.codigoCaso || (this.casoId ? `CAS-${this.casoId}` : null)
+    };
+  };
 
   abrirModalRemision(): void {
     const dialogRef = this.dialog.open(ModalRemisionComponent, {

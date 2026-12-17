@@ -124,6 +124,12 @@
             <mat-icon aria-hidden="true">forward_to_inbox</mat-icon>
             <span>Remisiones recibidas</span>
           </a>
+          @if (auth.isAlmaAph()) {
+            <a mat-menu-item routerLink="/remisiones-seguridad" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
+              <mat-icon aria-hidden="true">security</mat-icon>
+              <span>Remisiones de Seguridad</span>
+            </a>
+          }
         }
         <!-- Psicología: roles de `ROLES_HABILITADOS_PSICOLOGIA` -->
         @if (alma.psicologiaHabilitada()) {
@@ -382,6 +388,13 @@
                   <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">forward_to_inbox</mat-icon>
                   <span class="hnav-mobile-item__text">Remisiones recibidas</span>
                 </a>
+                @if (auth.isAlmaAph()) {
+                  <a routerLink="/remisiones-seguridad" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
+                    class="hnav-mobile-item" (click)="closeMobileMenu()">
+                    <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">security</mat-icon>
+                    <span class="hnav-mobile-item__text">Remisiones de Seguridad</span>
+                  </a>
+                }
               }
               @if (alma.psicologiaHabilitada()) {
                 <a routerLink="/linea-alma/psicologia/bandeja" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"

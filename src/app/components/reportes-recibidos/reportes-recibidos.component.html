@@ -1,0 +1,77 @@
+<div class="barra">
+  <div class="filtro" role="group" aria-label="Tipo de reporte">
+    @for (p of pestanas; track p.completos) {
+      <button mat-stroked-button type="button" [attr.aria-pressed]="completos() === p.completos"
+        (click)="cambiarPestana(p.completos)">
+        @if (completos() === p.completos) { <mat-icon aria-hidden="true">check</mat-icon> }
+        {{ p.nombre }}
+      </button>
+    }
+  </div>
+  <p class="descripcion">Enviados desde «Reportar caso», del más reciente al más antiguo.</p>
+</div>
+
+<app-estado-bandeja [cargando]="cargando()" [fallo]="fallo()" [vacio]="!reportes().length" icono="campaign"
+  [titulo]="completos() ? 'No hay reportes con todos los datos' : 'No hay reportes anónimos o incompletos'"
+  ayuda="Los reportes nuevos aparecerán aquí." (reintentar)="cargar()">
+  <ul class="lista">
+    @for (r of reportes(); track r.codigo) {
+      <li class="tarjeta">
+        <div class="cabecera">
+          <div>
+            <h2>{{ r.personaAfectada || (r.anonimo ? 'Reporte anónimo' : 'Sin nombre registrado') }}</h2>
+            <p>{{ r.codigo }} · {{ r.fechaRegistro | date: 'd MMM y, h:mm a' }}</p>
+          </div>
+          <div class="insignias">
+            @if (r.solicitudId) {
+              <span class="insignia insignia--exito">
+                <mat-icon aria-hidden="true">assignment_turned_in</mat-icon>
+                Ya es la solicitud n.º {{ r.solicitudId }}
+              </span>
+            }
+            @if (r.porTercero) {
+              <span class="insignia"><mat-icon aria-hidden="true">group</mat-icon>Reporta otra persona</span>
+            }
+          </div>
+        </div>
+        <dl>
+          @if (r.documento) {
+            <div><dt>Documento</dt><dd>{{ r.documento }}</dd></div>
+          }
+          <div>
+            <dt>Contacto</dt>
+            <dd>
+              @if (!r.deseaContacto) {
+                <span class="insignia insignia--aviso">
+                  <mat-icon aria-hidden="true">phone_disabled</mat-icon>
+                  No pidió que la contacten
+                </span>
+              } @else {
+                @if (r.correo) { <div><a [href]="'mailto:' + r.correo">{{ r.correo }}</a></div> }
+                @if (r.whatsapp) { <div><a [href]="'tel:' + r.whatsapp">{{ r.whatsapp }}</a></div> }
+                @if (!r.correo && !r.whatsapp) { Pidió contacto y no dejó datos }
+              }
+            </dd>
+          </div>
+          <div><dt>Ruta que eligió</dt><dd>{{ r.ruta || 'Sin ruta elegida' }}</dd></div>
+          <div><dt>Lugar</dt><dd>{{ r.lugar || 'No registrado' }}</dd></div>
+          <div class="ancho"><dt>Hechos</dt><dd class="relato">{{ r.descripcionHechos }}</dd></div>
+        </dl>
+        @if (r.datosCompletos && !r.solicitudId) {
+          <div class="acciones">
+            <button mat-flat-button color="primary" type="button" (click)="convertirEnSolicitud(r)"
+              [disabled]="convirtiendo() === r.codigo">
+              <mat-icon aria-hidden="true">assignment_add</mat-icon>
+              Convertir en solicitud
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</app-estado-bandeja>
+
+@if (!fallo() && total() > 0) {
+  <mat-paginator [length]="total()" [pageIndex]="pagina()" [pageSize]="tamano()" [pageSizeOptions]="[20, 50, 100]"
+    (page)="cambiarPagina($event)" aria-label="Páginas de reportes"></mat-paginator>
+}

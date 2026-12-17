@@ -90,4 +90,28 @@ describe('ConsultaComponent', () => {
     expect(detalle).not.toContain('Lugar de ocurrencia');
     expect(detalle).not.toContain('Identidad de género');
   });
+
+  it('muestra los reportes en una pestaña aparte sin perder la tabla de solicitudes', () => {
+    const raiz: HTMLElement = fixture.nativeElement;
+    expect(raiz.querySelector('app-reportes-recibidos')).toBeNull();
+
+    const pestanas = Array.from(raiz.querySelectorAll<HTMLButtonElement>('button[mat-tab-link]'));
+    pestanas.find((b) => b.textContent?.includes('Reportes'))!.click();
+    fixture.detectChanges();
+
+    expect(raiz.querySelector('app-reportes-recibidos')).not.toBeNull();
+    expect(raiz.querySelector('table')?.closest('[hidden]')).not.toBeNull();
+  });
+
+  it('solo ofrece las pestañas de Línea Alma y Seguridad a quien el servidor se las entrega', () => {
+    const textos = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button[mat-tab-link]'))
+      .map((b) => b.textContent?.replace(b.querySelector('mat-icon')?.textContent ?? '', '').trim());
+    const permiso = spyOn(component.authService, 'puedeVerDerivacionesRecibidas').and.returnValue(false);
+    fixture.detectChanges();
+    expect(textos()).toEqual(['Solicitudes', 'Reportes']);
+
+    permiso.and.returnValue(true);
+    fixture.detectChanges();
+    expect(textos()).toEqual(['Solicitudes', 'Reportes', 'De Línea Alma', 'De Seguridad']);
+  });
 });

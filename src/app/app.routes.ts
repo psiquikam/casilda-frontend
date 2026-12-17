@@ -1,9 +1,10 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { featureCapabilityGuard } from './core/features/feature-capability.guard';
 import { authGuard } from './services/auth.guard';
 import { roleGuard } from './services/role.guard';
 import { cambiosSinGuardarGuard } from './core/navegacion/cambios-sin-guardar.guard';
-import { ROLES_UAD } from './services/auth.service';
+import { AuthService, ROLES_UAD } from './services/auth.service';
 
 export const routes: Routes = [
   {
@@ -128,6 +129,12 @@ export const routes: Routes = [
     canActivate: [roleGuard],
     data: { roles: ['ADMIN'] },
     loadComponent: () => import('./components/gestion-listas/gestion-listas.component').then((m) => m.GestionListasComponent)
+  },
+  {
+    path: 'remisiones-seguridad',
+    title: 'Remisiones de Seguridad',
+    canActivate: [() => inject(AuthService).puedeVerRemisionesSeguridad() || inject(Router).parseUrl('/inicio')],
+    loadComponent: () => import('./components/remisiones-seguridad/remisiones-seguridad.component').then((m) => m.RemisionesSeguridadComponent)
   },
   {
     path: 'mis-asignaciones',

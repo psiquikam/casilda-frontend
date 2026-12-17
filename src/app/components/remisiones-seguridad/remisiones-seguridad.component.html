@@ -1,0 +1,43 @@
+<div class="barra">
+  @if (!incrustado()) {
+    <h1>Remisiones de Seguridad</h1>
+  }
+  <p class="descripcion">Personas que Seguridad a Personas y Bienes remitió a su área.</p>
+</div>
+
+<app-estado-bandeja [cargando]="cargando()" [fallo]="fallo() ? 'No fue posible cargar las remisiones.' : ''"
+  [vacio]="!remisiones().length" icono="security" titulo="No hay remisiones de Seguridad"
+  ayuda="Cuando Seguridad remita a una persona, aparecerá aquí." (reintentar)="cargar()">
+  <ul class="lista">
+    @for (r of remisiones(); track r.id) {
+      <li class="tarjeta">
+        <div class="cabecera">
+          <div>
+            <h2>{{ r.persona || 'Persona sin identificar' }}</h2>
+            <p>{{ r.consecutivoSeguridad }} · {{ r.fechaRemision | date: 'd MMM y, h:mm a' }}</p>
+          </div>
+          <div class="insignias">
+            <span class="insignia">Para {{ etiquetaDestino(r.destino) }}</span>
+          </div>
+        </div>
+        <dl>
+          <div><dt>Documento</dt><dd>{{ r.documento || 'No registrado' }}</dd></div>
+          <div>
+            <dt>Teléfono</dt>
+            <dd>
+              @if (r.telefono) {
+                <a [href]="'tel:' + r.telefono">{{ r.telefono }}</a>
+              } @else {
+                No registrado
+              }
+            </dd>
+          </div>
+          @if (r.codigoCaso) {
+            <div><dt>Caso</dt><dd>{{ r.codigoCaso }}</dd></div>
+          }
+          <div class="ancho"><dt>Motivo</dt><dd class="relato">{{ r.motivo }}</dd></div>
+        </dl>
+      </li>
+    }
+  </ul>
+</app-estado-bandeja>
