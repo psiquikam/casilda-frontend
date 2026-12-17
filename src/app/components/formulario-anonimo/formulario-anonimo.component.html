@@ -1096,6 +1096,17 @@
               <mat-error>Seleccione la ruta que desea activar</mat-error>
             }
           </mat-form-field>
+          @if (esOtraRuta) {
+            <label class="form-field-label" for="victimario-otraRuta">¿Cuál ruta? <span class="required-star">*</span></label>
+            <mat-form-field appearance="outline" class="full-width">
+              <input matInput formControlName="otraRuta" id="victimario-otraRuta" maxlength="255" autocomplete="off" placeholder="Escriba la ruta que desea activar">
+              @if (formVictimario.get('otraRuta')?.hasError('required')) {
+                <mat-error>Indique cuál es la otra ruta</mat-error>
+              } @else if (formVictimario.get('otraRuta')?.hasError('servidor')) {
+                <mat-error>{{ formVictimario.get('otraRuta')?.getError('servidor') }}</mat-error>
+              }
+            </mat-form-field>
+          }
           @if (rutaQuejaAnonimaUad) {
             <p class="queja-anonima-uad">
               <mat-icon aria-hidden="true">shield</mat-icon>

@@ -61,6 +61,8 @@ export interface ReporteCasoRequestDto {
   lugarDetalleExterno: string | null;
   descripcionHechos: string;
   rutaActivacionId: number;
+  /** «¿Cuál?» de la ruta «Otra»; `null` con cualquier otra. */
+  otraRuta: string | null;
   tipoReportante: TipoReportante | null;
   victima: ReporteVictimaDto | null;
   contacto: ReporteContactoDto | null;
@@ -127,6 +129,8 @@ export interface ValoresReporteFormulario {
     remitirUad?: string | null;
     /** Control «Información adicional» (correo, dependencia o apodo). */
     correo?: string | null;
+    /** «¿Cuál?» cuando la ruta es «Otra». */
+    otraRuta?: string | null;
   };
   /** Catálogos cargados, para resolver «Otro» y el vínculo con la UdeA con la misma regla del servidor. */
   vinculosUniversidad?: readonly MaestroDto[];
@@ -374,6 +378,7 @@ export function construirReporteCasoRequest(valores: ValoresReporteFormulario): 
     lugarDetalleExterno: tipoLugar === 'externo' ? texto(relato.lugarDetalleExterno) : null,
     descripcionHechos: texto(relato.descripcionHechos) ?? '',
     rutaActivacionId: numero(valores.rutaActivacion) as number,
+    otraRuta: texto(valores.victimario?.otraRuta),
     tipoReportante: tipoReportanteDesde(valores.perfil),
     victima: conVictima ? construirVictima(valores) : null,
     contacto: construirContacto(valores, conVictima),

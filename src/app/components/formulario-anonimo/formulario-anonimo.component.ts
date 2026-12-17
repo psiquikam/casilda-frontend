@@ -105,7 +105,8 @@ const CAMPOS_SERVIDOR: Record<string, { paso: number; control: string }> = {
   'presuntoAgresor.otroVinculoVictima': { paso: 3, control: 'otroVinculoVictima' },
   'presuntoAgresor.informacionAdicional': { paso: 3, control: 'correo' },
   'presuntoAgresor.remitirUad': { paso: 3, control: 'remitirUad' },
-  rutaActivacionId: { paso: 3, control: 'rutaActivacion' }
+  rutaActivacionId: { paso: 3, control: 'rutaActivacion' },
+  otraRuta: { paso: 3, control: 'otraRuta' }
 };
 
 export const TEXTOS_REPORTE: Record<ModoReporte, TextosReporte> = {
@@ -375,6 +376,12 @@ export class FormularioAnonimoComponent {
     return esOpcionOtro(this.nombreVinculo(this.vinculosUniversidad, 'vinculoUniversidad'));
   }
 
+  /** La ruta «Otra» pide escribir cuál; el servidor la reconoce por su código. */
+  get esOtraRuta(): boolean {
+    const id = this.formVictimario?.get('rutaActivacion')?.value;
+    return this.rutasActivacion.some((r) => r.id === id && r.codigo?.toUpperCase() === 'OTRAS');
+  }
+
   get esOtroVinculoVictima(): boolean {
     return esOpcionOtro(this.nombreVinculo(this.vinculosVictima, 'vinculoVictima'));
   }
@@ -520,8 +527,11 @@ export class FormularioAnonimoComponent {
       remitirUad: ['no'],
       // «Información adicional» del presunto agresor (correo, dependencia o apodo) → `informacionAdicional`.
       correo: ['', [Validators.maxLength(1000)]],
-      rutaActivacion: [null, Validators.required]
+      rutaActivacion: [null, Validators.required],
+      // «¿Cuál?» de la ruta «Otra» → `otraRuta`.
+      otraRuta: ['', [Validators.maxLength(255)]]
     });
+    this.formVictimario.get('rutaActivacion')?.valueChanges.subscribe(() => this.actualizarValidadorOtraRuta());
 
     this.formVictimario.get('vinculoUniversidad')?.valueChanges.subscribe(() => {
       if (!this.esVictimarioUdea) {
@@ -583,6 +593,18 @@ export class FormularioAnonimoComponent {
         },
         error: () => { this.vinculosVictima = []; this.vinculosNoDisponibles = true; }
       });
+  }
+
+  private actualizarValidadorOtraRuta(): void {
+    const ctrl = this.formVictimario.get('otraRuta');
+    if (!ctrl) return;
+    if (this.esOtraRuta) {
+      ctrl.setValidators([Validators.required, Validators.maxLength(255)]);
+    } else {
+      ctrl.setValidators([Validators.maxLength(255)]);
+      if (ctrl.value) ctrl.setValue('', { emitEvent: false });
+    }
+    ctrl.updateValueAndValidity({ emitEvent: false });
   }
 
   /** «¿Cuál?» es obligatorio solo cuando el vínculo elegido es «Otro»; en otro caso se limpia. */
