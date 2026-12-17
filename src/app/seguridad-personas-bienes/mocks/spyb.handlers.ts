@@ -468,6 +468,28 @@ export const RUTAS_MOCK_SPYB: readonly RutaMockSpyb[] = [
     }
   },
 
+  {
+    grupo: 'remisiones',
+    metodo: 'GET',
+    patron: /^\/remisiones-recibidas$/,
+    manejador: (): RespuestaMockSpyb => {
+      const recibidas = spybMockStore.getRemisiones()
+        .filter((r) => r.destino === 'LINEA_ALMA' || r.destino === 'EQUIPO_ATENCION')
+        .map((r) => ({
+          id: r.id,
+          consecutivoSeguridad: r.consecutivoSeguridad,
+          fechaRemision: r.fechaRemision,
+          destino: r.destino,
+          persona: null,
+          documento: null,
+          telefono: null,
+          motivo: r.motivo,
+          codigoCaso: r.codigoCaso ?? null
+        }));
+      return { estado: 200, cuerpo: recibidas };
+    }
+  },
+
   // --- INDICADORES ---
   {
     grupo: 'indicadores',

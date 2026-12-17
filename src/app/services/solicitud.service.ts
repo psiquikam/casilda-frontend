@@ -384,6 +384,8 @@ export interface CitaDto {
   correoPersonal?: string;
   /** VBG-09-01, solo lectura (VBG-09-02). Ver nota en `CasoDto.grupoAtencion`. */
   grupoAtencion?: string | null;
+  /** Verdadero si una persona lo asignó a mano. */
+  grupoAtencionManual?: boolean | null;
 }
 
 export interface CasoDto {
@@ -431,6 +433,8 @@ export interface CasoDto {
    * trae el caso. En modo de demostración lo provee `CasosSimuladosService`.
    */
   grupoAtencion?: string | null;
+  /** Verdadero si una persona lo asignó a mano. */
+  grupoAtencionManual?: boolean | null;
   cantidadAtenciones?: number;
   formaOcurrencia?: string | null;
   ambitoOcurrencia?: string | null;

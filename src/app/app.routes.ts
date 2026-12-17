@@ -1,9 +1,11 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { featureCapabilityGuard } from './core/features/feature-capability.guard';
+import { provideUadMisReportes } from './uad/uad.providers';
 import { authGuard } from './services/auth.guard';
 import { roleGuard } from './services/role.guard';
 import { cambiosSinGuardarGuard } from './core/navegacion/cambios-sin-guardar.guard';
-import { ROLES_UAD } from './services/auth.service';
+import { AuthService, ROLES_UAD } from './services/auth.service';
 
 export const routes: Routes = [
   {
@@ -54,6 +56,7 @@ export const routes: Routes = [
   {
     path: 'seguimiento',
     title: 'Seguimiento de trámite',
+    providers: [provideUadMisReportes()],
     canMatch: [featureCapabilityGuard],
     canActivate: [roleGuard],
     data: { feature: 'consultaReportes', roles: ['USUARIO'] },
@@ -108,14 +111,6 @@ export const routes: Routes = [
     loadComponent: () => import('./components/dashboard-revisor/dashboard-revisor.component').then((m) => m.DashboardRevisorComponent)
   },
   {
-    path: 'nueva-queja',
-    title: 'Registro de queja',
-    canMatch: [featureCapabilityGuard],
-    canActivate: [roleGuard],
-    data: { roles: ['ADMIN', 'COORDINADOR', 'PROFESIONAL', 'REVISOR', 'USUARIO'], feature: 'complaintIntakePrototype' },
-    loadComponent: () => import('./components/formulario-queja/formulario-queja.component').then((m) => m.FormularioQuejaComponent)
-  },
-  {
     path: 'solicitud-acompanamiento',
     title: 'Nueva solicitud',
     canActivate: [roleGuard],
@@ -128,6 +123,12 @@ export const routes: Routes = [
     canActivate: [roleGuard],
     data: { roles: ['ADMIN'] },
     loadComponent: () => import('./components/gestion-listas/gestion-listas.component').then((m) => m.GestionListasComponent)
+  },
+  {
+    path: 'remisiones-seguridad',
+    title: 'Remisiones de Seguridad',
+    canActivate: [() => inject(AuthService).puedeVerRemisionesSeguridad() || inject(Router).parseUrl('/inicio')],
+    loadComponent: () => import('./components/remisiones-seguridad/remisiones-seguridad.component').then((m) => m.RemisionesSeguridadComponent)
   },
   {
     path: 'mis-asignaciones',

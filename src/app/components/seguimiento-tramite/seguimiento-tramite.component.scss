@@ -25,3 +25,6 @@ li.tarjeta > div { flex: 1 1 12rem; }
 // Etiqueta encima del dato: con texto al 200 % una columna de etiquetas no cabe en 320 px.
 .datos { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .datos dt { margin-top: var(--space-3, .75rem); }
+.acciones { display: flex; flex-wrap: wrap; gap: var(--space-2, .5rem); }
+.uad { display: flex; align-items: center; gap: var(--space-2, .5rem); }
+li.tarjeta > .acciones { flex: 0 0 auto; }

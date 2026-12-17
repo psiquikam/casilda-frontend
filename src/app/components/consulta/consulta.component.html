@@ -2,17 +2,51 @@
   <header class="page-header">
     <div class="header-content">
       <h1>Bandeja de reparto</h1>
-      <p>Gestión y distribución de solicitudes por estado actual</p>
+      <p>Lo que llega a Equipo de Atención, para revisar y repartir</p>
     </div>
   </header>
 
-  <mat-card class="table-card">
-    <ng-container *ngTemplateOutlet="tablaCasos; context: {
-      dataSource: dataSourceTodos,
-      showReparto: true,
-      msgVacio: 'No hay solicitudes registradas.'
-    }"></ng-container>
-  </mat-card>
+  <nav mat-tab-nav-bar class="pestanas" [mat-stretch-tabs]="false" [tabPanel]="panel"
+    aria-label="Contenido de la bandeja">
+    <button mat-tab-link type="button" [active]="vista === 'solicitudes'" (click)="vista = 'solicitudes'">
+      <mat-icon aria-hidden="true">assignment</mat-icon>
+      Solicitudes
+    </button>
+    <button mat-tab-link type="button" [active]="vista === 'reportes'" (click)="vista = 'reportes'">
+      <mat-icon aria-hidden="true">campaign</mat-icon>
+      Reportes
+    </button>
+    @if (authService.puedeVerDerivacionesRecibidas()) {
+      <button mat-tab-link type="button" [active]="vista === 'linea-alma'" (click)="vista = 'linea-alma'">
+        <mat-icon aria-hidden="true">support_agent</mat-icon>
+        De Línea Alma
+      </button>
+      <button mat-tab-link type="button" [active]="vista === 'seguridad'" (click)="vista = 'seguridad'">
+        <mat-icon aria-hidden="true">security</mat-icon>
+        De Seguridad
+      </button>
+    }
+  </nav>
+
+  <mat-tab-nav-panel #panel>
+    <!-- Oculta, no destruida: conserva filtros, página y fila abierta al cambiar de pestaña. -->
+    <div [hidden]="vista !== 'solicitudes'">
+      <mat-card class="table-card">
+        <ng-container *ngTemplateOutlet="tablaCasos; context: {
+          dataSource: dataSourceTodos,
+          showReparto: true,
+          msgVacio: 'No hay solicitudes registradas.'
+        }"></ng-container>
+      </mat-card>
+    </div>
+    @if (vista === 'reportes') {
+      <app-reportes-recibidos />
+    } @else if (vista === 'linea-alma') {
+      <app-derivaciones-linea-alma />
+    } @else if (vista === 'seguridad') {
+      <app-remisiones-seguridad [incrustado]="true" />
+    }
+  </mat-tab-nav-panel>
 </div>
 
 <ng-template #tablaCasos let-dataSource="dataSource" let-showReparto="showReparto" let-msgVacio="msgVacio">
@@ -211,12 +245,6 @@
                 [attr.aria-label]="'Editar el caso ' + element.id"
                 (click)="abrirModal(element, 'editar')">
                 <mat-icon aria-hidden="true">edit</mat-icon>
-              </button>
-              <button mat-icon-button class="btn-action btn-action-eliminar"
-                matTooltip="Eliminar solicitud"
-                [attr.aria-label]="'Eliminar el caso ' + element.id"
-                (click)="eliminarCaso(element)">
-                <mat-icon aria-hidden="true">delete_outline</mat-icon>
               </button>
             }
           </div>

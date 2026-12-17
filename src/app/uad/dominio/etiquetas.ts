@@ -127,7 +127,7 @@ export const ETIQUETA_DECISION: Record<TipoDecision, string> = {
 
 export const DESCRIPCION_DECISION: Record<TipoDecision, string> = {
   CONTINUAR_TRAMITE: 'Ingresa la noticia a la bandeja de casos UAD. No reemplaza el acto jurídico que inicia cada etapa.',
-  SOLICITAR_INFORMACION: 'Pide al reportante identificado que complemente la información desde «Mis reportes disciplinarios».',
+  SOLICITAR_INFORMACION: 'Pide al reportante identificado que complemente la información desde «Seguimiento de trámite».',
   INHIBITORIO: 'Registra que no procede iniciar trámite por una causal establecida.',
   REMISION_COMPETENCIA: 'Registra que el asunto corresponde a otra autoridad. Casilda no envía nada a esa entidad.'
 };

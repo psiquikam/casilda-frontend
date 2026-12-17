@@ -888,6 +888,7 @@
                             <p>Indique que hubo un acuerdo para registrar activaciones de ruta o remisiones.</p>
                           </div>
                         }
+                        <app-remitir-linea-alma [datos]="datosRemisionLineaAlma" />
                       </div>
                     </mat-tab>
                     <!-- VBG-07-12: «Otros casos y medidas de protección» se retira de la UI.
@@ -1003,13 +1004,7 @@
                           }
                         </mat-select>
                       </mat-form-field>
-                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                        <mat-label>
-                          Grupo de atención
-                          <button type="button" class="help-tooltip-trigger" matTooltip="Clasificación automática calculada por el sistema según los vínculos institucional/agresor y misionalidad (Grupos 1 al 6). No editable (VBG-09-02)." matTooltipClass="casilda-help-tooltip" (click)="$event.stopPropagation()" aria-label="Ayuda">?</button>
-                        </mat-label>
-                        <input matInput [value]="casoSeleccionado?.grupoAtencion ?? 'Sin calcular'" readonly disabled>
-                      </mat-form-field>
+                      <app-grupo-atencion [casoId]="casoId" [grupo]="casoSeleccionado?.grupoAtencion" [manual]="casoSeleccionado?.grupoAtencionManual" />
                     </div>
                   </mat-tab>
                 </mat-tab-group>

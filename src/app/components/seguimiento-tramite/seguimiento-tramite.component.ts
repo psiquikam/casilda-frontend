@@ -7,6 +7,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
+import { environment } from '../../../environments/environment';
+import { UadMisReportesPort } from '../../uad/contratos/uad-mis-reportes.port';
+import { MiReporteResumen } from '../../uad/contratos/uad-api.types';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 import { MiReporteDetalleDto, MiReporteDto, ReporteCasoService } from '../../services/reporte-caso.service';
 
@@ -33,6 +36,10 @@ export class SeguimientoTramiteComponent implements OnInit {
   private readonly servicio = inject(ReporteCasoService);
   private readonly notificacion = inject(NotificacionService);
   private readonly destroyRef = inject(DestroyRef);
+  /** Lo que la UAD sabe de cada reporte. Solo existe con «Mis reportes disciplinarios» habilitado en la ruta. */
+  private readonly uadPuerto = environment.features.uadMisReportes ? inject(UadMisReportesPort, { optional: true }) : null;
+
+  readonly uad = signal<ReadonlyMap<string, MiReporteResumen>>(new Map());
 
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
@@ -45,6 +52,19 @@ export class SeguimientoTramiteComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargar(0);
+    this.cargarUad();
+  }
+
+  /** Complementa la lista: si la consulta a la UAD falla, el seguimiento sigue funcionando sin ese dato. */
+  private cargarUad(): void {
+    this.uadPuerto?.listar(0, 50).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (p) => this.uad.set(new Map(p.content.map((r) => [r.codigo, r]))),
+      error: () => this.uad.set(new Map())
+    });
+  }
+
+  enUad(codigo: string): MiReporteResumen | undefined {
+    return this.uad().get(codigo);
   }
 
   cargar(pagina: number): void {

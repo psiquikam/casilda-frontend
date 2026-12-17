@@ -2,6 +2,9 @@ import { Component, OnInit, AfterViewInit, ViewChild, inject } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatTabsModule } from '@angular/material/tabs';
+import { DerivacionesLineaAlmaComponent } from '../derivaciones-linea-alma/derivaciones-linea-alma.component';
+import { RemisionesSeguridadComponent } from '../remisiones-seguridad/remisiones-seguridad.component';
+import { ReportesRecibidosComponent } from '../reportes-recibidos/reportes-recibidos.component';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +15,6 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { animate, state, style, transition, trigger } from '@angular/animations';
 import { ModalDetalleSolicitudComponent } from '../modal-detalle-solicitud/modal-detalle-solicitud.component';
-import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { RepartoModalComponent } from '../modal-reparto/modal-reparto.component';
 import { Router } from '@angular/router';
 import { GrupoProfesionalDto, SolicitudService } from '../../services/solicitud.service';
@@ -30,7 +32,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 @Component({
     selector: 'app-consulta',
     imports: [
-        CommonModule, FormsModule, MatTabsModule, MatTableModule,
+        CommonModule, FormsModule, MatTabsModule, ReportesRecibidosComponent, DerivacionesLineaAlmaComponent,
+        RemisionesSeguridadComponent, MatTableModule,
         MatButtonModule, MatIconModule, MatChipsModule, MatCardModule,
         MatInputModule, MatFormFieldModule, MatDialogModule, MatPaginatorModule, FiltroColumnaDirective,
         MatSelectModule, MatTooltipModule
@@ -49,10 +52,12 @@ export class ConsultaComponent implements OnInit, AfterViewInit {
   private readonly notificacion = inject(NotificacionService);
 
   private solicitudService = inject(SolicitudService);
-  private authService = inject(AuthService);
+  readonly authService = inject(AuthService);
   private router = inject(Router);
 
   constructor(private dialog: MatDialog) { }
+
+  vista: 'solicitudes' | 'reportes' | 'linea-alma' | 'seguridad' = 'solicitudes';
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
@@ -471,25 +476,6 @@ export class ConsultaComponent implements OnInit, AfterViewInit {
         if (result.agresorRemitirUad) element.agresorRemitirUad = result.agresorRemitirUad;
         if (result.evidenciasResumen) element.evidenciasResumen = result.evidenciasResumen;
         this.inicializarTablas();
-      }
-    });
-  }
-
-  eliminarCaso(element: any): void {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '350px',
-      data: {
-        titulo: 'Eliminar solicitud',
-        mensaje: `¿Confirma que desea eliminar la solicitud asociada al caso ${element.id}?`
-      }
-    });
-
-    dialogRef.afterClosed().subscribe(confirmado => {
-      if (confirmado) {
-        this.solicitudService.eliminar(element.solicitudId).subscribe({
-          next: () => this.cargarDatos(this.pageIndex, this.pageSize),
-          error: (err) => this.notificacion.error('No fue posible eliminar la solicitud. Intente de nuevo.', err)
-        });
       }
     });
   }

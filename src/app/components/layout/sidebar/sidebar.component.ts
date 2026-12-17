@@ -80,12 +80,6 @@ export class SidebarComponent implements OnInit {
       this.expandedSections.alma = true;
     } else if (url.includes('/seguridad')) {
       this.expandedSections.seguridad = true;
-    } else if (url.includes('/nueva-queja')) {
-      if (this.auth.isUsuario()) {
-        this.expandedSections.usuario = true;
-      } else {
-        this.expandedSections.uad = true;
-      }
     } else if (url.includes('/dashboard-revisor') || url.includes('/detalle-revisor')) {
       this.expandedSections.reportes = true;
     } else if (url.includes('/seguimiento')) {

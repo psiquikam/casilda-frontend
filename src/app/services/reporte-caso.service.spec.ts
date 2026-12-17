@@ -100,6 +100,7 @@ describe('construirReporteCasoRequest', () => {
     expect(dto.fechaNacimiento).toBeNull();
     expect(dto.descripcionHechos).toBe('Relato de los hechos');
     expect(dto.rutaActivacionId).toBe(2);
+    expect(dto.otraRuta).toBeNull();
   });
 
   it('should send victim document and birth date as YYYY-MM-DD when given', () => {

@@ -31,6 +31,8 @@ import { ModalCorreoComponent } from '../modal-correo/modal-correo.component';
 import { ModalTelefonoComponent } from '../modal-telefono/modal-telefono.component';
 import { ModalHechosComponent } from '../modal-hechos/modal-hechos.component';
 import { ModalRemisionComponent } from '../modal-remision/modal-remision.component';
+import { RemitirLineaAlmaComponent } from '../remitir-linea-alma/remitir-linea-alma.component';
+import { DatosRemisionLineaAlma } from '../remitir-linea-alma/remitir-linea-alma-dialog.component';
 import { ModalMedidasProteccionComponent } from '../modal-medidas-proteccion/modal-medidas-proteccion.component';
 import { SeccionPresuntoAgresorComponent, AgresorRegistrado } from '../seccion-presunto-agresor/seccion-presunto-agresor.component';
 import { SeccionApreciacionesComponent, ApreciacionRegistrada } from '../seccion-apreciaciones/seccion-apreciaciones.component';
@@ -40,6 +42,7 @@ import { ModalCompromisosProfesionalesComponent } from '../modal-compromisos-pro
 import { SeguimientoVbg } from '../seccion-seguimientos/seccion-seguimientos.component';
 import { DialogoExitoComponent } from '../dialog-exito/dialog-exito.component';
 import { ModalCodigosPaisComponent } from '../modal-codigos-pais/modal-codigos-pais.component';
+import { GrupoAtencionComponent } from '../grupo-atencion/grupo-atencion.component';
 import { AuthService } from '../../services/auth.service';
 import { AtencionContextoRequestDto, AtencionRegistroRequestDto, CitaDto, EstadoCitaEnum, HechoRequestDto, SeguimientoAtencionRequestDto, SolicitudService, VinculoUdeAEnum } from '../../services/solicitud.service';
 import { MaestroDto } from '../../services/listas.service';
@@ -59,6 +62,8 @@ import { servicioDisponibleEnEquipoAtencion, tiposApreciacionPorServicio } from 
 @Component({
     selector: 'app-registro-caso',
     imports: [
+    GrupoAtencionComponent,
+      RemitirLineaAlmaComponent,
         CommonModule,
         ReactiveFormsModule,
         MatTabsModule,
@@ -776,7 +781,8 @@ export class RegistroCasoComponent implements OnInit {
       correoPers: cita.correoPersonal || '',
       // VBG-09-01, solo lectura (VBG-09-02): se conserva para mostrarlo en
       // «Estado del Caso»; no viene de ningún control del formulario.
-      grupoAtencion: cita.grupoAtencion ?? null
+      grupoAtencion: cita.grupoAtencion ?? null,
+      grupoAtencionManual: cita.grupoAtencionManual ?? false
     };
   }
 
@@ -1046,6 +1052,21 @@ export class RegistroCasoComponent implements OnInit {
       }
     });
   }
+
+  /** Datos con los que se abre la remisión a Línea Alma (lo que la atención ya muestra). */
+  readonly datosRemisionLineaAlma = (): DatosRemisionLineaAlma => {
+    const valor = this.casoForm.getRawValue();
+    return {
+      tipoDocumento: String(valor.tipoDocumento ?? ''),
+      numeroDocumento: String(valor.documento ?? ''),
+      primerNombre: String(valor.primerNombre ?? ''),
+      segundoNombre: String(valor.segundoNombre ?? ''),
+      primerApellido: String(valor.primerApellido ?? ''),
+      segundoApellido: String(valor.segundoApellido ?? ''),
+      telefono: String(this.telefonosRegistrados[0]?.telefono ?? ''),
+      referencia: this.casoSeleccionado?.codigoCaso || (this.casoId ? `CAS-${this.casoId}` : null)
+    };
+  };
 
   abrirModalRemision(): void {
     const dialogRef = this.dialog.open(ModalRemisionComponent, {

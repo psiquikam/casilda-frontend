@@ -32,6 +32,7 @@ export interface ErrorAlma {
 const MENSAJES_POR_CODIGO: Record<string, string> = {
   CONSENTIMIENTO_REQUERIDO:
     'Para continuar necesitamos registrar que la persona dio su consentimiento. Revise ese paso y vuelva a intentarlo.',
+  REMISION_DUPLICADA: 'Línea Alma ya tiene una remisión abierta de esta persona. No es necesario enviar otra.',
   REMISION_YA_TOMADA: 'Otra persona del equipo ya tomó esta remisión. Actualizamos la lista para que vea cuáles siguen disponibles.',
   NOVEDAD_YA_TOMADA: 'Otra persona del equipo ya tomó esta novedad. Actualizamos la lista para que vea cuáles siguen disponibles.',
   CONFLICTO_VERSION:
