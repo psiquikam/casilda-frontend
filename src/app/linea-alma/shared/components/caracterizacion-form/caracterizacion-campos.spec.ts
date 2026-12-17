@@ -1,20 +1,5 @@
 import { FormControl } from '@angular/forms';
-import {
-  CAMPOS_CARACTERIZACION,
-  campoAplica,
-  correoUdeaValido,
-  camposPara,
-  SIN_DISCAPACIDAD,
-  alternarOpcion,
-  construirPersona,
-  crearGrupoCaracterizacion,
-  edadDesde,
-  fechaNacimientoValida,
-  separarNombre,
-  unirNombre,
-  valoresCaracterizacion,
-  mensajeTelefono
-} from './caracterizacion-campos';
+import { CAMPOS_CARACTERIZACION, campoAplica, correoUdeaValido, camposPara, SIN_DISCAPACIDAD, alternarOpcion, construirPersona, crearGrupoCaracterizacion, edadDesde, fechaNacimientoValida, separarNombre, unirNombre, valoresCaracterizacion, mensajeTelefono, exigirTelefono } from './caracterizacion-campos';
 
 describe('caracterización de la persona', () => {
   it('incluye fecha de nacimiento, identidad de género y vínculo con la universidad', () => {
@@ -187,5 +172,22 @@ describe('caracterización de la persona', () => {
     const sin = camposPara('APH', { extensiones: false, ampliada: false }).map((c) => c.control);
     expect(con).toContain('correoInstitucional');
     expect(sin).not.toContain('correoInstitucional');
+  });
+});
+
+describe('exigirTelefono', () => {
+  it('deja atender sin celular a quien solo dejó correo, sin perder la validación de formato', () => {
+    const grupo = crearGrupoCaracterizacion();
+    const telefono = grupo.controls.telefonoPrincipal;
+    expect(telefono.hasError('required')).toBeTrue();
+
+    exigirTelefono(grupo, false);
+    expect(telefono.valid).toBeTrue();
+    telefono.setValue('12');
+    expect(telefono.valid).toBeFalse();
+
+    telefono.setValue('');
+    exigirTelefono(grupo, true);
+    expect(telefono.hasError('required')).toBeTrue();
   });
 });

@@ -21,6 +21,7 @@ import {
   CAMPOS_CARACTERIZACION,
   construirPersona,
   crearGrupoCaracterizacion,
+  exigirTelefono,
   separarNombre,
   unirNombre,
   valoresCaracterizacion
@@ -204,6 +205,11 @@ export class NuevaAtencionPage implements OnInit, ConCambiosPendientes {
   protected readonly parentescoOtro = signal(false);
   protected readonly idAtencion = computed(() => this.atencion()?.idAtencion ?? null);
   protected readonly esRemision = computed(() => this.atencion()?.canalIngreso.startsWith('REMISION_') ?? false);
+  /** Reporte que llegó solo con correo: se puede atender sin celular. */
+  protected readonly telefonoOpcional = computed(() => {
+    const a = this.atencion();
+    return a?.canalIngreso === 'REMISION_REPORTE' && !a.persona.telefonoPrincipal && !!a.persona.correoPersonal;
+  });
   /** Qué llegó diligenciado desde el origen, para que APH sepa qué verificar y qué falta. */
   protected readonly datosPrecargados = computed(() => {
     const a = this.atencion();
@@ -321,6 +327,7 @@ export class NuevaAtencionPage implements OnInit, ConCambiosPendientes {
   private aplicarAtencion(atencion: AtencionAph, rehidratarFormulario: boolean): void {
     this.atencion.set(atencion);
     const ident = this.form.controls.identificacion;
+    exigirTelefono(this.form.controls.caracterizacion, !this.telefonoOpcional());
     if (rehidratarFormulario) {
       const p = atencion.persona;
       ident.patchValue({ tipoIdentificacion: p.tipoIdentificacion, numeroIdentificacion: p.numeroIdentificacion, canalIngreso: atencion.canalIngreso });
