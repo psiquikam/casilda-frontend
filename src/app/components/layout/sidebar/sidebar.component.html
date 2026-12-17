@@ -44,12 +44,6 @@
                 <span class="nav-item__text">Mis reportes disciplinarios</span>
               </a>
             }
-            @if (features.complaintIntakePrototype) {
-              <a routerLink="/nueva-queja" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
-                <mat-icon class="nav-item__icon" aria-hidden="true">post_add</mat-icon>
-                <span class="nav-item__text">Queja disciplinaria (UAD)</span>
-              </a>
-            }
           </div>
         }
       </div>
@@ -257,7 +251,7 @@
     }
 
     <!-- 4. UAD EQUIPO 3 Y 4 (Funcionarios) -->
-    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma() && (muestraBandejasUad() || features.complaintIntakePrototype)) {
+    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma() && muestraBandejasUad()) {
       <div class="nav-section">
         <button type="button" id="toggle-uad" class="section-toggle" (click)="toggleSection('uad')"
           [attr.aria-expanded]="isExpanded('uad')" aria-controls="section-uad">
@@ -279,12 +273,6 @@
               <a routerLink="/uad/casos" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
                 <mat-icon class="nav-item__icon" aria-hidden="true">folder_shared</mat-icon>
                 <span class="nav-item__text">Casos UAD</span>
-              </a>
-            }
-            @if (features.complaintIntakePrototype) {
-              <a routerLink="/nueva-queja" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
-                <mat-icon class="nav-item__icon" aria-hidden="true">post_add</mat-icon>
-                <span class="nav-item__text">Registrar queja</span>
               </a>
             }
           </div>
