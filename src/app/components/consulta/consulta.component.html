@@ -39,12 +39,6 @@
         }"></ng-container>
       </mat-card>
     </div>
-    @if (entradasSimuladas && vista !== 'solicitudes') {
-      <p class="casilda-alerta casilda-alerta--precaucion demo">
-        <mat-icon aria-hidden="true">science</mat-icon>
-        <span>Datos de demostración: las personas y los registros son ficticios.</span>
-      </p>
-    }
     @if (vista === 'reportes') {
       <app-reportes-recibidos />
     } @else if (vista === 'linea-alma') {

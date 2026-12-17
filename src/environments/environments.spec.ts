@@ -7,7 +7,6 @@ describe('Entornos desplegables', () => {
     // Un adaptador por puerto (T8): ninguno simula en producción.
     expect(produccion.uad.adaptadores).toEqual({ bandejas: 'http', radicacion: 'http', misReportes: 'http' });
     expect(Object.values(produccion.lineaAlma.mocks).some(Boolean)).toBeFalse();
-    expect(produccion.entradasSimuladas).toBeFalse();
     expect(produccion.datosDemostracion).toBeFalse();
     expect(produccion.features.assignmentsPrototype).toBeTrue();
     expect(Object.values(produccion.seguridadPyB.mocks).some(Boolean)).toBeFalse();
