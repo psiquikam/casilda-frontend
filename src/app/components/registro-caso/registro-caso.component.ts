@@ -42,6 +42,7 @@ import { ModalCompromisosProfesionalesComponent } from '../modal-compromisos-pro
 import { SeguimientoVbg } from '../seccion-seguimientos/seccion-seguimientos.component';
 import { DialogoExitoComponent } from '../dialog-exito/dialog-exito.component';
 import { ModalCodigosPaisComponent } from '../modal-codigos-pais/modal-codigos-pais.component';
+import { GrupoAtencionComponent } from '../grupo-atencion/grupo-atencion.component';
 import { AuthService } from '../../services/auth.service';
 import { AtencionContextoRequestDto, AtencionRegistroRequestDto, CitaDto, EstadoCitaEnum, HechoRequestDto, SeguimientoAtencionRequestDto, SolicitudService, VinculoUdeAEnum } from '../../services/solicitud.service';
 import { MaestroDto } from '../../services/listas.service';
@@ -61,6 +62,7 @@ import { servicioDisponibleEnEquipoAtencion, tiposApreciacionPorServicio } from 
 @Component({
     selector: 'app-registro-caso',
     imports: [
+    GrupoAtencionComponent,
       RemitirLineaAlmaComponent,
         CommonModule,
         ReactiveFormsModule,
@@ -776,7 +778,8 @@ export class RegistroCasoComponent implements OnInit {
       correoPers: cita.correoPersonal || '',
       // VBG-09-01, solo lectura (VBG-09-02): se conserva para mostrarlo en
       // «Estado del Caso»; no viene de ningún control del formulario.
-      grupoAtencion: cita.grupoAtencion ?? null
+      grupoAtencion: cita.grupoAtencion ?? null,
+      grupoAtencionManual: cita.grupoAtencionManual ?? false
     };
   }
 

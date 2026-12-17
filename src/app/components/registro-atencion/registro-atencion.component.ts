@@ -48,6 +48,7 @@ import { ModalCompromisosProfesionalesComponent } from '../modal-compromisos-pro
 import { SeguimientoVbg } from '../seccion-seguimientos/seccion-seguimientos.component';
 import { DialogoExitoComponent } from '../dialog-exito/dialog-exito.component';
 import { AgendamientoSeguimientoService } from '../../services/agendamiento-seguimiento.service';
+import { GrupoAtencionComponent } from '../grupo-atencion/grupo-atencion.component';
 import { AuthService } from '../../services/auth.service';
 import { AtencionRegistroRequestDto, CasoDto, CitaDto, EstadoCitaEnum, HechoRequestDto, SeguimientoAtencionRequestDto, SolicitudService, VinculoUdeAEnum } from '../../services/solicitud.service';
 import { MaestroDto } from '../../services/listas.service';
@@ -67,6 +68,7 @@ import { formatFechaHoraCita } from '../../custom-date-adapter';
 @Component({
     selector: 'app-registro-atencion',
     imports: [
+    GrupoAtencionComponent,
       RemitirLineaAlmaComponent,
         CommonModule,
         ReactiveFormsModule,
@@ -948,7 +950,8 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       ambitoOcurrenciaOtro: caso.ambitoOcurrenciaOtro || '',
       // VBG-09-01, solo lectura (VBG-09-02): se conserva para mostrarlo en
       // «Estado del Caso»; no viene de ningún control del formulario.
-      grupoAtencion: caso.grupoAtencion ?? null
+      grupoAtencion: caso.grupoAtencion ?? null,
+      grupoAtencionManual: caso.grupoAtencionManual ?? false
     };
   }
 
