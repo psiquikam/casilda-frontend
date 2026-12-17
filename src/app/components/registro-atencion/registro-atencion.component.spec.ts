@@ -86,7 +86,7 @@ describe('RegistroAtencionComponent', () => {
     expect(convertirArchivo).toHaveBeenCalledTimes(1);
   });
 
-  it('muestra las fechas y el estado del caso con los rótulos de la matriz', () => {
+  it('muestra y filtra la fecha de creación disponible y conserva el estado del caso', () => {
     const fila = component['mapearCasoATabla']({
       id: 10,
       codigo: 'CAS-10',
@@ -96,14 +96,19 @@ describe('RegistroAtencionComponent', () => {
       unidadAdministrativa: '',
       profesional: '',
       tipoAsignacion: '',
-      fechaReparto: '2026-03-10T12:00:00',
-      fechaUltimaAtencion: '2026-03-12T12:00:00',
+      fechaCaso: '2026-03-10 12:00',
       estadoCaso: 'Abierto en transición'
     } as CasoDto);
 
-    expect(fila.fechaReparto).toBe('10/03/2026');
-    expect(fila.fechaUltimaAtencion).toBe('12/03/2026');
+    expect(fila.fecha).toBe('10/03/2026');
     expect(fila.estadoAtencion).toBe('Abierta en transición');
+    component.dataSource.data = [fila];
+    component.filterValues.fecha = '10/03/2026';
+    component.dataSource.filter = JSON.stringify(component.filterValues);
+    expect(component.dataSource.filteredData).toEqual([fila]);
+    component.filterValues.fecha = '11/03/2026';
+    component.dataSource.filter = JSON.stringify(component.filterValues);
+    expect(component.dataSource.filteredData).toEqual([]);
   });
 
   it('recupera la atención existente por cita sin guardar de nuevo', () => {

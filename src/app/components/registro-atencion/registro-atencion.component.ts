@@ -133,7 +133,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
   pageIndexCasos = 0;
   pageSizeCasos = 10;
   displayedColumnsTablaInicial: string[] = [
-    'expand', 'id', 'etapa', 'atenciones', 'nombre', 'documento', 'fechaReparto', 'fechaUltimaAtencion',
+    'expand', 'id', 'etapa', 'atenciones', 'nombre', 'documento', 'fecha',
     'tipoAsignacion', 'profesional', 'acciones'
   ];
 
@@ -184,8 +184,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
     id: '',
     nombre: '',
     documento: '',
-    fechaReparto: '',
-    fechaUltimaAtencion: '',
+    fecha: '',
     tipoAsignacion: '',
     profesional: '',
     etapa: 'todos',
@@ -369,8 +368,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       return (data.id || '').toString().toLowerCase().includes(searchTerms.id)
         && (data.nombre || '').toLowerCase().includes(searchTerms.nombre)
         && `${data.tipoDocumento || ''} ${data.documento || ''}`.toLowerCase().includes(searchTerms.documento)
-        && (data.fechaReparto || '').toLowerCase().includes(searchTerms.fechaReparto)
-        && (data.fechaUltimaAtencion || '').toLowerCase().includes(searchTerms.fechaUltimaAtencion)
+        && (data.fecha || '').toLowerCase().includes(searchTerms.fecha)
         && (data.tipoAsignacion || '').toLowerCase().includes(searchTerms.tipoAsignacion)
         && (data.profesional || '').toLowerCase().includes(searchTerms.profesional)
         && (searchTerms.etapa === 'todos'
@@ -922,8 +920,6 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       tipoDocumento: caso.tipoDocumento || '',
       tipoSolicitud: caso.tipoSolicitud || '',
       fecha: fechaCasoFormateada,
-      fechaReparto: this.formatearFechaTabla(caso.fechaReparto),
-      fechaUltimaAtencion: this.formatearFechaTabla(caso.fechaUltimaAtencion),
       estadoAtencion: this.nombreEstadoAtencion(caso.estadoCaso, this.esCasoConCodigo(caso)),
       tipoAsignacion: caso.tipoAsignacion || '',
       cantidadAtenciones: caso.cantidadAtenciones ?? 0,
@@ -963,18 +959,6 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       grupoAtencion: caso.grupoAtencion ?? null,
       grupoAtencionManual: caso.grupoAtencionManual ?? false
     };
-  }
-
-  private formatearFechaTabla(fecha?: string | null): string {
-    if (!fecha) {
-      return '';
-    }
-
-    const fechaCorta = fecha.substring(0, 10);
-    const partes = fechaCorta.split('-');
-    return partes.length === 3 && partes[0].length === 4
-      ? `${partes[2]}/${partes[1]}/${partes[0]}`
-      : fechaCorta;
   }
 
   private nombreEstadoAtencion(estadoCaso?: string | null, tieneCodigoCaso = false): string {

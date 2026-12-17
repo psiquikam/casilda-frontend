@@ -397,8 +397,6 @@ export interface CasoDto {
   tipoDocumento?: string | null;
   documento: string;
   fechaCaso?: string;
-  fechaReparto?: string | null;
-  fechaUltimaAtencion?: string | null;
   estadoCaso?: string;
   tipoSolicitud: string;
   unidadAdministrativa: string;
