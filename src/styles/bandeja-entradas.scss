@@ -155,3 +155,9 @@ dd {
 .tarjeta a {
   color: var(--color-secondary);
 }
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-3);
+}
