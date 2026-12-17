@@ -30,7 +30,6 @@ describe('ReportesRecibidosComponent', () => {
           codigo: 'CAS-2026-0001', fechaRegistro: '2026-12-16T10:00:00Z', ruta: 'Línea Alma', anonimo: true,
           porTercero: false, personaAfectada: null, deseaContacto: false, correo: null, whatsapp: null,
           lugar: null, descripcionHechos: 'Relato de prueba', datosCompletos: false, documento: null,
-          solicitudId: null,
         }],
       });
     fixture.detectChanges();

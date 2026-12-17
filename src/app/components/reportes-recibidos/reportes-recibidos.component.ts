@@ -26,8 +26,6 @@ export interface ReporteRecibidoDto {
   /** Trae nombre, apellido y documento de la persona afectada. */
   datosCompletos: boolean;
   documento: string | null;
-  /** Solicitud que el reporte radicó en la Bandeja de reparto. */
-  solicitudId: number | null;
 }
 
 interface PaginaReportes {

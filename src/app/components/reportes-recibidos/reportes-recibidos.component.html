@@ -23,17 +23,6 @@
             <p>{{ r.codigo }} · {{ r.fechaRegistro | date: 'd MMM y, h:mm a' }}</p>
           </div>
           <div class="insignias">
-            @if (r.solicitudId) {
-              <span class="insignia insignia--exito">
-                <mat-icon aria-hidden="true">assignment_turned_in</mat-icon>
-                En Solicitudes: n.º {{ r.solicitudId }}
-              </span>
-            } @else if (r.datosCompletos) {
-              <span class="insignia insignia--aviso">
-                <mat-icon aria-hidden="true">warning</mat-icon>
-                No se creó la solicitud
-              </span>
-            }
             @if (r.porTercero) {
               <span class="insignia"><mat-icon aria-hidden="true">group</mat-icon>Reporta otra persona</span>
             }
