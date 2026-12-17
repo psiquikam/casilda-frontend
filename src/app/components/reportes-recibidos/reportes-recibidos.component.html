@@ -53,7 +53,7 @@
               }
             </dd>
           </div>
-          <div><dt>Ruta que eligió</dt><dd>{{ r.ruta || 'Sin ruta elegida' }}</dd></div>
+          <div><dt>Ruta que eligió</dt><dd>{{ r.ruta || 'Sin ruta elegida' }}@if (r.otraRuta) {: {{ r.otraRuta }}}</dd></div>
           <div><dt>Lugar</dt><dd>{{ r.lugar || 'No registrado' }}</dd></div>
           <div class="ancho"><dt>Hechos</dt><dd class="relato">{{ r.descripcionHechos }}</dd></div>
         </dl>

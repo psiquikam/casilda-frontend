@@ -238,7 +238,7 @@
               }
 
               <p class="paso__ayuda">Todos los demás datos son opcionales: pregunte solo lo que la persona quiera compartir.</p>
-              <app-caracterizacion-form [grupo]="form.controls.caracterizacion" prefijoId="nueva-car" />
+              <app-caracterizacion-form [grupo]="form.controls.caracterizacion" prefijoId="nueva-car" [telefonoOpcional]="telefonoOpcional()" />
             </section>
 
             <!-- Información de los hechos -->

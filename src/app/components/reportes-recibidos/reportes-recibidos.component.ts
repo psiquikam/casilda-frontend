@@ -16,6 +16,8 @@ export interface ReporteRecibidoDto {
   codigo: string;
   fechaRegistro: string;
   ruta: string | null;
+  /** «¿Cuál?» cuando eligió la ruta «Otra». */
+  otraRuta?: string | null;
   anonimo: boolean;
   porTercero: boolean;
   personaAfectada: string | null;

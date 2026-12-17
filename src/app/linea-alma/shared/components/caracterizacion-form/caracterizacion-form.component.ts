@@ -222,6 +222,8 @@ export class CaracterizacionFormComponent implements OnInit {
   readonly prefijoId = input('caracterizacion');
   /** Quién diligencia. Por defecto APH: los campos del Formulario Violeta hay que pedirlos de forma explícita. */
   readonly perfil = input<PerfilCaracterizacion>('APH');
+  /** La persona solo dejó correo (reporte de «Reportar caso»): el celular no se marca como obligatorio. */
+  readonly telefonoOpcional = input(false);
 
   private readonly opcionesEntorno = { extensiones: environment.lineaAlma.extensiones, ampliada: bloqueActivo('caracterizacionAmpliada') };
   protected readonly ampliada = computed(() => caracterizacionAmpliadaPara(this.perfil(), this.opcionesEntorno));
@@ -322,6 +324,7 @@ export class CaracterizacionFormComponent implements OnInit {
 
   /** «¿Cuál?» pasa a ser obligatorio cuando se elige «Otra». */
   protected esObligatorio(campo: CampoCaracterizacion): boolean {
+    if (campo.control === 'telefonoPrincipal' && this.telefonoOpcional()) return false;
     return campo.obligatorio || campo.control === 'discapacidadOtra';
   }
 
