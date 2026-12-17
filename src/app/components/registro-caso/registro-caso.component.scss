@@ -237,28 +237,50 @@ $text-muted: var(--color-text-muted);
 
 ::ng-deep {
   .mat-mdc-form-field-flex {
-    height: 32px !important;
-    min-height: 32px !important;
+    height: auto !important;
+    min-height: 56px !important;
     padding: 0 12px !important;
     align-items: center !important;
     display: flex !important;
   }
 
   .mat-mdc-form-field-infix {
-    padding-top: 4px !important;
-    padding-bottom: 4px !important;
-    min-height: 32px !important;
+    padding-top: 16px !important;
+    padding-bottom: 8px !important;
+    min-height: 56px !important;
     display: flex;
     align-items: center;
   }
 
   .mat-mdc-text-field-wrapper .mat-mdc-floating-label {
-    top: 16px !important;
+    top: 28px !important;
     font-size: var(--font-size-sm); /* piso 14px (WCAG 1.4.4) */
   }
 
   .mat-mdc-text-field-wrapper.mat-mdc-form-field-can-float.mat-form-field-should-float .mat-mdc-floating-label {
-    transform: translateY(-22px) scale(0.75) !important;
+    transform: translateY(-24px) scale(0.75) !important;
+  }
+
+  .mat-mdc-form-field:has(textarea) {
+    .mat-mdc-text-field-wrapper,
+    .mat-mdc-form-field-flex {
+      min-height: 144px !important;
+      height: auto !important;
+      align-items: flex-start !important;
+    }
+
+    .mat-mdc-form-field-infix {
+      min-height: 128px !important;
+      align-items: stretch !important;
+      padding-top: 20px !important;
+      padding-bottom: 12px !important;
+    }
+
+    textarea {
+      min-height: 96px;
+      line-height: 1.5;
+      resize: vertical;
+    }
   }
 
   .mat-mdc-form-field-subscript-wrapper {

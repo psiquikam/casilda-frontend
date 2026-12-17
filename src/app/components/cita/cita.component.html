@@ -97,20 +97,15 @@
           <td mat-cell *matCellDef="let element"><span class="badge-soft">{{element.profesional}}</span></td>
         </ng-container>
 
-        <ng-container matColumnDef="tipoSolicitud">
+        <ng-container matColumnDef="casoAsociado">
           <th mat-header-cell scope="col" *matHeaderCellDef>
             <div class="header-inline-container">
-              <span class="column-title">Tipo de solicitud</span>
-              <div class="search-box-slim"><input appFiltroColumna="tipo de solicitud" (input)="applyFilter('tipoSolicitud', $event)" placeholder="..."></div>
+              <span class="column-title">Caso asociado</span>
+              <div class="search-box-slim"><input appFiltroColumna="caso asociado" (input)="applyFilter('casoAsociado', $event)" placeholder="Código del caso"></div>
             </div>
           </th>
           <td mat-cell *matCellDef="let element">
-            <span class="estado-asignacion" [class.estado-asignacion--pendiente]="element.tipoSolicitud === 'Sin asignar'">
-              @if (element.tipoSolicitud === 'Sin asignar') {
-                <mat-icon aria-hidden="true">error_outline</mat-icon>
-              }
-              {{ element.tipoSolicitud }}
-            </span>
+            <span class="badge-soft">{{ element.codigoCaso || (element.casoId != null ? '#' + element.casoId : 'Sin caso') }}</span>
           </td>
         </ng-container>
 
@@ -192,6 +187,14 @@
                 <div class="detail-item"><strong>Correo institucional:</strong> {{element.correoInstitucional}}</div>
                 <div class="detail-item"><strong>Correo personal:</strong> {{element.correoPersonal}}</div>
                 <div class="detail-item"><strong>Estado de cita:</strong> {{element.estadoCita}}</div>
+                @if (element.estadoCita?.toLowerCase() === 'reprogramada') {
+                  @if (element.motivoEstadoCita) {
+                    <div class="detail-item"><strong>Motivo de reprogramación:</strong> {{element.motivoEstadoCita}}</div>
+                  }
+                  @if (element.observaciones) {
+                    <div class="detail-item"><strong>Justificación:</strong> {{element.observaciones}}</div>
+                  }
+                }
               </div>
             </div>
           </td>

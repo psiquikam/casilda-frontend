@@ -334,7 +334,7 @@
                           <div style="margin-top: 10px; width: 100%;">
                             <mat-form-field appearance="outline" style="width: 100%;">
                               <mat-label>Observaciones de correo</mat-label>
-                              <textarea matInput formControlName="observacionesCorreo"
+                              <textarea matInput rows="4" formControlName="observacionesCorreo"
                               placeholder="Observaciones adicionales sobre los correos..."></textarea>
                             </mat-form-field>
                           </div>
@@ -384,7 +384,7 @@
                           <div style="margin-top: 10px; width: 100%;">
                             <mat-form-field appearance="outline" style="width: 100%;">
                               <mat-label>Observaciones de teléfono</mat-label>
-                              <textarea matInput formControlName="observacionesTelefono"
+                              <textarea matInput rows="4" formControlName="observacionesTelefono"
                               placeholder="Observaciones adicionales sobre los teléfonos..."></textarea>
                             </mat-form-field>
                           </div>
@@ -790,7 +790,7 @@
                             <div class="section-header-inline">
                               <div class="section-title">
                                 <mat-icon aria-hidden="true" color="primary">assignment</mat-icon>
-                                <span>Rutas internas</span>
+                                <span>Activación de ruta interna acordada</span>
                               </div>
                             </div>
                             <div class="vbg-options">
@@ -812,7 +812,7 @@
                             <div class="section-header-inline">
                               <div class="section-title">
                                 <mat-icon aria-hidden="true" color="primary">assignment</mat-icon>
-                                <span>Rutas externas</span>
+                                <span>Activación de ruta externa acordada</span>
                               </div>
                             </div>
                             <div class="vbg-options">
@@ -880,14 +880,14 @@
                               }
                             </div>
                           </div>
+                          <app-consentimiento-acuerdos [atencionId]="atencionId"
+                            [(archivo)]="consentimientoAcuerdos"></app-consentimiento-acuerdos>
                         } @else {
                           <div class="empty-state-container">
                             <mat-icon aria-hidden="true" color="disabled">handshake</mat-icon>
                             <p>Indique que hubo un acuerdo para registrar activaciones de ruta o remisiones.</p>
                           </div>
                         }
-                        <app-consentimiento-acuerdos [atencionId]="atencionId"
-                          [(archivo)]="consentimientoAcuerdos"></app-consentimiento-acuerdos>
                       </div>
                     </mat-tab>
                     <!-- VBG-07-12: «Otros casos y medidas de protección» se retira de la UI.

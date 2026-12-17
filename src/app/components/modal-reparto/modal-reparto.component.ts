@@ -15,6 +15,7 @@ import { MaestroDto } from '../../services/listas.service';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 import { DialogoService } from '../../core/a11y/dialogo.service';
 import { servicioDisponibleEnEquipoAtencion } from '../../core/vbg/servicios-atencion';
+import { ordenarOpciones } from '../../core/catalogos/ordenar-opciones';
 
 function fechaLocalActual(): string {
   const fecha = new Date();
@@ -111,9 +112,12 @@ export class RepartoModalComponent implements OnInit {
       )
     }).subscribe({
       next: ({ tiposAsignacion, tiposServicio, grupos }) => {
-        this.tiposAsignacion = tiposAsignacion;
-        this.tiposServicio = tiposServicio.filter(s => servicioDisponibleEnEquipoAtencion(s.nombre));
-        this.gruposProfesionales = grupos;
+        this.tiposAsignacion = ordenarOpciones(tiposAsignacion, opcion => opcion.nombre);
+        this.tiposServicio = ordenarOpciones(
+          tiposServicio.filter(s => servicioDisponibleEnEquipoAtencion(s.nombre)),
+          opcion => opcion.nombre
+        );
+        this.gruposProfesionales = ordenarOpciones(grupos, grupo => grupo.nombre);
         this.cargandoCatalogos = false;
         if (tiposAsignacion.length && this.tiposServicio.length && this.gruposProfesionalesDisponibles.length) {
           this.repartoForm.enable({ emitEvent: false });

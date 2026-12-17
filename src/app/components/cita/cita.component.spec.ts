@@ -35,14 +35,14 @@ describe('CitaComponent', () => {
   it('filtra por los valores visibles de todas las columnas de cita', () => {
     const cita = {
       id: 42, nombreSolicitante: 'Ana Pérez', tipoDocumento: 'CC', documento: '12345',
-      fechaCita: '25/11/2026 16:30', profesional: 'Psicología',
+      fechaCita: '25/11/2026 16:30', profesional: 'Psicología', codigoCaso: 'CAS-2026-001',
       tipoSolicitud: 'Directa', idEstadoCita: EstadoCitaEnum.PROGRAMADA, estadoCita: 'Creada'
     } as CitaDto;
     component.dataSource.data = [cita];
     for (const [campo, valor] of [
       ['id', '42'], ['nombre', 'ana'], ['documento', '123'],
       ['fecha', '25/11/2026'], ['profesional', 'psicología'],
-      ['tipoSolicitud', 'directa'], ['estadoCita', 'programada']
+      ['casoAsociado', 'cas-2026-001'], ['estadoCita', 'programada']
     ]) {
       component.filterValues[campo] = valor;
       component.dataSource.filter = JSON.stringify(component.filterValues);
@@ -52,6 +52,23 @@ describe('CitaComponent', () => {
     component.filterValues.documento = '999';
     component.dataSource.filter = JSON.stringify(component.filterValues);
     expect(component.dataSource.filteredData).toEqual([]);
+  });
+
+  it('muestra la causa y la justificación al expandir una cita reprogramada', () => {
+    const cita = {
+      id: 43,
+      estadoCita: 'Reprogramada',
+      motivoEstadoCita: 'Solicitud de la persona',
+      observaciones: 'No podía asistir en el horario inicial.'
+    } as CitaDto;
+    component.dataSource.data = [cita];
+    component.expandedElement = cita;
+
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Motivo de reprogramación:');
+    expect(fixture.nativeElement.textContent).toContain('Solicitud de la persona');
+    expect(fixture.nativeElement.textContent).toContain('No podía asistir en el horario inicial.');
   });
 
   it('actualiza el filtro al pegar texto sin pulsar una tecla', () => {

@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
+import { ordenarOpciones } from '../../core/catalogos/ordenar-opciones';
 
 export interface MaestroDto {
   id: number;
@@ -74,7 +75,7 @@ export class ModalDiscapacidadComponent implements OnInit {
         this.data.tipo = catalogo.nombre;
         this.http.get<MaestroDto[]>(`${this.maestrosUrl}/subtipo-discapacidad/${catalogo.id}`).subscribe({
           next: (opciones) => {
-            this.subTiposDiscapacidad = opciones;
+            this.subTiposDiscapacidad = ordenarOpciones(opciones, opcion => opcion.nombre);
             if (!opciones.length) {
               this.notificacion.error('El catálogo de discapacidad no tiene opciones disponibles.');
             }
