@@ -125,8 +125,8 @@ export const environment = {
   },
   features: {
     publicTrackingPrototype: false,
-    /** «Seguimiento de trámite» real de la persona usuaria (`GET /reportes/mis-reportes`). Apagado en producción hasta que Backend despliegue y ejecute `update_consulta_reportes_notificaciones.sql`. */
-    consultaReportes: false,
+    /** «Seguimiento de trámite» real de la persona usuaria (`GET /reportes/mis-reportes`). Requiere en el servidor el backend desplegado y `update_consulta_reportes_notificaciones.sql`. */
+    consultaReportes: true,
     reviewerDashboardPrototype: false,
     assignmentsPrototype: true,
     /**
@@ -135,10 +135,10 @@ export const environment = {
      * módulo sin desplegar el backend.
      */
     uadBandejas: true,
-    /** Queja anónima NDA (`POST /uad/noticias-anonimas`). Apagada hasta probarla de punta a punta en QA: un formulario público que falla no se publica. */
-    uadQuejaAnonima: false,
-    /** «Mis reportes disciplinarios» (`GET /mis-reportes`). Apagada hasta probar la Entrega 3 de punta a punta en QA. */
-    uadMisReportes: false,
+    /** Queja anónima NDA (`POST /uad/noticias-anonimas`). Requiere en el servidor el backend y los scripts UAD. */
+    uadQuejaAnonima: true,
+    /** «Mis reportes disciplinarios» (`GET /mis-reportes`). Requiere en el servidor el backend y `uad_modulo_entrega3.sql`. */
+    uadMisReportes: true,
     /** Accesos públicos al reporte anónimo: «Reportar VBG de forma anónima» en la navegación y «Iniciar reporte seguro» en la portada. Ocultos por decisión del equipo; la ruta `/formulario-anonimo` sigue activa. */
     reporteAnonimoPublico: false
   }

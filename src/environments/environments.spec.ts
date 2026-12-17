@@ -25,11 +25,10 @@ describe('Entornos desplegables', () => {
       seguimientosEnBandeja: true,
       ordenBandeja: true
     });
-    // T8: se conserva lo que ya se ve. Bandejas visibles; NDA y «Mis reportes disciplinarios» apagados hasta
-    // probarlos en QA (un formulario público que falla no se publica).
+    // Bandejas, queja anónima NDA y «Mis reportes disciplinarios» encendidas (decisión del equipo, 2026-12-17).
     expect(produccion.features.uadBandejas).toBeTrue();
-    expect(produccion.features.uadQuejaAnonima).toBeFalse();
-    expect(produccion.features.uadMisReportes).toBeFalse();
+    expect(produccion.features.uadQuejaAnonima).toBeTrue();
+    expect(produccion.features.uadMisReportes).toBeTrue();
   });
 
   it('demo hereda de producción y solo simula UAD, Línea Alma y Seguridad', () => {
