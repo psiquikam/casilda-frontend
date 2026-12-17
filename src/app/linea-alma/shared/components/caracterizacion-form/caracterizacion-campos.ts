@@ -278,6 +278,17 @@ export function crearGrupoCaracterizacion(): GrupoCaracterizacion {
   return grupo;
 }
 
+/**
+ * Un reporte de «Reportar caso» puede llegar a APH solo con correo: ahí el celular deja de ser obligatorio
+ * (si se escribe uno, se sigue validando su formato).
+ */
+export function exigirTelefono(grupo: GrupoCaracterizacion, exigir: boolean): void {
+  const campo = CAMPOS_CARACTERIZACION.find((c) => c.control === 'telefonoPrincipal')!;
+  const control = grupo.controls.telefonoPrincipal;
+  control.setValidators(validadoresDe({ ...campo, obligatorio: exigir }));
+  control.updateValueAndValidity({ emitEvent: false });
+}
+
 const vacioNulo = (valor: string | null | undefined): string | null => ((valor ?? '').trim() ? (valor as string).trim() : null);
 
 type PersonaSinDocumento = Omit<PersonaAtencionDto, 'tipoIdentificacion' | 'numeroIdentificacion'>;
