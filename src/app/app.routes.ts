@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
 import { featureCapabilityGuard } from './core/features/feature-capability.guard';
+import { provideUadMisReportes } from './uad/uad.providers';
 import { authGuard } from './services/auth.guard';
 import { roleGuard } from './services/role.guard';
 import { cambiosSinGuardarGuard } from './core/navegacion/cambios-sin-guardar.guard';
 import { ROLES_UAD } from './services/auth.service';
-import { provideUadMisReportes } from './uad/uad.providers';
 
 export const routes: Routes = [
   {
