@@ -29,6 +29,19 @@
         <dd><mat-icon aria-hidden="true">info</mat-icon> {{ d.estadoEtiqueta }}</dd>
         <dt>Fecha de envío</dt>
         <dd>{{ d.fechaRegistro | date: 'longDate' }}</dd>
+        @if (enUad(d.codigo); as u) {
+          <dt>Unidad de Asuntos Disciplinarios</dt>
+          <dd>
+            {{ u.estado }}@if (u.consecutivo) { · Consecutivo {{ u.consecutivo }} }
+            @if (u.solicitudPendiente) {
+              <p class="casilda-alerta">
+                <mat-icon aria-hidden="true">mark_email_unread</mat-icon>
+                <span><strong>La UAD le pidió información adicional.</strong></span>
+              </p>
+              <a mat-flat-button [routerLink]="['/mis-reportes', d.codigo]">Leer y responder</a>
+            }
+          </dd>
+        }
         @if (d.rutaActivacion) {
           <dt>Ruta activada</dt>
           <dd>{{ d.rutaActivacion }}</dd>
@@ -72,9 +85,27 @@
             @if (r.resumen) {
               <p>{{ r.resumen }}</p>
             }
+            @if (enUad(r.codigo); as u) {
+              <p class="meta uad">
+                <mat-icon aria-hidden="true">gavel</mat-icon>
+                En la UAD: {{ u.estado }}@if (u.consecutivo) { · Consecutivo {{ u.consecutivo }} }
+              </p>
+              @if (u.solicitudPendiente) {
+                <p class="casilda-alerta">
+                  <mat-icon aria-hidden="true">mark_email_unread</mat-icon>
+                  <span><strong>La UAD le pidió información adicional.</strong></span>
+                </p>
+              }
+            }
+</div>
+          <div class="acciones">
+            @if (enUad(r.codigo)?.solicitudPendiente) {
+              <a mat-flat-button [routerLink]="['/mis-reportes', r.codigo]"
+                [attr.aria-label]="'Leer y responder la solicitud de la UAD del reporte ' + r.codigo">Leer y responder</a>
+            }
+            <button mat-stroked-button type="button" [disabled]="cargandoDetalle()" (click)="verDetalle(r.codigo)"
+              [attr.aria-label]="'Ver el reporte ' + r.codigo">Ver reporte</button>
           </div>
-          <button mat-stroked-button type="button" [disabled]="cargandoDetalle()" (click)="verDetalle(r.codigo)"
-            [attr.aria-label]="'Ver el reporte ' + r.codigo">Ver reporte</button>
         </li>
       }
     </ul>

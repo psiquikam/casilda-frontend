@@ -4,6 +4,8 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { of, throwError } from 'rxjs';
 
+import { UadMisReportesPort } from '../../uad/contratos/uad-mis-reportes.port';
+
 import { MiReporteDetalleDto, ReporteCasoService } from '../../services/reporte-caso.service';
 import { mensajeConsultaReportes, SeguimientoTramiteComponent } from './seguimiento-tramite.component';
 
@@ -78,5 +80,37 @@ describe('SeguimientoTramiteComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.scrollWidth).toBeLessThanOrEqual(320);
     caja.remove();
+  });
+
+  describe('con «Mis reportes disciplinarios» habilitado', () => {
+    const uad = { codigo: 'CAS-2026-00001', consecutivo: 'NDI-2026-0001', actor: 'UAD', estado: 'En evaluación', fechaRegistro: '2026-12-02', solicitudPendiente: true };
+
+    function crearConUad(listar: jasmine.Spy): void {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [SeguimientoTramiteComponent],
+        providers: [
+          provideNoopAnimations(), provideRouter([]), { provide: ReporteCasoService, useValue: servicio },
+          { provide: UadMisReportesPort, useValue: { listar } }
+        ]
+      });
+      servicio.misReportes.and.returnValue(of({ content: [resumen], totalElements: 1, totalPages: 1, number: 0 }));
+      crear();
+    }
+
+    it('muestra el consecutivo y el aviso de la UAD en el reporte que ya está allá', () => {
+      crearConUad(jasmine.createSpy('listar').and.returnValue(of({ content: [uad], totalElements: 1 })));
+      const texto = fixture.nativeElement.textContent;
+      expect(texto).toContain('En la UAD: En evaluación');
+      expect(texto).toContain('NDI-2026-0001');
+      expect(texto).toContain('La UAD le pidió información adicional');
+      expect(fixture.nativeElement.querySelector('a[href="/mis-reportes/CAS-2026-00001"]')).not.toBeNull();
+    });
+
+    it('si la consulta a la UAD falla, el reporte se muestra igual', () => {
+      crearConUad(jasmine.createSpy('listar').and.returnValue(throwError(() => new Error('sin conexión'))));
+      expect(fixture.nativeElement.textContent).toContain('Recibido, en revisión');
+      expect(fixture.nativeElement.textContent).not.toContain('En la UAD');
+    });
   });
 });

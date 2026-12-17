@@ -4,6 +4,7 @@ import { authGuard } from './services/auth.guard';
 import { roleGuard } from './services/role.guard';
 import { cambiosSinGuardarGuard } from './core/navegacion/cambios-sin-guardar.guard';
 import { ROLES_UAD } from './services/auth.service';
+import { provideUadMisReportes } from './uad/uad.providers';
 
 export const routes: Routes = [
   {
@@ -54,6 +55,7 @@ export const routes: Routes = [
   {
     path: 'seguimiento',
     title: 'Seguimiento de trámite',
+    providers: [provideUadMisReportes()],
     canMatch: [featureCapabilityGuard],
     canActivate: [roleGuard],
     data: { feature: 'consultaReportes', roles: ['USUARIO'] },
