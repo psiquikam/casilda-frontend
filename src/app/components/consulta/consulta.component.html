@@ -6,13 +6,30 @@
     </div>
   </header>
 
-  <mat-card class="table-card">
-    <ng-container *ngTemplateOutlet="tablaCasos; context: {
-      dataSource: dataSourceTodos,
-      showReparto: true,
-      msgVacio: 'No hay solicitudes registradas.'
-    }"></ng-container>
-  </mat-card>
+  <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Contenido de la bandeja">
+    <button mat-tab-link type="button" [active]="vista === 'solicitudes'" (click)="vista = 'solicitudes'">
+      Solicitudes
+    </button>
+    <button mat-tab-link type="button" [active]="vista === 'reportes'" (click)="vista = 'reportes'">
+      Reportes
+    </button>
+  </nav>
+
+  <mat-tab-nav-panel #panel>
+    <!-- Oculta, no destruida: conserva filtros, página y fila abierta al cambiar de pestaña. -->
+    <div [hidden]="vista !== 'solicitudes'">
+      <mat-card class="table-card">
+        <ng-container *ngTemplateOutlet="tablaCasos; context: {
+          dataSource: dataSourceTodos,
+          showReparto: true,
+          msgVacio: 'No hay solicitudes registradas.'
+        }"></ng-container>
+      </mat-card>
+    </div>
+    @if (vista === 'reportes') {
+      <app-reportes-recibidos />
+    }
+  </mat-tab-nav-panel>
 </div>
 
 <ng-template #tablaCasos let-dataSource="dataSource" let-showReparto="showReparto" let-msgVacio="msgVacio">

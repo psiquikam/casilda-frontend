@@ -2,6 +2,7 @@ import { Component, OnInit, AfterViewInit, ViewChild, inject } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatTabsModule } from '@angular/material/tabs';
+import { ReportesRecibidosComponent } from '../reportes-recibidos/reportes-recibidos.component';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -28,7 +29,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 @Component({
     selector: 'app-consulta',
     imports: [
-        CommonModule, FormsModule, MatTabsModule, MatTableModule,
+        CommonModule, FormsModule, MatTabsModule, ReportesRecibidosComponent, MatTableModule,
         MatButtonModule, MatIconModule, MatChipsModule, MatCardModule,
         MatInputModule, MatFormFieldModule, MatDialogModule, MatPaginatorModule, FiltroColumnaDirective,
         MatSelectModule, MatTooltipModule
@@ -51,6 +52,8 @@ export class ConsultaComponent implements OnInit, AfterViewInit {
   private router = inject(Router);
 
   constructor(private dialog: MatDialog) { }
+
+  vista: 'solicitudes' | 'reportes' = 'solicitudes';
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 

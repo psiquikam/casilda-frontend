@@ -135,12 +135,6 @@
                 <span class="nav-item__text">Bandeja de reparto</span>
               </a>
             }
-            @if (auth.puedeRepartirSolicitudes()) {
-              <a routerLink="/reportes-recibidos" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
-                <mat-icon class="nav-item__icon" aria-hidden="true">campaign</mat-icon>
-                <span class="nav-item__text">Reportes recibidos</span>
-              </a>
-            }
             @if (auth.puedeVerDerivacionesRecibidas()) {
               <a routerLink="/derivaciones-linea-alma" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
                 <mat-icon class="nav-item__icon" aria-hidden="true">call_received</mat-icon>

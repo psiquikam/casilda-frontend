@@ -1,5 +1,4 @@
 <div class="reportes">
-  <h1>Reportes recibidos</h1>
   <p class="ayuda">Lo que las personas envían desde «Reportar caso», del más reciente al más antiguo.</p>
 
   <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Tipo de reporte">
@@ -23,7 +22,7 @@
     <ul class="lista">
       @for (r of reportes(); track r.codigo) {
         <li class="tarjeta">
-          <h2>{{ r.codigo }}</h2>
+          <h2>Reporte {{ r.codigo }}</h2>
           <dl>
             <dt>Fecha</dt>
             <dd>{{ r.fechaRegistro | date: 'd MMM y, h:mm a' }}</dd>
@@ -42,7 +41,7 @@
               <dt>Bandeja de reparto</dt>
               <dd>
                 @if (r.solicitudId) {
-                  <a routerLink="/consulta">Solicitud n.º {{ r.solicitudId }}</a>
+                  Solicitud n.º {{ r.solicitudId }}, en la pestaña Solicitudes
                 } @else {
                   No se creó la solicitud
                 }

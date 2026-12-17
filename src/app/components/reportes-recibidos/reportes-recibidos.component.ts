@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -41,7 +40,7 @@ interface PaginaReportes {
   selector: 'app-reportes-recibidos',
   standalone: true,
   imports: [
-    DatePipe, RouterLink, MatButtonModule, MatIconModule, MatPaginatorModule, MatProgressSpinnerModule, MatTabsModule,
+    DatePipe, MatButtonModule, MatIconModule, MatPaginatorModule, MatProgressSpinnerModule, MatTabsModule,
   ],
   templateUrl: './reportes-recibidos.component.html',
   styleUrl: './reportes-recibidos.component.scss',

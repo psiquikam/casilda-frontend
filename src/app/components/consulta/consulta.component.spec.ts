@@ -90,4 +90,16 @@ describe('ConsultaComponent', () => {
     expect(detalle).not.toContain('Lugar de ocurrencia');
     expect(detalle).not.toContain('Identidad de género');
   });
+
+  it('muestra los reportes en una pestaña aparte sin perder la tabla de solicitudes', () => {
+    const raiz: HTMLElement = fixture.nativeElement;
+    expect(raiz.querySelector('app-reportes-recibidos')).toBeNull();
+
+    const pestanas = Array.from(raiz.querySelectorAll<HTMLButtonElement>('button[mat-tab-link]'));
+    pestanas.find((b) => b.textContent?.includes('Reportes'))!.click();
+    fixture.detectChanges();
+
+    expect(raiz.querySelector('app-reportes-recibidos')).not.toBeNull();
+    expect(raiz.querySelector('table')?.closest('[hidden]')).not.toBeNull();
+  });
 });

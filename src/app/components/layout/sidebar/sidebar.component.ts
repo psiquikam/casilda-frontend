@@ -64,7 +64,6 @@ export class SidebarComponent implements OnInit {
       url.includes('/solicitud-acompanamiento') ||
       url.includes('/consulta') ||
       url.includes('/derivaciones-linea-alma') ||
-      url.includes('/reportes-recibidos') ||
       url.includes('/remisiones-seguridad') ||
       url.includes('/detalle-acompanamiento') ||
       url.includes('/cita') ||
