@@ -68,7 +68,7 @@ describe('HorizontalNavComponent', () => {
 
     it('quien solo tiene roles de Línea Alma no ve el menú de UAD', () => {
       expect(escritorio(conRol('ALMA_COORDINACION')).querySelector('button[aria-label="Abrir menú de UAD"]')).toBeNull();
-      expect(escritorio(conRol('REVISOR')).querySelector('button[aria-label="Abrir menú de UAD"]')).not.toBeNull();
+      expect(escritorio(conRol('ADMIN')).querySelector('button[aria-label="Abrir menú de UAD"]')).not.toBeNull();
     });
 
     it('el rol Usuario no ve Línea Alma', () => {

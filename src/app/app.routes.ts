@@ -109,14 +109,6 @@ export const routes: Routes = [
     loadComponent: () => import('./components/dashboard-revisor/dashboard-revisor.component').then((m) => m.DashboardRevisorComponent)
   },
   {
-    path: 'nueva-queja',
-    title: 'Registro de queja',
-    canMatch: [featureCapabilityGuard],
-    canActivate: [roleGuard],
-    data: { roles: ['ADMIN', 'COORDINADOR', 'PROFESIONAL', 'REVISOR', 'USUARIO'], feature: 'complaintIntakePrototype' },
-    loadComponent: () => import('./components/formulario-queja/formulario-queja.component').then((m) => m.FormularioQuejaComponent)
-  },
-  {
     path: 'solicitud-acompanamiento',
     title: 'Nueva solicitud',
     canActivate: [roleGuard],

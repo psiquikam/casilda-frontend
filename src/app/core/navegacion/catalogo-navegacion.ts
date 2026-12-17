@@ -61,15 +61,6 @@ export const CATALOGO_MODULOS: readonly ModuloCasilda[] = [
     feature: 'uadMisReportes',
     seccion: 'Mis solicitudes'
   },
-  {
-    id: 'queja-uad',
-    nombre: 'Queja disciplinaria (UAD)',
-    icono: 'gavel',
-    ruta: '/nueva-queja',
-    roles: ['ADMIN', 'COORDINADOR', 'PROFESIONAL', 'REVISOR', 'USUARIO'],
-    feature: 'complaintIntakePrototype',
-    seccion: 'Mis solicitudes'
-  },
 
   // --- Administración ---
   {

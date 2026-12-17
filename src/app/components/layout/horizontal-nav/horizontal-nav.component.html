@@ -29,12 +29,6 @@
         </a>
       }
 
-      @if (features.complaintIntakePrototype) {
-        <a routerLink="/nueva-queja" routerLinkActive="hnav-item--active" ariaCurrentWhenActive="page" class="hnav-link">
-          <mat-icon class="hnav-icon" aria-hidden="true">post_add</mat-icon>
-          <span class="hnav-text">Queja UAD</span>
-        </a>
-      }
     }
 
     <!-- 1. Administración (Solo Admin) -->
@@ -152,7 +146,7 @@
     }
 
     <!-- 4. UAD (Equipos 3 y 4 - Funcionarios) -->
-    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma() && (muestraBandejasUad() || features.complaintIntakePrototype)) {
+    @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma() && muestraBandejasUad()) {
       <button type="button" class="hnav-dropdown-btn" [matMenuTriggerFor]="uadMenu"
         aria-label="Abrir menú de UAD">
         <mat-icon class="hnav-icon" aria-hidden="true">balance</mat-icon>
@@ -169,12 +163,6 @@
           <a mat-menu-item routerLink="/uad/casos" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
             <mat-icon aria-hidden="true">folder_shared</mat-icon>
             <span>Casos UAD</span>
-          </a>
-        }
-        @if (features.complaintIntakePrototype) {
-          <a mat-menu-item routerLink="/nueva-queja" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
-            <mat-icon aria-hidden="true">post_add</mat-icon>
-            <span>Registrar queja disciplinaria</span>
           </a>
         }
       </mat-menu>
@@ -255,13 +243,6 @@
                   class="hnav-mobile-item" (click)="closeMobileMenu()">
                   <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">fact_check</mat-icon>
                   <span class="hnav-mobile-item__text">Mis reportes disciplinarios</span>
-                </a>
-              }
-              @if (features.complaintIntakePrototype) {
-                <a routerLink="/nueva-queja" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
-                  class="hnav-mobile-item" (click)="closeMobileMenu()">
-                  <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">post_add</mat-icon>
-                  <span class="hnav-mobile-item__text">Queja disciplinaria (UAD)</span>
                 </a>
               }
             </div>
@@ -421,7 +402,7 @@
       }
 
       <!-- 4. UAD (Funcionarios) -->
-      @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma() && (muestraBandejasUad() || features.complaintIntakePrototype)) {
+      @if (!auth.isUsuario() && !auth.isGestorContenido() && !auth.isSoloLineaAlma() && muestraBandejasUad()) {
         <div class="hnav-mobile-group">
           <button type="button" class="hnav-mobile-group-header" (click)="toggleSection('uad')"
             [attr.aria-expanded]="isSectionExpanded('uad')">
@@ -446,13 +427,6 @@
                   class="hnav-mobile-item" (click)="closeMobileMenu()">
                   <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">folder_shared</mat-icon>
                   <span class="hnav-mobile-item__text">Casos UAD</span>
-                </a>
-              }
-              @if (features.complaintIntakePrototype) {
-                <a routerLink="/nueva-queja" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
-                  class="hnav-mobile-item" (click)="closeMobileMenu()">
-                  <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">post_add</mat-icon>
-                  <span class="hnav-mobile-item__text">Registrar queja disciplinaria</span>
                 </a>
               }
             </div>
