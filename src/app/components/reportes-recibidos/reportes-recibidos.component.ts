@@ -9,6 +9,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { EstadoBandejaComponent } from '../estado-bandeja/estado-bandeja.component';
 import { environment } from '../../../environments/environment';
 import { NotificacionService } from '../../core/a11y/notificacion.service';
+import { DialogoService } from '../../core/a11y/dialogo.service';
 
 /** Un reporte de «Reportar caso» visto por Equipo de Atención (`GET /reportes/recibidos`). */
 export interface ReporteRecibidoDto {
@@ -26,6 +27,8 @@ export interface ReporteRecibidoDto {
   /** Trae nombre, apellido y documento de la persona afectada. */
   datosCompletos: boolean;
   documento: string | null;
+  /** Solicitud en que se convirtió; `null` mientras nadie la haya creado. */
+  solicitudId?: number | null;
 }
 
 interface PaginaReportes {
@@ -46,6 +49,7 @@ interface PaginaReportes {
 export class ReportesRecibidosComponent {
   private readonly http = inject(HttpClient);
   private readonly notificacion = inject(NotificacionService);
+  private readonly dialogo = inject(DialogoService);
 
   readonly pestanas = [
     { completos: true, nombre: 'Con todos los datos' },
@@ -61,6 +65,7 @@ export class ReportesRecibidosComponent {
   readonly tamano = signal(20);
   readonly cargando = signal(true);
   readonly fallo = signal('');
+  readonly convirtiendo = signal<string | null>(null);
 
   constructor() {
     this.cargar();
@@ -103,6 +108,36 @@ export class ReportesRecibidosComponent {
         this.cargando.set(false);
         this.notificacion.error('No fue posible cargar los reportes.', error);
       },
+    });
+  }
+
+  /** Crea la solicitud directa en la Bandeja de reparto a partir de un reporte con todos los datos. */
+  convertirEnSolicitud(reporte: ReporteRecibidoDto): void {
+    this.dialogo.confirmar({
+      titulo: 'Convertir en solicitud',
+      mensaje: `Se creará una solicitud en la Bandeja de reparto con los datos del reporte ${reporte.codigo}. Solo se puede hacer una vez.`,
+      subtitulo: 'La solicitud se podrá repartir como cualquier otra',
+      textoConfirmar: 'Crear solicitud',
+      iconoConfirmar: 'assignment_add',
+      tono: 'precaucion',
+    }).subscribe((acepta) => {
+      if (!acepta) {
+        return;
+      }
+      this.convirtiendo.set(reporte.codigo);
+      this.http.post<{ solicitudId: number }>(
+        `${environment.apiBaseUrl}/reportes/recibidos/${encodeURIComponent(reporte.codigo)}/solicitud`, {}
+      ).subscribe({
+        next: ({ solicitudId }) => {
+          this.reportes.update((lista) => lista.map((r) => r.codigo === reporte.codigo ? { ...r, solicitudId } : r));
+          this.convirtiendo.set(null);
+          this.notificacion.exito('La solicitud se creó. La encuentra en la pestaña «Solicitudes».');
+        },
+        error: (error) => {
+          this.convirtiendo.set(null);
+          this.notificacion.error('No fue posible crear la solicitud con este reporte.', error);
+        },
+      });
     });
   }
 }
