@@ -17,7 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatTabsModule } from '@angular/material/tabs';
+import { EtiquetaCampoComponent } from '../../linea-alma/shared/components/etiqueta-campo/etiqueta-campo.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
@@ -45,8 +45,8 @@ import {
         CommonModule, ReactiveFormsModule, MatCardModule, MatFormFieldModule,
         MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule,
         MatButtonModule, MatIconModule, MatSnackBarModule, MatRadioModule,
-        MatDialogModule, MatTabsModule, MatProgressSpinnerModule, MatTableModule,
-        MatTooltipModule, ResumenErroresComponent
+        MatDialogModule, MatProgressSpinnerModule, MatTableModule,
+        MatTooltipModule, ResumenErroresComponent, EtiquetaCampoComponent
     ],
     templateUrl: './formulario-acompanamiento.component.html',
     styleUrls: ['./formulario-acompanamiento.component.scss']
@@ -462,27 +462,26 @@ export class FormularioAcompanamientoComponent implements OnInit {
     return this.vinculosAgresorVictima.find(item => item.id === vinculoId)?.nombre.trim().toLowerCase() === 'otro';
   }
 
-  /** Errores del envío para el resumen enfocable (WCAG 3.3.1); pestaña activa del formulario. */
+  /** Errores del envío para el resumen enfocable (WCAG 3.3.1). */
   erroresEnvio: ErrorFormulario[] = [];
-  tabSeleccionada = 0;
 
   private readonly camposEnvio: DescripcionCampos = {
     tipoReporte: { etiqueta: 'Tipo de solicitud', mensajes: { required: 'Indica si la solicitud es directa o indirecta.' } },
     medioSolicitud: { etiqueta: 'Medio de la solicitud', mensajes: { required: 'Indica si llegó de forma presencial o virtual.' } },
-    remitentePrimerNombre: { etiqueta: 'Primer nombre del remitente' },
-    remitentePrimerApellido: { etiqueta: 'Primer apellido del remitente' },
-    remitenteCargo: { etiqueta: 'Cargo del remitente' },
-    remitenteCampus: { etiqueta: 'Campus del remitente' },
-    remitenteUnidadAdministrativa: { etiqueta: 'Unidad administrativa del remitente' },
-    remitenteUnidadAcademica: { etiqueta: 'Unidad académica del remitente' },
-    tipoDocumento: { etiqueta: 'Tipo de documento del solicitante' },
-    numeroDocumento: { etiqueta: 'Número de documento del solicitante', mensajes: { pattern: 'Ingrese únicamente números, sin puntos ni espacios.' } },
-    fechaNacimiento: { etiqueta: 'Fecha de nacimiento del solicitante' },
-    primerNombre: { etiqueta: 'Primer nombre del solicitante' },
-    primerApellido: { etiqueta: 'Primer apellido del solicitante' },
-    identidadGenero: { etiqueta: 'Identidad de género del solicitante' },
-    correos: { etiqueta: 'Correo electrónico del solicitante', mensajes: { required: 'Agregue al menos un correo electrónico.' } },
-    telefonos: { etiqueta: 'Teléfono del solicitante', mensajes: { required: 'Agregue al menos un teléfono.' } },
+    remitentePrimerNombre: { etiqueta: 'Primer nombre de quien realiza la solicitud' },
+    remitentePrimerApellido: { etiqueta: 'Primer apellido de quien realiza la solicitud' },
+    remitenteCargo: { etiqueta: 'Cargo de quien realiza la solicitud' },
+    remitenteCampus: { etiqueta: 'Campus de quien realiza la solicitud' },
+    remitenteUnidadAdministrativa: { etiqueta: 'Unidad administrativa de quien realiza la solicitud' },
+    remitenteUnidadAcademica: { etiqueta: 'Unidad académica de quien realiza la solicitud' },
+    tipoDocumento: { etiqueta: 'Tipo de documento de la persona que requiere atención' },
+    numeroDocumento: { etiqueta: 'Número de documento de la persona que requiere atención', mensajes: { pattern: 'Ingrese únicamente números, sin puntos ni espacios.' } },
+    fechaNacimiento: { etiqueta: 'Fecha de nacimiento de la persona que requiere atención' },
+    primerNombre: { etiqueta: 'Primer nombre de la persona que requiere atención' },
+    primerApellido: { etiqueta: 'Primer apellido de la persona que requiere atención' },
+    identidadGenero: { etiqueta: 'Identidad de género de la persona que requiere atención' },
+    correos: { etiqueta: 'Correo electrónico de la persona que requiere atención', mensajes: { required: 'Agregue al menos un correo electrónico.' } },
+    telefonos: { etiqueta: 'Teléfono de la persona que requiere atención', mensajes: { required: 'Agregue al menos un teléfono.' } },
     descripcionHechos: { etiqueta: 'Descripción de los hechos', mensajes: { required: 'Describa los hechos para continuar.' } },
     agresorIdentificacion: { etiqueta: 'Identificación del presunto agresor', mensajes: { pattern: 'Solo números (entre 5 y 15 dígitos).' } },
     agresorPrimerNombre: { etiqueta: 'Primer nombre del presunto agresor', mensajes: { pattern: 'Solo debe contener letras.' } },
@@ -490,12 +489,6 @@ export class FormularioAcompanamientoComponent implements OnInit {
     agresorPrimerApellido: { etiqueta: 'Primer apellido del presunto agresor', mensajes: { pattern: 'Solo debe contener letras.' } },
     agresorSegundoApellido: { etiqueta: 'Segundo apellido del presunto agresor', mensajes: { pattern: 'Solo debe contener letras.' } }
   };
-
-  /** Muestra la pestaña que contiene el campo antes de que el resumen lo enfoque. */
-  revelarCampo(id: string): void {
-    if (this.acompanamientoForm.get('tipoReporte')?.value !== 'indirecta') return;
-    this.tabSeleccionada = id.startsWith('acomp-remitente') ? 0 : 1;
-  }
 
   enviarSolicitud(): void {
     if (this.errorEvidencias) {

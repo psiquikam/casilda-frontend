@@ -1,8 +1,8 @@
 <div class="form-container">
   <header class="page-header">
     <div>
-      <h1>Solicitud de acompañamiento</h1>
-      <p>Complete la información para procesar la solicitud de acompañamiento.</p>
+      <h1>Solicitud de atención</h1>
+      <p>Complete la información para procesar la solicitud de atención.</p>
     </div>
   </header>
 
@@ -11,7 +11,7 @@
       <form [formGroup]="acompanamientoForm" autocomplete="off">
 
         <!-- Resumen enfocable de errores al enviar (WCAG 3.3.1 / 3.3.3). -->
-        <app-resumen-errores [errores]="erroresEnvio" (campoSolicitado)="revelarCampo($event)" />
+        <app-resumen-errores [errores]="erroresEnvio" />
 
         <div class="top-selectors-grid">
           <div class="profile-selector">
@@ -20,13 +20,13 @@
               <div class="profile-card" [class.selected]="acompanamientoForm.get('tipoReporte')?.value === 'directa'">
                 <mat-radio-button value="directa">
                   <strong>Solicitud directa</strong>
-                  <p>La persona que solicita es quien requiere el acompañamiento.</p>
+                  <p>La persona que requiere atención se comunica directamente con Equipo de Atención.</p>
                 </mat-radio-button>
               </div>
               <div class="profile-card" [class.selected]="acompanamientoForm.get('tipoReporte')?.value === 'indirecta'">
                 <mat-radio-button value="indirecta">
                   <strong>Solicitud indirecta</strong>
-                  <p>La persona remitente reporta el caso de un tercero que requiere apoyo.</p>
+                  <p>Un tercero se comunica con Equipo de Atención para informar una situación que afecta a otra persona.</p>
                 </mat-radio-button>
               </div>
             </mat-radio-group>
@@ -59,213 +59,239 @@
         </div>
 
         @if (acompanamientoForm.get('tipoReporte')?.value === 'indirecta') {
-          <mat-tab-group animationDuration="200ms" class="form-tabs" [(selectedIndex)]="tabSeleccionada">
-            <mat-tab label="Información del remitente">
-              <div class="tab-body-padding">
-                <div class="row">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Tipo de documento</mat-label>
-                    <mat-select formControlName="remitenteTipoDocumento">
-                      @for (t of tiposDocumento; track t.id) {
-                        <mat-option [value]="t.id">{{t.nombre}}</mat-option>
+          <section class="form-section" aria-labelledby="sec-remitente">
+            <h2 id="sec-remitente" class="spyb-seccion-titulo">Información de quien realiza la solicitud</h2>
+
+                <div class="spyb-grid">
+                  <div class="spyb-campo">
+                    <app-etiqueta-campo texto="Tipo de documento" para="acomp-remitenteTipoDocumento" />
+                    <mat-form-field appearance="outline">
+                      <mat-select formControlName="remitenteTipoDocumento" id="acomp-remitenteTipoDocumento" placeholder="Seleccione una opción">
+                        @for (t of tiposDocumento; track t.id) {
+                          <mat-option [value]="t.id">{{t.nombre}}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                  <div class="spyb-campo">
+                    <app-etiqueta-campo texto="Número de documento" para="acomp-remitenteNumeroDocumento" />
+                    <mat-form-field appearance="outline">
+                      <input matInput formControlName="remitenteNumeroDocumento" id="acomp-remitenteNumeroDocumento" placeholder="Ej: 1020304050"
+                        [maxlength]="maxLongitudDocumentoRemitente"
+                        (input)="formatoDocumento($event, 'remitenteNumeroDocumento', 'remitenteTipoDocumento')"
+                        (keyup.enter)="buscarRemitente($event)">
+                      <button matSuffix mat-icon-button aria-label="Buscar a quien realiza la solicitud por documento" class="btn-search-doc" type="button"
+                        (click)="buscarRemitente($event)" [disabled]="buscandoRemitente" matTooltip="Buscar funcionario">
+                        @if (!buscandoRemitente) {
+                          <mat-icon aria-hidden="true">search</mat-icon>
+                        }
+                        @if (buscandoRemitente) {
+                          <mat-spinner diameter="18"></mat-spinner>
+                        }
+                      </button>
+                    </mat-form-field>
+                  </div>
+                  <div class="spyb-campo">
+                    <app-etiqueta-campo texto="Primer nombre" para="acomp-remitentePrimerNombre" [obligatorio]="true" />
+                    <mat-form-field appearance="outline">
+                      <input matInput formControlName="remitentePrimerNombre" placeholder="Ej: Juan" id="acomp-remitentePrimerNombre" autocomplete="given-name">
+                      @if (acompanamientoForm.get('remitentePrimerNombre')?.hasError('required')) {
+                        <mat-error>Ingrese el primer nombre</mat-error>
                       }
-                    </mat-select>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Número de documento</mat-label>
-                    <input matInput formControlName="remitenteNumeroDocumento"
-                      [maxlength]="maxLongitudDocumentoRemitente"
-                      (input)="formatoDocumento($event, 'remitenteNumeroDocumento', 'remitenteTipoDocumento')"
-                      (keyup.enter)="buscarRemitente($event)">
-                    <button matSuffix mat-icon-button aria-label="Buscar funcionario por documento" class="btn-search-doc" type="button"
-                      (click)="buscarRemitente($event)" [disabled]="buscandoRemitente" matTooltip="Buscar funcionario">
-                      @if (!buscandoRemitente) {
-                        <mat-icon aria-hidden="true">search</mat-icon>
-                      }
-                      @if (buscandoRemitente) {
-                        <mat-spinner diameter="18"></mat-spinner>
-                      }
-                    </button>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Primer nombre</mat-label>
-                    <input matInput formControlName="remitentePrimerNombre" id="acomp-remitentePrimerNombre" autocomplete="given-name">
-                    @if (acompanamientoForm.get('remitentePrimerNombre')?.hasError('required')) {
-                      <mat-error>Ingrese el primer nombre del remitente</mat-error>
-                    }
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Segundo nombre</mat-label>
-                    <input matInput formControlName="remitenteSegundoNombre" autocomplete="additional-name">
-                  </mat-form-field>
+                    </mat-form-field>
+                  </div>
+                  <div class="spyb-campo">
+                    <app-etiqueta-campo texto="Segundo nombre" para="acomp-remitenteSegundoNombre" />
+                    <mat-form-field appearance="outline">
+                      <input matInput formControlName="remitenteSegundoNombre" id="acomp-remitenteSegundoNombre" placeholder="Ej: Carlos" autocomplete="additional-name">
+                    </mat-form-field>
+                  </div>
                 </div>
-                <div class="row">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Primer apellido</mat-label>
-                    <input matInput formControlName="remitentePrimerApellido" id="acomp-remitentePrimerApellido" autocomplete="family-name">
-                    @if (acompanamientoForm.get('remitentePrimerApellido')?.hasError('required')) {
-                      <mat-error>Ingrese el primer apellido del remitente</mat-error>
-                    }
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Segundo apellido</mat-label>
-                    <input matInput formControlName="remitenteSegundoApellido">
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Cargo</mat-label>
-                    <mat-select formControlName="remitenteCargo" id="acomp-remitenteCargo">
-                      @for (c of cargos; track c.id) {
-                        <mat-option [value]="c.id">{{c.nombre}}</mat-option>
+                <div class="spyb-grid">
+                  <div class="spyb-campo">
+                    <app-etiqueta-campo texto="Primer apellido" para="acomp-remitentePrimerApellido" [obligatorio]="true" />
+                    <mat-form-field appearance="outline">
+                      <input matInput formControlName="remitentePrimerApellido" placeholder="Ej: Pérez" id="acomp-remitentePrimerApellido" autocomplete="family-name">
+                      @if (acompanamientoForm.get('remitentePrimerApellido')?.hasError('required')) {
+                        <mat-error>Ingrese el primer apellido</mat-error>
                       }
-                    </mat-select>
-                    @if (acompanamientoForm.get('remitenteCargo')?.hasError('required')) {
-                      <mat-error>Seleccione el cargo del remitente</mat-error>
-                    }
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Campus</mat-label>
-                    <mat-select formControlName="remitenteCampus" id="acomp-remitenteCampus">
-                      @for (c of campusLista; track c.id) {
-                        <mat-option [value]="c.id">{{c.nombre}}</mat-option>
+                    </mat-form-field>
+                  </div>
+                  <div class="spyb-campo">
+                    <app-etiqueta-campo texto="Segundo apellido" para="acomp-remitenteSegundoApellido" />
+                    <mat-form-field appearance="outline">
+                      <input matInput formControlName="remitenteSegundoApellido" id="acomp-remitenteSegundoApellido" placeholder="Ej: Gómez">
+                    </mat-form-field>
+                  </div>
+                  <div class="spyb-campo">
+                    <app-etiqueta-campo texto="Cargo" para="acomp-remitenteCargo" [obligatorio]="true" />
+                    <mat-form-field appearance="outline">
+                      <mat-select formControlName="remitenteCargo" placeholder="Seleccione una opción" id="acomp-remitenteCargo">
+                        @for (c of cargos; track c.id) {
+                          <mat-option [value]="c.id">{{c.nombre}}</mat-option>
+                        }
+                      </mat-select>
+                      @if (acompanamientoForm.get('remitenteCargo')?.hasError('required')) {
+                        <mat-error>Seleccione el cargo</mat-error>
                       }
-                    </mat-select>
-                    @if (acompanamientoForm.get('remitenteCampus')?.hasError('required')) {
-                      <mat-error>Seleccione el campus del remitente</mat-error>
-                    }
-                  </mat-form-field>
+                    </mat-form-field>
+                  </div>
+                  <div class="spyb-campo">
+                    <app-etiqueta-campo texto="Campus" para="acomp-remitenteCampus" [obligatorio]="true" />
+                    <mat-form-field appearance="outline">
+                      <mat-select formControlName="remitenteCampus" placeholder="Seleccione una opción" id="acomp-remitenteCampus">
+                        @for (c of campusLista; track c.id) {
+                          <mat-option [value]="c.id">{{c.nombre}}</mat-option>
+                        }
+                      </mat-select>
+                      @if (acompanamientoForm.get('remitenteCampus')?.hasError('required')) {
+                        <mat-error>Seleccione el campus</mat-error>
+                      }
+                    </mat-form-field>
+                  </div>
                 </div>
-                <div class="row">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Unidad administrativa</mat-label>
-                    <mat-select formControlName="remitenteUnidadAdministrativa" id="acomp-remitenteUnidadAdministrativa">
-                      @for (d of unidadesAdministrativas; track d.id) {
-                        <mat-option [value]="d.id">{{d.nombre}}</mat-option>
+                <div class="spyb-grid">
+                  <div class="spyb-campo">
+                    <app-etiqueta-campo texto="Unidad administrativa" para="acomp-remitenteUnidadAdministrativa" [obligatorio]="true" />
+                    <mat-form-field appearance="outline">
+                      <mat-select formControlName="remitenteUnidadAdministrativa" placeholder="Seleccione una opción" id="acomp-remitenteUnidadAdministrativa">
+                        @for (d of unidadesAdministrativas; track d.id) {
+                          <mat-option [value]="d.id">{{d.nombre}}</mat-option>
+                        }
+                      </mat-select>
+                      @if (acompanamientoForm.get('remitenteUnidadAdministrativa')?.hasError('required')) {
+                        <mat-error>Seleccione la unidad administrativa</mat-error>
                       }
-                    </mat-select>
-                    @if (acompanamientoForm.get('remitenteUnidadAdministrativa')?.hasError('required')) {
-                      <mat-error>Seleccione la unidad administrativa</mat-error>
-                    }
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Unidad académica</mat-label>
-                    <mat-select formControlName="remitenteUnidadAcademica" id="acomp-remitenteUnidadAcademica">
-                      @for (f of unidadesAcademicas; track f.id) {
-                        <mat-option [value]="f.id">{{f.nombre}}</mat-option>
+                    </mat-form-field>
+                  </div>
+                  <div class="spyb-campo">
+                    <app-etiqueta-campo texto="Unidad académica" para="acomp-remitenteUnidadAcademica" [obligatorio]="true" />
+                    <mat-form-field appearance="outline">
+                      <mat-select formControlName="remitenteUnidadAcademica" placeholder="Seleccione una opción" id="acomp-remitenteUnidadAcademica">
+                        @for (f of unidadesAcademicas; track f.id) {
+                          <mat-option [value]="f.id">{{f.nombre}}</mat-option>
+                        }
+                      </mat-select>
+                      @if (acompanamientoForm.get('remitenteUnidadAcademica')?.hasError('required')) {
+                        <mat-error>Seleccione la unidad académica</mat-error>
                       }
-                    </mat-select>
-                    @if (acompanamientoForm.get('remitenteUnidadAcademica')?.hasError('required')) {
-                      <mat-error>Seleccione la unidad académica</mat-error>
-                    }
-                  </mat-form-field>
+                    </mat-form-field>
+                  </div>
                 </div>
-              </div>
-            </mat-tab>
-            <mat-tab label="Información del solicitante">
-              <div class="tab-body-padding">
-                <ng-container *ngTemplateOutlet="camposSolicitante"></ng-container>
-              </div>
-            </mat-tab>
-          </mat-tab-group>
+          </section>
         }
 
-        @if (acompanamientoForm.get('tipoReporte')?.value === 'directa') {
-          <div class="form-section">
-            <h3 class="section-title-divider">Datos del solicitante</h3>
-            <ng-container *ngTemplateOutlet="camposSolicitante"></ng-container>
+        @if (acompanamientoForm.get('tipoReporte')?.value) {
+          <section class="form-section" aria-labelledby="sec-persona">
+            <h2 id="sec-persona" class="spyb-seccion-titulo">Información de la persona que requiere atención</h2>
+          <div class="spyb-grid">
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="Tipo de documento" para="acomp-tipoDocumento" [obligatorio]="true" />
+              <mat-form-field appearance="outline">
+                <mat-select formControlName="tipoDocumento" placeholder="Seleccione una opción" id="acomp-tipoDocumento">
+                  @for (t of tiposDocumento; track t.id) {
+                    <mat-option [value]="t.id">{{t.nombre}}</mat-option>
+                  }
+                </mat-select>
+                @if (acompanamientoForm.get('tipoDocumento')?.hasError('required')) {
+                  <mat-error>Seleccione el tipo de documento</mat-error>
+                } @else if (acompanamientoForm.get('tipoDocumento')?.hasError('tiMayorEdad')) {
+                  <mat-error>Una persona mayor de edad no puede registrarse con tarjeta de identidad</mat-error>
+                }
+              </mat-form-field>
+            </div>
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="Número de documento" para="acomp-numeroDocumento" [obligatorio]="true" />
+              <mat-form-field appearance="outline">
+                <input matInput formControlName="numeroDocumento" placeholder="Ej: 1020304050" id="acomp-numeroDocumento"
+                  [maxlength]="maxLongitudDocumentoSolicitante"
+                  (input)="formatoDocumento($event, 'numeroDocumento', 'tipoDocumento')"
+                  (keyup.enter)="buscarSolicitante($event)">
+                <button matSuffix mat-icon-button aria-label="Buscar por documento a la persona que requiere atención" class="btn-search-doc" type="button" (click)="buscarSolicitante($event)"
+                  [disabled]="buscandoSolicitante" matTooltip="Buscar persona">
+                  @if (!buscandoSolicitante) {
+                    <mat-icon aria-hidden="true">search</mat-icon>
+                  }
+                  @if (buscandoSolicitante) {
+                    <mat-spinner diameter="18"></mat-spinner>
+                  }
+                </button>
+                @if (acompanamientoForm.get('numeroDocumento')?.hasError('required')) {
+                  <mat-error>Ingrese el número de documento</mat-error>
+                } @else if (acompanamientoForm.get('numeroDocumento')?.hasError('pattern')) {
+                  <mat-error>Ingrese un documento válido, sin puntos ni espacios</mat-error>
+                } @else if (acompanamientoForm.get('numeroDocumento')?.hasError('maxlength')) {
+                  <mat-error>El documento admite máximo {{ maxLongitudDocumentoSolicitante }} caracteres</mat-error>
+                }
+              </mat-form-field>
+            </div>
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="Fecha de nacimiento" para="acomp-fechaNacimiento" />
+              <mat-form-field appearance="outline">
+                <input matInput [matDatepicker]="pickerNac" [max]="maxFechaNacimiento" formControlName="fechaNacimiento" id="acomp-fechaNacimiento">
+                <mat-datepicker-toggle matIconSuffix [for]="pickerNac"></mat-datepicker-toggle>
+                <mat-datepicker #pickerNac startView="multi-year"></mat-datepicker>
+                @if (acompanamientoForm.get('fechaNacimiento')?.hasError('fechaFutura') || acompanamientoForm.get('fechaNacimiento')?.hasError('matDatepickerMax')) {
+                  <mat-error>La fecha de nacimiento debe ser anterior a hoy</mat-error>
+                }
+              </mat-form-field>
+            </div>
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="Primer nombre" para="acomp-primerNombre" [obligatorio]="true" />
+              <mat-form-field appearance="outline">
+                <input matInput formControlName="primerNombre" placeholder="Ej: Juan" id="acomp-primerNombre">
+                @if (acompanamientoForm.get('primerNombre')?.hasError('required')) {
+                  <mat-error>Ingrese el primer nombre</mat-error>
+                }
+              </mat-form-field>
+            </div>
           </div>
-        }
 
-        <ng-template #camposSolicitante>
-          <div class="row">
-            <mat-form-field appearance="outline">
-              <mat-label>Tipo de documento</mat-label>
-              <mat-select formControlName="tipoDocumento" id="acomp-tipoDocumento">
-                @for (t of tiposDocumento; track t.id) {
-                  <mat-option [value]="t.id">{{t.nombre}}</mat-option>
+          <div class="spyb-grid">
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="Segundo nombre" para="acomp-segundoNombre" />
+              <mat-form-field appearance="outline">
+                <input matInput formControlName="segundoNombre" id="acomp-segundoNombre" placeholder="Ej: Carlos">
+              </mat-form-field>
+            </div>
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="Primer apellido" para="acomp-primerApellido" [obligatorio]="true" />
+              <mat-form-field appearance="outline">
+                <input matInput formControlName="primerApellido" placeholder="Ej: Pérez" id="acomp-primerApellido">
+                @if (acompanamientoForm.get('primerApellido')?.hasError('required')) {
+                  <mat-error>Ingrese el primer apellido</mat-error>
                 }
-              </mat-select>
-              @if (acompanamientoForm.get('tipoDocumento')?.hasError('required')) {
-                <mat-error>Seleccione el tipo de documento</mat-error>
-              } @else if (acompanamientoForm.get('tipoDocumento')?.hasError('tiMayorEdad')) {
-                <mat-error>Una persona mayor de edad no puede registrarse con tarjeta de identidad</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Número de documento</mat-label>
-              <input matInput formControlName="numeroDocumento" id="acomp-numeroDocumento"
-                [maxlength]="maxLongitudDocumentoSolicitante"
-                (input)="formatoDocumento($event, 'numeroDocumento', 'tipoDocumento')"
-                (keyup.enter)="buscarSolicitante($event)">
-              <button matSuffix mat-icon-button aria-label="Buscar solicitante por documento" class="btn-search-doc" type="button" (click)="buscarSolicitante($event)"
-                [disabled]="buscandoSolicitante" matTooltip="Buscar solicitante">
-                @if (!buscandoSolicitante) {
-                  <mat-icon aria-hidden="true">search</mat-icon>
+              </mat-form-field>
+            </div>
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="Segundo apellido" para="acomp-segundoApellido" />
+              <mat-form-field appearance="outline">
+                <input matInput formControlName="segundoApellido" id="acomp-segundoApellido" placeholder="Ej: Gómez">
+              </mat-form-field>
+            </div>
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="Identidad de género" para="acomp-identidadGenero" [obligatorio]="true" />
+              <mat-form-field appearance="outline">
+                <mat-select formControlName="identidadGenero" placeholder="Seleccione una opción" id="acomp-identidadGenero">
+                  @for (ig of identidadesGenero; track ig.id) {
+                    <mat-option [value]="ig.id">{{ig.nombre}}</mat-option>
+                  }
+                </mat-select>
+                @if (acompanamientoForm.get('identidadGenero')?.hasError('required')) {
+                  <mat-error>Seleccione la identidad de género</mat-error>
                 }
-                @if (buscandoSolicitante) {
-                  <mat-spinner diameter="18"></mat-spinner>
-                }
-              </button>
-              @if (acompanamientoForm.get('numeroDocumento')?.hasError('required')) {
-                <mat-error>Ingrese el número de documento</mat-error>
-              } @else if (acompanamientoForm.get('numeroDocumento')?.hasError('pattern')) {
-                <mat-error>Ingrese un documento válido, sin puntos ni espacios</mat-error>
-              } @else if (acompanamientoForm.get('numeroDocumento')?.hasError('maxlength')) {
-                <mat-error>El documento admite máximo {{ maxLongitudDocumentoSolicitante }} caracteres</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Fecha de nacimiento</mat-label>
-              <input matInput [matDatepicker]="pickerNac" [max]="maxFechaNacimiento" formControlName="fechaNacimiento" id="acomp-fechaNacimiento">
-              <mat-datepicker-toggle matIconSuffix [for]="pickerNac"></mat-datepicker-toggle>
-              <mat-datepicker #pickerNac startView="multi-year"></mat-datepicker>
-              @if (acompanamientoForm.get('fechaNacimiento')?.hasError('fechaFutura') || acompanamientoForm.get('fechaNacimiento')?.hasError('matDatepickerMax')) {
-                <mat-error>La fecha de nacimiento debe ser anterior a hoy</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Primer nombre</mat-label>
-              <input matInput formControlName="primerNombre" id="acomp-primerNombre">
-              @if (acompanamientoForm.get('primerNombre')?.hasError('required')) {
-                <mat-error>Ingrese el primer nombre</mat-error>
-              }
-            </mat-form-field>
-          </div>
-
-          <div class="row">
-            <mat-form-field appearance="outline">
-              <mat-label>Segundo nombre</mat-label>
-              <input matInput formControlName="segundoNombre">
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Primer apellido</mat-label>
-              <input matInput formControlName="primerApellido" id="acomp-primerApellido">
-              @if (acompanamientoForm.get('primerApellido')?.hasError('required')) {
-                <mat-error>Ingrese el primer apellido</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Segundo apellido</mat-label>
-              <input matInput formControlName="segundoApellido">
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Identidad de género</mat-label>
-              <mat-select formControlName="identidadGenero" id="acomp-identidadGenero">
-                @for (ig of identidadesGenero; track ig.id) {
-                  <mat-option [value]="ig.id">{{ig.nombre}}</mat-option>
-                }
-              </mat-select>
-              @if (acompanamientoForm.get('identidadGenero')?.hasError('required')) {
-                <mat-error>Seleccione la identidad de género</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Vínculo con la universidad</mat-label>
-              <mat-select formControlName="vinculoUniversidad" id="acomp-vinculoUniversidad">
-                @for (vinculo of vinculosUniversidad; track vinculo.id) {
-                  <mat-option [value]="vinculo.id">{{ vinculo.nombre }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+              </mat-form-field>
+            </div>
+            <div class="spyb-campo">
+              <app-etiqueta-campo texto="Vínculo con la universidad" para="acomp-vinculoUniversidad" />
+              <mat-form-field appearance="outline">
+                <mat-select formControlName="vinculoUniversidad" placeholder="Seleccione una opción" id="acomp-vinculoUniversidad">
+                  @for (vinculo of vinculosUniversidad; track vinculo.id) {
+                    <mat-option [value]="vinculo.id">{{ vinculo.nombre }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
           </div>
 
           <div class="contacto-dual-grid">
@@ -320,11 +346,13 @@
                 <p class="contact-error" role="alert">Agregue al menos un correo electrónico.</p>
               }
               <div style="margin-top: 10px; width: 100%;">
-                <mat-form-field appearance="outline" style="width: 100%;">
-                  <mat-label>Observaciones de correo</mat-label>
-                  <textarea matInput formControlName="observacionesCorreo"
-                  placeholder="Observaciones adicionales sobre los correos..."></textarea>
-                </mat-form-field>
+                <div class="spyb-campo">
+                  <app-etiqueta-campo texto="Observaciones de correo" para="acomp-observacionesCorreo" />
+                  <mat-form-field appearance="outline">
+                    <textarea matInput formControlName="observacionesCorreo" id="acomp-observacionesCorreo"
+                    placeholder="Observaciones adicionales sobre los correos..."></textarea>
+                  </mat-form-field>
+                </div>
               </div>
             </div>
 
@@ -380,15 +408,18 @@
                 <p class="contact-error" role="alert">Agregue al menos un teléfono.</p>
               }
               <div style="margin-top: 10px; width: 100%;">
-                <mat-form-field appearance="outline" style="width: 100%;">
-                  <mat-label>Observaciones de teléfono</mat-label>
-                  <textarea matInput formControlName="observacionesTelefono"
-                  placeholder="Observaciones adicionales sobre los teléfonos..."></textarea>
-                </mat-form-field>
+                <div class="spyb-campo">
+                  <app-etiqueta-campo texto="Observaciones de teléfono" para="acomp-observacionesTelefono" />
+                  <mat-form-field appearance="outline">
+                    <textarea matInput formControlName="observacionesTelefono" id="acomp-observacionesTelefono"
+                    placeholder="Observaciones adicionales sobre los teléfonos..."></textarea>
+                  </mat-form-field>
+                </div>
               </div>
             </div>
           </div>
-        </ng-template>
+          </section>
+        }
 
         <!-- Secciones adicionales incorporadas del Reporte Anónimo (Pasos 3, 4 y 5) -->
         @if (acompanamientoForm.get('tipoReporte')?.value) {
@@ -423,9 +454,9 @@
 
                 @if (acompanamientoForm.get('tipoLugar')?.value === 'interno') {
                   <div class="location-details-box">
-                    <div class="grid-form">
-                      <div class="form-field-group">
-                        <label class="form-field-label" for="acomp-sedeCampus">Campus</label>
+                    <div class="spyb-grid">
+                      <div class="spyb-campo">
+                        <app-etiqueta-campo texto="Campus" para="acomp-sedeCampus" />
                         <mat-form-field appearance="outline" class="full-width">
                           <mat-select formControlName="sedeCampus" id="acomp-sedeCampus" placeholder="Seleccione un campus">
                             @for (campus of campusLista; track campus.id) {
@@ -435,22 +466,22 @@
                         </mat-form-field>
                       </div>
 
-                      <div class="form-field-group">
-                        <label class="form-field-label" for="acomp-facultad">Facultad</label>
+                      <div class="spyb-campo">
+                        <app-etiqueta-campo texto="Facultad" para="acomp-facultad" />
                         <mat-form-field appearance="outline" class="full-width">
                           <input matInput formControlName="facultad" id="acomp-facultad" placeholder="Ej: Facultad de Medicina, Ingeniería, etc.">
                         </mat-form-field>
                       </div>
 
-                      <div class="form-field-group">
-                        <label class="form-field-label" for="acomp-bloque">Bloque</label>
+                      <div class="spyb-campo">
+                        <app-etiqueta-campo texto="Bloque" para="acomp-bloque" />
                         <mat-form-field appearance="outline" class="full-width">
                           <input matInput formControlName="bloque" id="acomp-bloque" placeholder="Ej: Bloque 12, Bloque 22, etc.">
                         </mat-form-field>
                       </div>
 
-                      <div class="form-field-group">
-                        <label class="form-field-label" for="acomp-espacio">Espacio específico</label>
+                      <div class="spyb-campo">
+                        <app-etiqueta-campo texto="Espacio específico" para="acomp-espacio" />
                         <mat-form-field appearance="outline" class="full-width">
                           <input matInput formControlName="espacio" id="acomp-espacio" placeholder="Ej: Aula 201, Cafetería central, Coliseo, etc.">
                         </mat-form-field>
@@ -460,17 +491,9 @@
                   </div>
                 } @else if (acompanamientoForm.get('tipoLugar')?.value === 'externo') {
                   <div class="location-details-box">
-                    <div class="grid-form">
-                      <div class="form-field-group full-width-cell">
-                        <label class="form-field-label" for="acomp-lugarDetalleExterno">
-                          Descripción del lugar externo
-                          <button type="button"
-                                  class="help-tooltip-trigger"
-                                  matTooltip="Indique detalles o referencias que faciliten individualizar el sitio o plataforma externa."
-                                  matTooltipClass="casilda-help-tooltip"
-                                  (click)="$event.stopPropagation()"
-                                  aria-label="Ayuda sobre lugar externo">?</button>
-                        </label>
+                    <div class="spyb-grid">
+                      <div class="spyb-campo col-span-full">
+                        <app-etiqueta-campo texto="Descripción del lugar externo" para="acomp-lugarDetalleExterno" ayuda="Indique detalles o referencias que faciliten individualizar el sitio o plataforma externa." />
                         <mat-form-field appearance="outline" class="full-width">
                           <input matInput formControlName="lugarDetalleExterno" id="acomp-lugarDetalleExterno" placeholder="Ej: Vía pública cerca al campus, entorno virtual / redes sociales, residencia, etc.">
                         </mat-form-field>
@@ -498,10 +521,9 @@
               </div>
               <p class="selector-subtitle">Describa libremente la situación, indicando circunstancias de tiempo, modo y lugar:</p>
 
-              <div class="form-field-group">
+              <div class="spyb-campo">
                 <mat-form-field appearance="outline" class="full-width compact-desc-field">
-                  <mat-label>Descripción de los hechos</mat-label>
-                  <textarea matInput formControlName="descripcionHechos" id="acomp-descripcionHechos" rows="3" placeholder="Detalles de la situación ocurrida..."></textarea>
+                  <textarea matInput formControlName="descripcionHechos" id="acomp-descripcionHechos" aria-label="Descripción de los hechos" rows="3" placeholder="Detalles de la situación ocurrida..."></textarea>
                   @if (acompanamientoForm.get('descripcionHechos')?.hasError('required')) {
                     <mat-error>Describa los hechos para continuar</mat-error>
                   }
@@ -518,17 +540,9 @@
             </h3>
             <p class="selector-subtitle">Si conoce información de la persona señalada o presunto agresor, regístrela a continuación:</p>
 
-            <div class="grid-agresor">
-              <div class="form-field-group">
-                <label class="form-field-label" for="acomp-agresorIdentificacion">
-                  Identificación
-                  <button type="button"
-                          class="help-tooltip-trigger"
-                          matTooltip="Documento de identidad si lo conoce (cédula, TI, etc.). Solo números entre 5 y 15 dígitos."
-                          matTooltipClass="casilda-help-tooltip"
-                          (click)="$event.stopPropagation()"
-                          aria-label="Ayuda sobre identificación del agresor">?</button>
-                </label>
+            <div class="spyb-grid">
+              <div class="spyb-campo">
+                <app-etiqueta-campo texto="Identificación" para="acomp-agresorIdentificacion" ayuda="Documento de identidad si lo conoce (cédula, TI, etc.). Solo números entre 5 y 15 dígitos." />
                 <mat-form-field appearance="outline" class="full-width">
                   <input matInput formControlName="agresorIdentificacion" id="acomp-agresorIdentificacion" inputmode="numeric" autocomplete="off" placeholder="Ej: 1020304050">
                   @if (acompanamientoForm.get('agresorIdentificacion')?.hasError('pattern')) {
@@ -537,8 +551,8 @@
                 </mat-form-field>
               </div>
 
-              <div class="form-field-group">
-                <label class="form-field-label" for="acomp-agresorPrimerNombre">Primer nombre</label>
+              <div class="spyb-campo">
+                <app-etiqueta-campo texto="Primer nombre" para="acomp-agresorPrimerNombre" />
                 <mat-form-field appearance="outline" class="full-width">
                   <input matInput formControlName="agresorPrimerNombre" id="acomp-agresorPrimerNombre" placeholder="Ej: Juan" autocomplete="off">
                   @if (acompanamientoForm.get('agresorPrimerNombre')?.hasError('pattern')) {
@@ -547,8 +561,8 @@
                 </mat-form-field>
               </div>
 
-              <div class="form-field-group">
-                <label class="form-field-label" for="acomp-agresorSegundoNombre">Segundo nombre</label>
+              <div class="spyb-campo">
+                <app-etiqueta-campo texto="Segundo nombre" para="acomp-agresorSegundoNombre" />
                 <mat-form-field appearance="outline" class="full-width">
                   <input matInput formControlName="agresorSegundoNombre" id="acomp-agresorSegundoNombre" placeholder="Ej: Carlos" autocomplete="off">
                   @if (acompanamientoForm.get('agresorSegundoNombre')?.hasError('pattern')) {
@@ -557,8 +571,8 @@
                 </mat-form-field>
               </div>
 
-              <div class="form-field-group">
-                <label class="form-field-label" for="acomp-agresorPrimerApellido">Primer apellido</label>
+              <div class="spyb-campo">
+                <app-etiqueta-campo texto="Primer apellido" para="acomp-agresorPrimerApellido" />
                 <mat-form-field appearance="outline" class="full-width">
                   <input matInput formControlName="agresorPrimerApellido" id="acomp-agresorPrimerApellido" placeholder="Ej: Pérez" autocomplete="off">
                   @if (acompanamientoForm.get('agresorPrimerApellido')?.hasError('pattern')) {
@@ -567,8 +581,8 @@
                 </mat-form-field>
               </div>
 
-              <div class="form-field-group">
-                <label class="form-field-label" for="acomp-agresorSegundoApellido">Segundo apellido</label>
+              <div class="spyb-campo">
+                <app-etiqueta-campo texto="Segundo apellido" para="acomp-agresorSegundoApellido" />
                 <mat-form-field appearance="outline" class="full-width">
                   <input matInput formControlName="agresorSegundoApellido" id="acomp-agresorSegundoApellido" placeholder="Ej: Gómez" autocomplete="off">
                   @if (acompanamientoForm.get('agresorSegundoApellido')?.hasError('pattern')) {
@@ -577,16 +591,8 @@
                 </mat-form-field>
               </div>
 
-              <div class="form-field-group">
-                <label class="form-field-label" for="acomp-agresorVinculoUniversidad">
-                  Vínculo con la universidad
-                  <button type="button"
-                          class="help-tooltip-trigger"
-                          matTooltip="Relación institucional de la persona señalada con la UdeA."
-                          matTooltipClass="casilda-help-tooltip"
-                          (click)="$event.stopPropagation()"
-                          aria-label="Ayuda sobre vínculo con la universidad">?</button>
-                </label>
+              <div class="spyb-campo">
+                <app-etiqueta-campo texto="Vínculo con la universidad" para="acomp-agresorVinculoUniversidad" ayuda="Relación institucional de la persona señalada con la UdeA." />
                 <mat-form-field appearance="outline" class="full-width">
                   <mat-select formControlName="agresorVinculoUniversidad" id="acomp-agresorVinculoUniversidad" placeholder="Seleccione el vínculo">
                     @for (vinculo of vinculosUniversidad; track vinculo.id) {
@@ -597,24 +603,16 @@
               </div>
 
               @if (esOtroVinculoAgresorUniversidad) {
-                <div class="form-field-group full-width-cell">
-                  <label class="form-field-label" for="acomp-agresorOtroVinculoUniversidad">¿Cuál vínculo con la universidad?</label>
+                <div class="spyb-campo col-span-full">
+                  <app-etiqueta-campo texto="¿Cuál vínculo con la universidad?" para="acomp-agresorOtroVinculoUniversidad" />
                   <mat-form-field appearance="outline" class="full-width">
                     <input matInput formControlName="agresorOtroVinculoUniversidad" id="acomp-agresorOtroVinculoUniversidad" placeholder="Especifique el vínculo con la universidad">
                   </mat-form-field>
                 </div>
               }
 
-              <div class="form-field-group">
-                <label class="form-field-label" for="acomp-agresorVinculoVictima">
-                  Vínculo con la víctima
-                  <button type="button"
-                          class="help-tooltip-trigger"
-                          matTooltip="Relación interpersonal o académica entre el presunto agresor y la víctima."
-                          matTooltipClass="casilda-help-tooltip"
-                          (click)="$event.stopPropagation()"
-                          aria-label="Ayuda sobre vínculo con la víctima">?</button>
-                </label>
+              <div class="spyb-campo">
+                <app-etiqueta-campo texto="Vínculo con la víctima" para="acomp-agresorVinculoVictima" ayuda="Relación interpersonal o académica entre el presunto agresor y la víctima." />
                 <mat-form-field appearance="outline" class="full-width">
                   <mat-select formControlName="agresorVinculoVictima" id="acomp-agresorVinculoVictima" placeholder="Seleccione el vínculo">
                     @for (vinculo of vinculosAgresorVictima; track vinculo.id) {
@@ -625,24 +623,16 @@
               </div>
 
               @if (esOtroVinculoAgresorVictima) {
-                <div class="form-field-group full-width-cell">
-                  <label class="form-field-label" for="acomp-agresorOtroVinculoVictima">¿Cuál vínculo con la víctima?</label>
+                <div class="spyb-campo col-span-full">
+                  <app-etiqueta-campo texto="¿Cuál vínculo con la víctima?" para="acomp-agresorOtroVinculoVictima" />
                   <mat-form-field appearance="outline" class="full-width">
                     <input matInput formControlName="agresorOtroVinculoVictima" id="acomp-agresorOtroVinculoVictima" placeholder="Especifique la relación con la víctima">
                   </mat-form-field>
                 </div>
               }
 
-              <div class="form-field-group">
-                <label class="form-field-label" for="acomp-agresorCorreo">
-                  Correo o información adicional
-                  <button type="button"
-                          class="help-tooltip-trigger"
-                          matTooltip="Correo electrónico, dependencia donde labora, apodo u otros datos de identificación."
-                          matTooltipClass="casilda-help-tooltip"
-                          (click)="$event.stopPropagation()"
-                          aria-label="Ayuda sobre información adicional del presunto agresor">?</button>
-                </label>
+              <div class="spyb-campo">
+                <app-etiqueta-campo texto="Correo o información adicional" para="acomp-agresorCorreo" ayuda="Correo electrónico, dependencia donde labora, apodo u otros datos de identificación." />
                 <mat-form-field appearance="outline" class="full-width">
                   <input matInput formControlName="agresorCorreo" id="acomp-agresorCorreo" placeholder="Ej: correo, dependencia o apodo" autocomplete="off">
                 </mat-form-field>
