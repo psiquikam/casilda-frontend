@@ -1,5 +1,7 @@
 <div class="remisiones">
-  <h1>Remisiones de Seguridad</h1>
+  @if (!incrustado()) {
+    <h1>Remisiones de Seguridad</h1>
+  }
   <p class="ayuda">Personas que Seguridad a Personas y Bienes remitió a su área.</p>
 
   @if (cargando()) {

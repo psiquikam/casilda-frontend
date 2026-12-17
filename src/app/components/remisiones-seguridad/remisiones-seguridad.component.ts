@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -30,6 +30,9 @@ export interface RemisionRecibidaDto {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RemisionesSeguridadComponent {
+  /** Dentro de la Bandeja de reparto la vista ya tiene su título. */
+  readonly incrustado = input(false);
+
   private readonly api = inject(SpybApiClient);
   private readonly notificacion = inject(NotificacionService);
 

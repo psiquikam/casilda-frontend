@@ -13,6 +13,14 @@
     <button mat-tab-link type="button" [active]="vista === 'reportes'" (click)="vista = 'reportes'">
       Reportes
     </button>
+    @if (authService.puedeVerDerivacionesRecibidas()) {
+      <button mat-tab-link type="button" [active]="vista === 'linea-alma'" (click)="vista = 'linea-alma'">
+        De Línea Alma
+      </button>
+      <button mat-tab-link type="button" [active]="vista === 'seguridad'" (click)="vista = 'seguridad'">
+        De Seguridad
+      </button>
+    }
   </nav>
 
   <mat-tab-nav-panel #panel>
@@ -28,6 +36,10 @@
     </div>
     @if (vista === 'reportes') {
       <app-reportes-recibidos />
+    } @else if (vista === 'linea-alma') {
+      <app-derivaciones-linea-alma />
+    } @else if (vista === 'seguridad') {
+      <app-remisiones-seguridad [incrustado]="true" />
     }
   </mat-tab-nav-panel>
 </div>

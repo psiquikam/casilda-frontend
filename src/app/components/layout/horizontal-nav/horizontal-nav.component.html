@@ -86,18 +86,6 @@
             <span>Bandeja de reparto</span>
           </a>
         }
-        @if (auth.puedeVerDerivacionesRecibidas()) {
-          <a mat-menu-item routerLink="/derivaciones-linea-alma" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
-            <mat-icon aria-hidden="true">call_received</mat-icon>
-            <span>Derivaciones de Línea Alma</span>
-          </a>
-        }
-        @if (auth.puedeVerDerivacionesRecibidas()) {
-          <a mat-menu-item routerLink="/remisiones-seguridad" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
-            <mat-icon aria-hidden="true">security</mat-icon>
-            <span>Remisiones de Seguridad</span>
-          </a>
-        }
         @if (features.assignmentsPrototype && auth.hasAnyRole(['ADMIN', 'COORDINADOR', 'PROFESIONAL'])) {
           <a mat-menu-item routerLink="/mis-asignaciones" routerLinkActive="hnav-menu-item--active" ariaCurrentWhenActive="page">
             <mat-icon aria-hidden="true">assignment_ind</mat-icon>
@@ -347,20 +335,6 @@
                   class="hnav-mobile-item" (click)="closeMobileMenu()">
                   <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">move_to_inbox</mat-icon>
                   <span class="hnav-mobile-item__text">Bandeja de reparto</span>
-                </a>
-              }
-              @if (auth.puedeVerDerivacionesRecibidas()) {
-                <a routerLink="/derivaciones-linea-alma" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
-                  class="hnav-mobile-item" (click)="closeMobileMenu()">
-                  <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">call_received</mat-icon>
-                  <span class="hnav-mobile-item__text">Derivaciones de Línea Alma</span>
-                </a>
-              }
-              @if (auth.puedeVerDerivacionesRecibidas()) {
-                <a routerLink="/remisiones-seguridad" routerLinkActive="hnav-mobile-item--active" ariaCurrentWhenActive="page"
-                  class="hnav-mobile-item" (click)="closeMobileMenu()">
-                  <mat-icon class="hnav-mobile-item__icon" aria-hidden="true">security</mat-icon>
-                  <span class="hnav-mobile-item__text">Remisiones de Seguridad</span>
                 </a>
               }
               @if (features.assignmentsPrototype && auth.hasAnyRole(['ADMIN', 'COORDINADOR', 'PROFESIONAL'])) {

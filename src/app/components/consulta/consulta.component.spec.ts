@@ -102,4 +102,16 @@ describe('ConsultaComponent', () => {
     expect(raiz.querySelector('app-reportes-recibidos')).not.toBeNull();
     expect(raiz.querySelector('table')?.closest('[hidden]')).not.toBeNull();
   });
+
+  it('solo ofrece las pestañas de Línea Alma y Seguridad a quien el servidor se las entrega', () => {
+    const textos = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button[mat-tab-link]'))
+      .map((b) => b.textContent?.trim());
+    const permiso = spyOn(component.authService, 'puedeVerDerivacionesRecibidas').and.returnValue(false);
+    fixture.detectChanges();
+    expect(textos()).toEqual(['Solicitudes', 'Reportes']);
+
+    permiso.and.returnValue(true);
+    fixture.detectChanges();
+    expect(textos()).toEqual(['Solicitudes', 'Reportes', 'De Línea Alma', 'De Seguridad']);
+  });
 });

@@ -63,8 +63,6 @@ export class SidebarComponent implements OnInit {
     } else if (
       url.includes('/solicitud-acompanamiento') ||
       url.includes('/consulta') ||
-      url.includes('/derivaciones-linea-alma') ||
-      url.includes('/remisiones-seguridad') ||
       url.includes('/detalle-acompanamiento') ||
       url.includes('/cita') ||
       url.includes('/registro-caso') ||

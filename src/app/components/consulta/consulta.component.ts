@@ -2,6 +2,8 @@ import { Component, OnInit, AfterViewInit, ViewChild, inject } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatTabsModule } from '@angular/material/tabs';
+import { DerivacionesLineaAlmaComponent } from '../derivaciones-linea-alma/derivaciones-linea-alma.component';
+import { RemisionesSeguridadComponent } from '../remisiones-seguridad/remisiones-seguridad.component';
 import { ReportesRecibidosComponent } from '../reportes-recibidos/reportes-recibidos.component';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,7 +31,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 @Component({
     selector: 'app-consulta',
     imports: [
-        CommonModule, FormsModule, MatTabsModule, ReportesRecibidosComponent, MatTableModule,
+        CommonModule, FormsModule, MatTabsModule, ReportesRecibidosComponent, DerivacionesLineaAlmaComponent,
+        RemisionesSeguridadComponent, MatTableModule,
         MatButtonModule, MatIconModule, MatChipsModule, MatCardModule,
         MatInputModule, MatFormFieldModule, MatDialogModule, MatPaginatorModule, FiltroColumnaDirective,
         MatSelectModule, MatTooltipModule
@@ -48,12 +51,12 @@ export class ConsultaComponent implements OnInit, AfterViewInit {
   private readonly notificacion = inject(NotificacionService);
 
   private solicitudService = inject(SolicitudService);
-  private authService = inject(AuthService);
+  readonly authService = inject(AuthService);
   private router = inject(Router);
 
   constructor(private dialog: MatDialog) { }
 
-  vista: 'solicitudes' | 'reportes' = 'solicitudes';
+  vista: 'solicitudes' | 'reportes' | 'linea-alma' | 'seguridad' = 'solicitudes';
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 

@@ -137,12 +137,6 @@ export const routes: Routes = [
     loadComponent: () => import('./components/remisiones-seguridad/remisiones-seguridad.component').then((m) => m.RemisionesSeguridadComponent)
   },
   {
-    path: 'derivaciones-linea-alma',
-    title: 'Derivaciones de Línea Alma',
-    canActivate: [() => inject(AuthService).puedeVerDerivacionesRecibidas() || inject(Router).parseUrl('/inicio')],
-    loadComponent: () => import('./components/derivaciones-linea-alma/derivaciones-linea-alma.component').then((m) => m.DerivacionesLineaAlmaComponent)
-  },
-  {
     path: 'mis-asignaciones',
     title: 'Bandeja de contacto',
     canMatch: [featureCapabilityGuard],
