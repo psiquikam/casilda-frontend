@@ -40,6 +40,7 @@ const seguridadSimulada = Object.fromEntries(
 export const environment = {
   ...produccion,
   seguridadPyB: {
+    pantallas: { medidas: true, ordenes: true, camaras: true, indicadores: true },
     mocks: seguridadSimulada
   },
   lineaAlma: {

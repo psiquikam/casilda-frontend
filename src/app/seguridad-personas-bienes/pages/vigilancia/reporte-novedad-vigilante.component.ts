@@ -32,6 +32,7 @@ import { ControlDocumento, fechaNoFutura, hoyLocal, textoRequerido, validadoresC
 import { CrearRegistroSeguridadRequest } from '../../models/spyb-dtos';
 
 import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
+import { mensajeDelServidor } from '../../shared/mensaje-servidor';
 
 @Component({
   selector: 'app-reporte-novedad-vigilante',
@@ -234,9 +235,9 @@ export class ReporteNovedadVigilanteComponent {
           this.form.reset();
         }
       },
-      error: () => {
+      error: (error) => {
         this.guardando = false;
-        this.snackBar.open('Error al radicar el reporte', 'Cerrar', { duration: 4000 });
+        this.snackBar.open(mensajeDelServidor(error, 'No se pudo radicar el reporte.'), 'Cerrar', { duration: 9000 });
       }
     });
   }

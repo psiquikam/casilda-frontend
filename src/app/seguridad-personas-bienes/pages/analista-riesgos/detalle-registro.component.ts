@@ -29,6 +29,8 @@ import { textoRequerido } from '../../shared/spyb-validadores';
 import { AuthService } from '../../../services/auth.service';
 
 import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
+import { mensajeDelServidor } from '../../shared/mensaje-servidor';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-detalle-registro',
@@ -106,6 +108,8 @@ export class DetalleRegistroComponent implements OnInit {
   }
 
   /** Coordinación consulta, pero el servidor solo deja decidir al analista y observar a analista y Central. */
+  protected readonly pantallas = environment.seguridadPyB.pantallas;
+
   get soloLectura(): boolean {
     return this.auth.isSpbCoordinacion();
   }
@@ -117,7 +121,7 @@ export class DetalleRegistroComponent implements OnInit {
         this.registro = res;
         this.cargando = false;
         this.analista.obtenerSugerenciasCasos(res.persona.numeroDocumento).subscribe({ next: (s) => (this.sugerencias = s), error: () => (this.sugerencias = []) });
-        this.acompanamiento.listarInformes(res.id).subscribe({ next: (i) => (this.informes = i), error: () => (this.informes = []) });
+        if (this.pantallas.ordenes) this.acompanamiento.listarInformes(res.id).subscribe({ next: (i) => (this.informes = i), error: () => (this.informes = []) });
       },
       error: () => {
         this.cargando = false;
@@ -140,9 +144,9 @@ export class DetalleRegistroComponent implements OnInit {
         this.formObservacion.reset({ texto: '' });
         this.snackBar.open('Observación agregada. Las anteriores se conservan.', 'Aceptar', { duration: 4000 });
       },
-      error: () => {
+      error: (error) => {
         this.guardandoObservacion = false;
-        this.snackBar.open('No se pudo guardar la observación. Intente de nuevo.', 'Cerrar', { duration: 5000 });
+        this.snackBar.open(mensajeDelServidor(error, 'No se pudo guardar la observación. Intente de nuevo.'), 'Cerrar', { duration: 9000 });
       }
     });
   }
@@ -181,9 +185,9 @@ export class DetalleRegistroComponent implements OnInit {
           { duration: 5000 }
         );
       },
-      error: () => {
+      error: (error) => {
         this.creandoCaso = false;
-        this.snackBar.open('No se pudo crear el caso. Intente de nuevo.', 'Cerrar', { duration: 5000 });
+        this.snackBar.open(mensajeDelServidor(error, 'No se pudo crear el caso. Intente de nuevo.'), 'Cerrar', { duration: 9000 });
       }
     });
   }

@@ -95,6 +95,8 @@ export const environment = {
    * el resto sigue simulado hasta que Backend lo cree (ver `docs/contratos/seguridad-personas-bienes/README.md`).
    */
   seguridadPyB: {
+    /** Pantallas que se ofrecen. En producción se ocultan las que Backend aún no implementa. */
+    pantallas: { medidas: true, ordenes: true, camaras: true, indicadores: true },
     mocks: {
       // Sin manejadores propios: los catálogos de SPyB son constantes del front.
       catalogos: false,

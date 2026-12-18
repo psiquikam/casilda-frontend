@@ -8,10 +8,12 @@
       </p>
     </div>
     <div class="bandeja__acciones">
+      @if (pantallas.ordenes) {
       <button type="button" class="boton boton--primario" (click)="emitirOrden()">
         <mat-icon aria-hidden="true">transfer_within_a_station</mat-icon>
         Emitir orden de acompañamiento
       </button>
+      }
       <span class="boton boton--secundario">
         <mat-icon aria-hidden="true">phone_in_talk</mat-icon>
         Línea de emergencia 219-64-19
@@ -22,6 +24,7 @@
   <app-spyb-aviso-demo />
 
   <mat-tab-group animationDuration="200ms" class="central-tabs" mat-stretch-tabs="false">
+    @if (pantallas.medidas) {
     <!-- PESTAÑA 1: CONSULTA DE MEDIDAS ACTIVAS -->
     <mat-tab>
       <ng-template mat-tab-label>
@@ -111,10 +114,12 @@
                             <strong>Condiciones operativas:</strong> {{ m.condiciones }}
                           </p>
                           <div class="medida-actions">
+                            @if (pantallas.ordenes) {
                             <button mat-flat-button color="accent" (click)="generarOrdenDesdeMedida(m)">
                               <mat-icon>transfer_within_a_station</mat-icon>
                               Emitir orden de acompañamiento inmediata
                             </button>
+                            }
                           </div>
                         </div>
                       }
@@ -140,6 +145,7 @@
         </mat-card>
       </div>
     </mat-tab>
+    }
 
     <!-- PESTAÑA 2: REGISTRO DE RECEPCIÓN (219-64-19 / Presencial) -->
     <mat-tab>
@@ -359,6 +365,9 @@
                     Enviar este caso a Línea Alma para contención psicológica
                   </mat-slide-toggle>
                 </div>
+                @if (!formRecepcion.get('autorizaActivacionRuta')?.value) {
+                  <p class="consentimiento-nota">Para enviarlo, la persona debe autorizar la Ruta Violeta.</p>
+                }
                 @if (formRecepcion.get('enviarALineaAlma')?.value) {
                   <div class="spyb-campo full-width">
                     <label class="spyb-campo__etiqueta" for="spyb-motivoLineaAlma">Motivo del envío a Línea Alma <span class="required-star">*</span></label>

@@ -30,12 +30,16 @@
             <button mat-stroked-button color="warn" (click)="abrirModalSubsanar()">
               <mat-icon>assignment_late</mat-icon> Subsanación
             </button>
+            @if (pantallas.ordenes) {
             <button mat-flat-button color="primary" (click)="abrirModalNuevaOrden()">
               <mat-icon>transfer_within_a_station</mat-icon> Orden acompañamiento
             </button>
+            }
+            @if (pantallas.camaras) {
             <button mat-stroked-button (click)="abrirModalCamara()">
               <mat-icon>videocam</mat-icon> Cámaras
             </button>
+            }
             <button mat-stroked-button (click)="abrirModalRemision()">
               <mat-icon>send</mat-icon> Remitir
             </button>
@@ -272,6 +276,7 @@
           </div>
         }
 
+        @if (pantallas.ordenes) {
         <!-- BLOQUE 7: INFORMES DE ACOMPAÑAMIENTO (lectura) -->
         <div class="seccion-bloque">
           <h3><mat-icon>transfer_within_a_station</mat-icon> Informes de acompañamiento</h3>
@@ -288,6 +293,7 @@
             }
           }
         </div>
+        }
       </mat-card-content>
     </mat-card>
   </div>

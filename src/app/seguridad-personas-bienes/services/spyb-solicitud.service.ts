@@ -21,6 +21,8 @@ export interface SolicitudSpybRequest extends Omit<SolicitudAcompanamientoReques
     correo?: string | null;
     telefono?: string | null;
   }) | null;
+  /** Marca la solicitud como radicada desde Seguridad cuando quien radica es ADMIN. */
+  radicadaDesdeSeguridad?: boolean;
   canalVirtual?: 'CORREO' | 'WHATSAPP' | null;
   contactoVirtualCorreo?: string | null;
   contactoVirtualTelefono?: string | null;
@@ -72,7 +74,9 @@ export class SpybSolicitudService {
   }
 
   crearAcompanamiento(request: SolicitudSpybRequest): Observable<SolicitudAcompanamientoResponse> {
-    if (!this.simulado) return this.solicitudes.crearAcompanamiento(request as unknown as SolicitudAcompanamientoRequest);
+    if (!this.simulado) {
+      return this.solicitudes.crearAcompanamiento({ ...request, radicadaDesdeSeguridad: true } as unknown as SolicitudAcompanamientoRequest);
+    }
 
     this.consecutivo += 1;
     // La solicitud llega a la bandeja del analista y a la de la Central, con quien la registró.

@@ -1,4 +1,5 @@
 import { MensajeErrorPipe } from '../shared/mensaje-error.pipe';
+import { mensajeDelServidor } from '../shared/mensaje-servidor';
 import { textoRequerido } from '../shared/spyb-validadores';
 import { Component, inject } from '@angular/core';
 
@@ -44,6 +45,15 @@ export interface ModalRemisionSpybData {
         Generar remisión para la actuación <strong>{{ data.registro.consecutivo }}</strong>.
       </p>
     
+      @if (!autorizaRuta) {
+        <p role="note">
+          No se puede remitir a Línea Alma ni al Equipo de atención: la persona no autorizó activar la Ruta Violeta en esta actuación.
+        </p>
+      }
+      @if (errorEnvio) {
+        <p class="spyb-error" role="alert">{{ errorEnvio }}</p>
+      }
+
       <form [formGroup]="form">
         <div  class="spyb-campo full-width">
 <label class="spyb-campo__etiqueta" for="spyb-destino">Destino de la remisión <span class="required-star">*</span> <button type="button" class="help-tooltip-trigger" matTooltip="Equipo de atención, Línea Alma, UAD o una entidad externa." matTooltipClass="casilda-help-tooltip" (click)="$event.stopPropagation()" aria-label="Ayuda sobre destino de la remisión">?</button></label>
@@ -126,7 +136,12 @@ export class ModalRemisionSpybComponent {
   private readonly remisionesService = inject(SpybRemisionesService);
   private readonly dialogRef = inject(MatDialogRef<ModalRemisionSpybComponent>);
 
-  destinos = CATALOGO_DESTINOS_REMISION;
+  /** El servidor solo remite a las rutas de atención si la persona autorizó activar la Ruta Violeta. */
+  readonly autorizaRuta = this.data.registro.consentimientoRutaVioleta?.autorizaActivacionRuta === true;
+  destinos = CATALOGO_DESTINOS_REMISION.filter(
+    (d) => this.autorizaRuta || (d.codigo !== 'LINEA_ALMA' && d.codigo !== 'EQUIPO_ATENCION')
+  );
+  errorEnvio = '';
   guardando = false;
 
   form: FormGroup = this.fb.group({
@@ -154,6 +169,7 @@ export class ModalRemisionSpybComponent {
   confirmar(): void {
     if (this.form.invalid) return;
     this.guardando = true;
+    this.errorEnvio = '';
     const req: CrearRemisionSeguridadRequest = {
       idRegistroSeguridad: this.data.registro.id,
       idCaso: this.data.registro.idCaso,
@@ -165,7 +181,10 @@ export class ModalRemisionSpybComponent {
     };
     this.remisionesService.crearRemision(req).subscribe({
       next: (res) => this.dialogRef.close(res),
-      error: () => (this.guardando = false)
+      error: (error) => {
+        this.guardando = false;
+        this.errorEnvio = mensajeDelServidor(error, 'No se pudo emitir la remisión.');
+      }
     });
   }
 }

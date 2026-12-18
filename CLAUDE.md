@@ -877,6 +877,16 @@ contrato del backend v1.3. **Nada se probó contra un servidor desplegado.**
   justificación del inhibitorio obligatoria y ADMIN en `x-roles`. La auditoría del 2026-11-14 queda marcada como histórica.
 - **Verificación:** 1203 pruebas en verde, build de producción y lint sin errores en el código versionado.
 
+### 2026-12-18 — ADMIN puede hacer todo y correcciones de Seguridad a personas y bienes
+Rama `fix/12/038/casilda/admin-acceso-total-spyb` (front) y `fix/12/038/casilda/admin-acceso-total` (backend). Causa de las fallas en la
+demostración: con ADMIN el servidor respondía `403` al asignar, observar, vincular, crear caso, cerrar y pedir subsanación.
+
+- **Regla de negocio:** ADMIN puede hacer todo. El backend lo aplica en `DynamicEndpointAuthorizationManager` (no depende de
+  `endpointrole`) y en los servicios de Seguridad; en Psicología puede liberar una novedad ajena para retomarla.
+- **Front:** se muestra el motivo real del rechazo; Línea Alma y Equipo de Atención solo se ofrecen si la persona autorizó la Ruta Violeta;
+  sin reportante de relleno; `environment.seguridadPyB.pantallas` oculta en producción medidas, órdenes, cámaras e indicadores
+  (sin servicio en el backend). La radicación envía `radicadaDesdeSeguridad` para que la de ADMIN salga en la bandeja.
+
 ### Pendiente
 0. **Fase 3 de Línea Alma (2026-12-14, iteración 2):** banderas encendidas en producción: `ordenBandeja`, `remisionEspecialistas`, `caracterizacionAmpliada`, `violencias`, `evaluacion`, `contactoEfectivo`, `controlesVioleta`, `reservaCaso`, `seguimientosEnBandeja`; apagadas: ninguna. Antes de
    desplegar: backend de la misma iteración, `update_fase3_formulario_violeta.sql`, las tres propiedades `APP_ALMA_FASE3_*`

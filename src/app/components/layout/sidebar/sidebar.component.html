@@ -238,7 +238,7 @@
                 <span class="nav-item__text">Reporte de vigilancia</span>
               </a>
             }
-            @if (auth.isAdmin() || auth.isCoordinador() || auth.isSpbAnalista() || auth.isSpbCoordinacion()) {
+            @if (indicadoresSeguridad && (auth.isAdmin() || auth.isCoordinador() || auth.isSpbAnalista() || auth.isSpbCoordinacion())) {
               <a routerLink="/seguridad/indicadores" routerLinkActive="active-item" ariaCurrentWhenActive="page" class="nav-item">
                 <mat-icon class="nav-item__icon" aria-hidden="true">bar_chart</mat-icon>
                 <span class="nav-item__text">Indicadores SPyB</span>

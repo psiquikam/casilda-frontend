@@ -38,6 +38,9 @@ import { ControlDocumento, hoyLocal, textoRequerido, validadoresCorreo, validado
 import { CrearRegistroSeguridadRequest } from '../../models/spyb-dtos';
 
 import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
+import { mensajeDelServidor } from '../../shared/mensaje-servidor';
+import { AuthService } from '../../../services/auth.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-central-monitoreo',
@@ -70,6 +73,7 @@ import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
 export class CentralMonitoreoComponent {
   @ViewChild(FormGroupDirective) private formDir?: FormGroupDirective;
 
+  private readonly auth = inject(AuthService);
   private readonly listasService = inject(ListasService);
   private readonly fb = inject(FormBuilder);
   private readonly registroService = inject(SpybRegistroService);
@@ -120,8 +124,8 @@ export class CentralMonitoreoComponent {
     correo: ['', validadoresCorreo],
     vinculoUdeAId: [null],
     // Funcionario reportante
-    cedulaReportante: ['71987654', [Validators.required]],
-    nombreReportante: ['Operador central 01', [Validators.required]],
+    cedulaReportante: ['', [Validators.required]],
+    nombreReportante: [this.auth.currentUser?.nombre ?? '', [Validators.required]],
     cargoReportante: ['Operador/a Central de monitoreo'],
     // Consentimiento Ruta Violeta
     lecturaConsentimiento: [false],
@@ -141,7 +145,21 @@ export class CentralMonitoreoComponent {
     this.vinculos = v;
   });
 
+  protected readonly pantallas = environment.seguridadPyB.pantallas;
+
   constructor() {
+    // Línea Alma solo recibe el caso si la persona autorizó activar la Ruta Violeta.
+    const autoriza = this.formRecepcion.get('autorizaActivacionRuta')!;
+    const enviar = this.formRecepcion.get('enviarALineaAlma')!;
+    enviar.disable({ emitEvent: false });
+    autoriza.valueChanges.subscribe((si: boolean) => {
+      if (si) {
+        enviar.enable({ emitEvent: false });
+      } else {
+        enviar.setValue(false);
+        enviar.disable({ emitEvent: false });
+      }
+    });
     // «Enviar a Línea Alma» pide el motivo de la remisión.
     this.formRecepcion.get('enviarALineaAlma')?.valueChanges.subscribe((envia: boolean) => {
       const motivo = this.formRecepcion.get('motivoLineaAlma');
@@ -258,12 +276,18 @@ export class CentralMonitoreoComponent {
             .crearRemision({ idRegistroSeguridad: res.id, destino: 'LINEA_ALMA', motivo: String(v.motivoLineaAlma).trim() })
             .subscribe({
               next: () => this.snackBar.open('El caso se envió a Línea Alma.', 'Aceptar', { duration: 5000 }),
-              error: () => this.snackBar.open('La actuación quedó registrada, pero no se pudo enviar a Línea Alma. Hágalo desde la bandeja.', 'Cerrar', { duration: 7000 })
+              error: (error) =>
+                this.snackBar.open(
+                  mensajeDelServidor(error, 'La actuación quedó registrada, pero no se pudo enviar a Línea Alma.'),
+                  'Cerrar',
+                  { duration: 9000 }
+                )
             });
         }
         const valoresIniciales = {
-          cedulaReportante: '71987654',
-          nombreReportante: 'Operador central 01',
+          // Quien registra sigue siendo la misma persona.
+          cedulaReportante: v.cedulaReportante,
+          nombreReportante: v.nombreReportante,
           cargoReportante: 'Operador/a central de monitoreo',
           lecturaConsentimiento: false,
           autorizaActivacionRuta: false,
@@ -275,9 +299,9 @@ export class CentralMonitoreoComponent {
           this.formRecepcion.reset(valoresIniciales);
         }
       },
-      error: () => {
+      error: (error) => {
         this.guardandoRegistro = false;
-        this.snackBar.open('Error al registrar actuación en el sistema', 'Cerrar', { duration: 4000 });
+        this.snackBar.open(mensajeDelServidor(error, 'No se pudo registrar la actuación.'), 'Cerrar', { duration: 9000 });
       }
     });
   }
