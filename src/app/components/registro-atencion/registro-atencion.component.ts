@@ -133,7 +133,8 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
   pageIndexCasos = 0;
   pageSizeCasos = 10;
   displayedColumnsTablaInicial: string[] = [
-    'expand', 'id', 'etapa', 'atenciones', 'nombre', 'documento', 'fecha', 'tipoAsignacion', 'profesional', 'acciones'
+    'expand', 'id', 'etapa', 'atenciones', 'nombre', 'documento', 'fecha',
+    'tipoAsignacion', 'profesional', 'acciones'
   ];
 
   @ViewChild(MatSort) sort?: MatSort;
@@ -390,6 +391,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         || this.rutasInternasSel.length > 0
         || this.rutasExternasSel.length > 0;
       if (!hayDatosCargados) {
+        this.consentimientoAcuerdos = null;
         return;
       }
       this.dialogoServicio.confirmar({
@@ -401,6 +403,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
           this.remisionesRegistrados = [];
           this.rutasInternasSel = [];
           this.rutasExternasSel = [];
+          this.consentimientoAcuerdos = null;
           this.atencionForm.patchValue({ rutaInternaOtraCual: '', rutaExternaOtraCual: '' });
         } else {
           this.atencionForm.get('logroAcuerdo')?.setValue('SI', { emitEvent: false });
@@ -555,24 +558,24 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       lugaresEntrevista: this.obtenerMaestro('lugares-entrevista')
     }).subscribe({
       next: (data) => {
-        this.catalogoSexos = data.sexos;
-        this.catalogoEtnias = data.etnias;
-        this.catalogoProgramas = data.programas;
-        this.catalogoIdentidadesSexuales = data.identidadesSexuales;
-        this.catalogoOrientacionesSexuales = data.orientacionesSexuales;
-        this.catalogoVinculosUdea = data.vinculosUdea;
-        this.catalogoVinculosAgresorVictima = data.vinculosAgresorVictima;
-        this.catalogoUnidadesAdministrativas = data.unidadesAdministrativas;
-        this.catalogoRegimenes = data.regimenes;
-        this.catalogoEps = data.eps;
-        this.catalogoTiposServicio = data.tiposServicio;
-        this.catalogoCampus = data.campus;
-        this.catalogoUnidadesAcademicas = data.unidadesAcademicas;
-        this.catalogoFormasOcurrencia = FORMA_OCURRENCIA.flatMap(opcion =>
+        this.catalogoSexos = ordenarOpciones(data.sexos, x => x.nombre);
+        this.catalogoEtnias = ordenarOpciones(data.etnias, x => x.nombre);
+        this.catalogoProgramas = ordenarOpciones(data.programas, x => x.nombre);
+        this.catalogoIdentidadesSexuales = ordenarOpciones(data.identidadesSexuales, x => x.nombre);
+        this.catalogoOrientacionesSexuales = ordenarOpciones(data.orientacionesSexuales, x => x.nombre);
+        this.catalogoVinculosUdea = ordenarOpciones(data.vinculosUdea, x => x.nombre);
+        this.catalogoVinculosAgresorVictima = ordenarOpciones(data.vinculosAgresorVictima, x => x.nombre);
+        this.catalogoUnidadesAdministrativas = ordenarOpciones(data.unidadesAdministrativas, x => x.nombre);
+        this.catalogoRegimenes = ordenarOpciones(data.regimenes, x => x.nombre);
+        this.catalogoEps = ordenarOpciones(data.eps, x => x.nombre);
+        this.catalogoTiposServicio = ordenarOpciones(data.tiposServicio, x => x.nombre);
+        this.catalogoCampus = ordenarOpciones(data.campus, x => x.nombre);
+        this.catalogoUnidadesAcademicas = ordenarOpciones(data.unidadesAcademicas, x => x.nombre);
+        this.catalogoFormasOcurrencia = ordenarOpciones(FORMA_OCURRENCIA.flatMap(opcion =>
           data.formasOcurrencia.filter(item => item.nombre === opcion.etiqueta)
-        );
-        this.catalogoLugaresOcurrencia = data.lugaresOcurrencia;
-        this.catalogoActividadesMisionales = data.actividadesMisionales;
+        ), x => x.nombre);
+        this.catalogoLugaresOcurrencia = ordenarOpciones(data.lugaresOcurrencia, x => x.nombre);
+        this.catalogoActividadesMisionales = ordenarOpciones(data.actividadesMisionales, x => x.nombre);
 
         this.listaSexo = this.mapNombres(data.sexos);
         this.listaEtnias = this.mapNombres(data.etnias);
@@ -585,8 +588,8 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         this.listaTipoViolencia = this.mapNombres(data.tiposViolencia);
         this.listaSubTipoViolencia = this.mapNombres(data.modalidadesPsicologicas);
         this.tiposSolicitud = this.mapNombres(data.tiposSolicitud);
-        this.listaDepartamentos = data.departamentos;
-        this.listaDepartamentosFiltrados = data.departamentos;
+        this.listaDepartamentos = ordenarOpciones(data.departamentos, x => x.nombre);
+        this.listaDepartamentosFiltrados = this.listaDepartamentos;
         this.listaRegimenSalud = this.mapNombres(data.regimenes);
         this.listaEPSRegimen = this.mapNombres(data.eps);
         this.tiposServicio = this.mapNombres(data.tiposServicio.filter(s => servicioDisponibleEnEquipoAtencion(s.nombre)));
@@ -600,19 +603,20 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
         );
         this.lugarHechos = this.mapNombres(data.lugaresOcurrencia);
         this.actividadesMisionales = this.mapNombres(data.actividadesMisionales);
-        this.catalogoEstadosCaso = data.estadosCaso;
+        this.catalogoEstadosCaso = ordenarOpciones(data.estadosCaso, x => x.nombre);
         this.estadosCaso = this.mapNombres(data.estadosCaso);
-        this.catalogoRutasInternas = data.rutasInternas;
-        this.catalogoRutasExternas = data.rutasExternas;
-        this.listaPsicologica = data.modalidadesPsicologicas;
-        this.listaFisica = data.modalidadesFisicas;
-        this.listaSexual = data.modalidadesSexuales;
-        this.listaInstitucional = data.modalidadesInstitucionales;
-        this.listaPatrimonial = data.modalidadesPatrimoniales;
-        this.listaInformatica = data.modalidadesInformaticas;
-        this.listaPrejuicio = data.modalidadesPrejuicio;
-        this.catalogoTiemposOcurridoUnidad = data.tiemposOcurridoUnidad;
-        this.listaTiemposOcurridoUnidad = data.tiemposOcurridoUnidad.map(item => item.nombre);
+        this.catalogoRutasInternas = ordenarOpciones(data.rutasInternas, x => x.nombre);
+        this.catalogoRutasExternas = ordenarOpciones(data.rutasExternas, x => x.nombre);
+        this.listaPsicologica = ordenarOpciones(data.modalidadesPsicologicas, x => x.nombre);
+        this.listaFisica = ordenarOpciones(data.modalidadesFisicas, x => x.nombre);
+        this.listaSexual = ordenarOpciones(data.modalidadesSexuales, x => x.nombre);
+        this.listaInstitucional = ordenarOpciones(data.modalidadesInstitucionales, x => x.nombre);
+        this.listaPatrimonial = ordenarOpciones(data.modalidadesPatrimoniales, x => x.nombre);
+        this.listaInformatica = ordenarOpciones(data.modalidadesInformaticas, x => x.nombre);
+        this.listaPrejuicio = ordenarOpciones(data.modalidadesPrejuicio, x => x.nombre);
+        this.catalogoTiemposOcurridoUnidad = ordenarOpciones(data.tiemposOcurridoUnidad, x => x.nombre);
+        this.listaTiemposOcurridoUnidad = ordenarOpciones(data.tiemposOcurridoUnidad, item => item.nombre)
+          .map(item => item.nombre);
         this.lugaresEntrevista = ordenarOpciones(data.lugaresEntrevista.filter(
           lugar => !lugar.nombre.toLowerCase().includes('sede posgrados')
         ), x => x.nombre);
@@ -685,6 +689,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
   private cargarMunicipiosPorDepartamento(departamentoId: number, destino: 'entrevista' | 'nacimiento' | 'residencia' | 'hechos'): void {
     this.http.get<MaestroDto[]>(`${this.maestrosUrl}/departamentos/${departamentoId}/ciudades`).subscribe({
       next: (lista) => {
+        lista = ordenarOpciones(lista, x => x.nombre);
         if (destino === 'entrevista') {
           this.municipiosEntrevista = lista;
           return;
@@ -915,6 +920,7 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       tipoDocumento: caso.tipoDocumento || '',
       tipoSolicitud: caso.tipoSolicitud || '',
       fecha: fechaCasoFormateada,
+      estadoAtencion: this.nombreEstadoAtencion(caso.estadoCaso, this.esCasoConCodigo(caso)),
       tipoAsignacion: caso.tipoAsignacion || '',
       cantidadAtenciones: caso.cantidadAtenciones ?? 0,
       estadoCaso: caso.estadoCaso || '',
@@ -953,6 +959,25 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
       grupoAtencion: caso.grupoAtencion ?? null,
       grupoAtencionManual: caso.grupoAtencionManual ?? false
     };
+  }
+
+  private nombreEstadoAtencion(estadoCaso?: string | null, tieneCodigoCaso = false): string {
+    if (!tieneCodigoCaso) {
+      return 'Primera atención pendiente';
+    }
+
+    const estado = (estadoCaso || '').trim().toLocaleLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ');
+    switch (estado) {
+      case 'abierto activo':
+        return 'Abierta activa';
+      case 'abierto en transicion':
+        return 'Abierta en transición';
+      case 'cerrado':
+        return 'Cerrada';
+      default:
+        return estadoCaso || 'Estado no disponible';
+    }
   }
 
   private obtenerPersonaAtiende(caso: any): string {
@@ -1827,9 +1852,11 @@ export class RegistroAtencionComponent implements OnInit, AfterViewInit {
 
         return {
           idAtencion: this.atencionId || 0,
-          archivoConsentimientoNombre: this.consentimientoAcuerdos?.name,
-          archivoConsentimientoTipo: this.consentimientoAcuerdos?.type,
-          archivoConsentimientoContenido: this.consentimientoAcuerdos
+          archivoConsentimientoNombre: logroAcuerdo === true || logroAcuerdo === 'SI'
+            ? this.consentimientoAcuerdos?.name : undefined,
+          archivoConsentimientoTipo: logroAcuerdo === true || logroAcuerdo === 'SI'
+            ? this.consentimientoAcuerdos?.type : undefined,
+          archivoConsentimientoContenido: (logroAcuerdo === true || logroAcuerdo === 'SI') && this.consentimientoAcuerdos
             ? await this.solicitudService.convertirArchivoABase64(this.consentimientoAcuerdos) : undefined,
           logroAcuerdo: logroAcuerdo === true || logroAcuerdo === 'SI',
           rutas: rutasMapped,

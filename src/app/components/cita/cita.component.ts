@@ -50,7 +50,7 @@ export class CitaComponent implements OnInit, AfterViewInit {
 
   formatOnlyDate = formatOnlyDate;
 
-  displayedColumns: string[] = ['expand', 'id', 'nombre', 'documento', 'fechaCita', 'estadoCita', 'tipoAtencion', 'profesional', 'tipoSolicitud', 'acciones'];
+  displayedColumns: string[] = ['expand', 'id', 'nombre', 'documento', 'fechaCita', 'estadoCita', 'tipoAtencion', 'profesional', 'casoAsociado', 'acciones'];
   dataSource = new MatTableDataSource<CitaDto>([]);
   expandedElement: CitaDto | null = null;
   totalElementos = 0;
@@ -65,7 +65,7 @@ export class CitaComponent implements OnInit, AfterViewInit {
     documento: '',
     fecha: '',
     profesional: '',
-    tipoSolicitud: '',
+    casoAsociado: '',
     estadoCita: '',
   };
 
@@ -116,7 +116,7 @@ export class CitaComponent implements OnInit, AfterViewInit {
         && `${data.tipoDocumento || ''} ${data.documento || ''}`.toLowerCase().includes(f.documento)
         && this.fechaHoraCita(data.fechaCita).toLowerCase().includes(f.fecha)
         && (data.profesional || '').toLowerCase().includes(f.profesional)
-        && (data.tipoSolicitud || '').toLowerCase().includes(f.tipoSolicitud)
+        && (data.codigoCaso || (data.casoId != null ? String(data.casoId) : 'Sin caso')).toLowerCase().includes(f.casoAsociado)
         && (this.nombreEstadoCita(data) || '').toLowerCase().includes(f.estadoCita);
     };
   }

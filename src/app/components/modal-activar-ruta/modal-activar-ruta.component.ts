@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { ordenarOpciones } from '../../core/catalogos/ordenar-opciones';
 
 export interface MaestroDto {
   id: number;
@@ -53,7 +54,7 @@ export class ModalActivarRutaComponent implements OnInit {
   private cargarTiposRutaActivacion(): void {
     this.http.get<MaestroDto[]>(`${this.maestrosUrl}/tipos-ruta-activacion`).subscribe({
       next: (lista) => {
-        this.tiposRutaActivacion = lista;
+        this.tiposRutaActivacion = ordenarOpciones(lista, opcion => opcion.nombre);
       },
       error: () => {
         this.tiposRutaActivacion = [];
@@ -64,7 +65,7 @@ export class ModalActivarRutaComponent implements OnInit {
   private cargarRutasActivacion(): void {
     this.http.get<MaestroDto[]>(`${this.maestrosUrl}/rutas-activacion`).subscribe({
       next: (lista) => {
-        this.rutasActivacion = lista;
+        this.rutasActivacion = ordenarOpciones(lista, opcion => opcion.nombre);
       },
       error: () => {
         this.rutasActivacion = [];

@@ -27,7 +27,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 16px;
-      align-items: center;
+      align-items: flex-start;
       width: 100%;
 
       .field-subtipo {
@@ -53,33 +53,5 @@
     color: white;
     height: 36px;
     border-radius: 6px;
-  }
-}
-
-::ng-deep .mat-mdc-dialog-container {
-  .mat-mdc-form-field {
-    width: 100%; 
-
-    .mat-mdc-text-field-wrapper {
-      height: 48px;
-
-      .mat-mdc-form-field-flex {
-        height: 48px;
-        align-items: center;
-      }
-    }
-
-    .mat-mdc-form-field-infix {
-      padding: 8px 0;
-      min-height: 48px;
-    }
-
-    .mat-mdc-floating-label {
-      top: 24px;
-    }
-
-    .mat-mdc-form-field-subscript-wrapper {
-      display: none;
-    }
   }
 }

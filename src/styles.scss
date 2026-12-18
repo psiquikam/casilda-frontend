@@ -215,6 +215,56 @@ body {
   border-radius: var(--radius-md) !important;
 }
 
+.mat-mdc-dialog-container .mat-mdc-form-field {
+  width: 100%;
+
+  .mat-mdc-text-field-wrapper,
+  .mat-mdc-form-field-flex {
+    height: auto !important;
+    min-height: 56px !important;
+  }
+
+  .mat-mdc-form-field-flex {
+    align-items: center !important;
+  }
+
+  .mat-mdc-form-field-infix {
+    min-height: 56px !important;
+    padding: 16px 0 8px !important;
+    display: flex;
+    align-items: center;
+  }
+
+  .mat-mdc-text-field-wrapper .mat-mdc-floating-label {
+    top: 28px !important;
+  }
+
+  .mat-mdc-text-field-wrapper.mat-mdc-form-field-can-float.mat-form-field-should-float .mat-mdc-floating-label {
+    transform: translateY(-24px) scale(0.75) !important;
+  }
+}
+
+.mat-mdc-dialog-container .mat-mdc-form-field:has(textarea) {
+  .mat-mdc-text-field-wrapper,
+  .mat-mdc-form-field-flex {
+    min-height: 144px !important;
+    height: auto !important;
+    align-items: flex-start !important;
+  }
+
+  .mat-mdc-form-field-infix {
+    min-height: 128px !important;
+    align-items: stretch !important;
+    padding: 20px 0 12px !important;
+  }
+
+  textarea {
+    min-height: 96px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+}
+
 /* ==========================================================================
    Insignia circular de ayuda y Tooltip oscuro estilo Casilda
    ========================================================================== */

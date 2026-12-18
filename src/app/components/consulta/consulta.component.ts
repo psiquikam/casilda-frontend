@@ -23,6 +23,7 @@ import { FiltroColumnaDirective } from '../../core/a11y/filtro-columna.directive
 import { NotificacionService } from '../../core/a11y/notificacion.service';
 import { MaestroDto } from '../../services/listas.service';
 import { AuthService } from '../../services/auth.service';
+import { ordenarOpciones } from '../../core/catalogos/ordenar-opciones';
 
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -104,7 +105,7 @@ export class ConsultaComponent implements OnInit, AfterViewInit {
   private cargarCatalogosReparto(): void {
     this.solicitudService.listarTiposAsignacion().subscribe({
       next: (tipos) => {
-        this.tiposReparto = tipos;
+        this.tiposReparto = ordenarOpciones(tipos, tipo => tipo.nombre);
         if (tipos.length === 0) {
           this.notificacion.error('No hay tipos de reparto disponibles. Solicite la configuración del catálogo.');
         }
@@ -117,7 +118,10 @@ export class ConsultaComponent implements OnInit, AfterViewInit {
 
     this.solicitudService.listarGruposProfesionales().subscribe({
       next: (grupos) => {
-        this.gruposProfesionales = grupos.filter((grupo) => grupo.activo !== false);
+        this.gruposProfesionales = ordenarOpciones(
+          grupos.filter((grupo) => grupo.activo !== false),
+          grupo => grupo.nombre
+        );
         if (this.gruposProfesionales.length === 0) {
           this.notificacion.error('No hay profesionales o duplas disponibles para repartir solicitudes.');
         }

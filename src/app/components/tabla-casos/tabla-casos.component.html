@@ -52,9 +52,9 @@
               [class.estado-etapa--seguimiento]="element.tieneCodigoCaso"
               [class.estado-etapa--pendiente]="!element.tieneCodigoCaso">
               <mat-icon aria-hidden="true">
-                {{element.tieneCodigoCaso ? 'task_alt' : 'pending_actions'}}
+                {{element.tieneCodigoCaso ? (element.estadoAtencion === 'Cerrada' ? 'check_circle' : 'task_alt') : 'pending_actions'}}
               </mat-icon>
-              {{element.tieneCodigoCaso ? 'En seguimiento' : 'Primera atención pendiente'}}
+              {{element.estadoAtencion}}
             </span>
           </td>
         </ng-container>
@@ -93,8 +93,8 @@
         <ng-container matColumnDef="fecha">
           <th mat-header-cell scope="col" *matHeaderCellDef>
             <div class="header-inline-container">
-              <span class="column-title">Fecha</span>
-              <div class="search-box-slim"><input appFiltroColumna="fecha" (input)="applyFilter('fecha', $event)"
+              <span class="column-title">Fecha de creación</span>
+              <div class="search-box-slim"><input appFiltroColumna="fecha de creación" (input)="applyFilter('fecha', $event)"
               placeholder="dd/MM/yyyy"></div>
             </div>
           </th>

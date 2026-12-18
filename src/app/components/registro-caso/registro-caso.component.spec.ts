@@ -64,12 +64,20 @@ describe('RegistroCasoComponent', () => {
   });
 
   it('envía el consentimiento de acuerdos solo en la pestaña Acuerdos', async () => {
+    component.casoForm.get('logroAcuerdo')?.setValue('SI');
     component.consentimientoAcuerdos = new File(['pdf'], 'acuerdos.pdf', { type: 'application/pdf' });
-    spyOn(component['solicitudService'], 'convertirArchivoABase64').and.resolveTo('cGRm');
+    const convertirArchivo = spyOn(component['solicitudService'], 'convertirArchivoABase64').and.resolveTo('cGRm');
     const acuerdos = await component['construirRegistroAtencionRequest'](7);
     const compromisos = await component['construirRegistroAtencionRequest'](8);
     expect(acuerdos.archivoConsentimientoContenido).toBe('cGRm');
     expect(compromisos.archivoConsentimientoContenido).toBeUndefined();
+
+    component.casoForm.get('logroAcuerdo')?.setValue('NO');
+    expect(component.consentimientoAcuerdos).toBeNull();
+    const sinAcuerdo = await component['construirRegistroAtencionRequest'](7);
+    expect(sinAcuerdo.logroAcuerdo).toBeFalse();
+    expect(sinAcuerdo.archivoConsentimientoContenido).toBeUndefined();
+    expect(convertirArchivo).toHaveBeenCalledTimes(1);
   });
 
   it('no envía una lista vacía de discapacidades ni conserva la de otra persona', async () => {

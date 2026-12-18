@@ -8,7 +8,7 @@ import { of, throwError } from 'rxjs';
 
 import { RegistroAtencionComponent } from './registro-atencion.component';
 import { TablaCasosComponent } from '../tabla-casos/tabla-casos.component';
-import { CitaDto } from '../../services/solicitud.service';
+import { CasoDto, CitaDto } from '../../services/solicitud.service';
 
 describe('RegistroAtencionComponent', () => {
   let component: RegistroAtencionComponent;
@@ -70,12 +70,45 @@ describe('RegistroAtencionComponent', () => {
 
   it('envía el consentimiento de acuerdos únicamente al guardar Acuerdos', async () => {
     component.iniciarAtencion({ casoId: 1, citaId: 2 });
+    component.atencionForm.get('logroAcuerdo')?.setValue('SI');
     component.consentimientoAcuerdos = new File(['pdf'], 'acuerdos.pdf', { type: 'application/pdf' });
-    spyOn(component['solicitudService'], 'convertirArchivoABase64').and.resolveTo('cGRm');
+    const convertirArchivo = spyOn(component['solicitudService'], 'convertirArchivoABase64').and.resolveTo('cGRm');
     const seguimiento = await component['construirRegistroAtencionRequest'](1);
     const acuerdos = await component['construirRegistroAtencionRequest'](4);
     expect(seguimiento.archivoConsentimientoContenido).toBeUndefined();
     expect(acuerdos.archivoConsentimientoContenido).toBe('cGRm');
+
+    component.atencionForm.get('logroAcuerdo')?.setValue('NO');
+    expect(component.consentimientoAcuerdos).toBeNull();
+    const sinAcuerdo = await component['construirRegistroAtencionRequest'](4);
+    expect(sinAcuerdo.logroAcuerdo).toBeFalse();
+    expect(sinAcuerdo.archivoConsentimientoContenido).toBeUndefined();
+    expect(convertirArchivo).toHaveBeenCalledTimes(1);
+  });
+
+  it('muestra y filtra la fecha de creación disponible y conserva el estado del caso', () => {
+    const fila = component['mapearCasoATabla']({
+      id: 10,
+      codigo: 'CAS-10',
+      nombreSolicitante: 'Persona de prueba',
+      documento: '123',
+      tipoSolicitud: 'Indirecta',
+      unidadAdministrativa: '',
+      profesional: '',
+      tipoAsignacion: '',
+      fechaCaso: '2026-03-10 12:00',
+      estadoCaso: 'Abierto en transición'
+    } as CasoDto);
+
+    expect(fila.fecha).toBe('10/03/2026');
+    expect(fila.estadoAtencion).toBe('Abierta en transición');
+    component.dataSource.data = [fila];
+    component.filterValues.fecha = '10/03/2026';
+    component.dataSource.filter = JSON.stringify(component.filterValues);
+    expect(component.dataSource.filteredData).toEqual([fila]);
+    component.filterValues.fecha = '11/03/2026';
+    component.dataSource.filter = JSON.stringify(component.filterValues);
+    expect(component.dataSource.filteredData).toEqual([]);
   });
 
   it('recupera la atención existente por cita sin guardar de nuevo', () => {

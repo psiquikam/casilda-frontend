@@ -16,7 +16,7 @@
 
       <div class="form-grid">
         <mat-form-field appearance="outline">
-          <mat-label>Tipo de reparto</mat-label>
+          <mat-label>Tipo de asignación</mat-label>
           <mat-select formControlName="idTipoAsignacion" placeholder="Seleccione un tipo">
             @for (tipo of tiposAsignacion; track tipo.id) {
               <mat-option [value]="tipo.id">{{ tipo.nombre }}</mat-option>

@@ -284,7 +284,7 @@
                       <div class="section-header-inline">
                         <div class="section-title">
                           <mat-icon aria-hidden="true" color="primary">assignment</mat-icon>
-                          <span>Rutas internas</span>
+                          <span>Activación de ruta interna acordada</span>
                         </div>
                       </div>
                       <div class="vbg-options">
@@ -306,7 +306,7 @@
                       <div class="section-header-inline">
                         <div class="section-title">
                           <mat-icon aria-hidden="true" color="primary">assignment</mat-icon>
-                          <span>Rutas externas</span>
+                          <span>Activación de ruta externa acordada</span>
                         </div>
                       </div>
                       <div class="vbg-options">
@@ -374,6 +374,8 @@
                         }
                       </div>
                     </div>
+                    <app-consentimiento-acuerdos [atencionId]="atencionId"
+                      [(archivo)]="consentimientoAcuerdos"></app-consentimiento-acuerdos>
                   } @else {
                     <div class="empty-state-container">
                       <mat-icon aria-hidden="true" color="disabled">handshake</mat-icon>
@@ -381,8 +383,6 @@
                     </div>
                   }
                   <app-remitir-linea-alma [datos]="datosRemisionLineaAlma" />
-                  <app-consentimiento-acuerdos [atencionId]="atencionId"
-                    [(archivo)]="consentimientoAcuerdos"></app-consentimiento-acuerdos>
                 </div>
               </mat-tab>
               <!-- VBG-07-12: «Otros casos y medidas de protección» se retira de la UI.

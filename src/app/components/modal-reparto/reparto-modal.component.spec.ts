@@ -60,15 +60,15 @@ describe('RepartoModalComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('carga los catálogos reales y muestra los grupos activos', () => {
-    expect(component.tiposAsignacion.map(tipo => tipo.nombre)).toEqual([
-      'Prioritaria',
-      'Ordinaria',
-      'Seguimiento'
+  it('carga los catálogos en orden alfabético y muestra los grupos activos', () => {
+    expect(component.tiposAsignacion).toEqual([
+      { id: 2, nombre: 'Ordinaria' },
+      { id: 1, nombre: 'Prioritaria' },
+      { id: 3, nombre: 'Seguimiento' }
     ]);
-    expect(component.tiposServicio.map(tipo => tipo.nombre)).toEqual([
-      'Psicología',
-      'Asesoría Jurídica'
+    expect(component.tiposServicio).toEqual([
+      { id: 2, nombre: 'Asesoría Jurídica' },
+      { id: 1, nombre: 'Psicología' }
     ]);
     expect(component.gruposProfesionalesDisponibles).toEqual([
       { id: 7, nombre: 'Psicología 1', activo: true }
