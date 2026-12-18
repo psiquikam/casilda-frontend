@@ -8,10 +8,12 @@
       </p>
     </div>
     <div class="bandeja__acciones">
+      @if (pantallas.indicadores) {
       <a class="boton boton--secundario" routerLink="/seguridad/indicadores">
         <mat-icon aria-hidden="true">bar_chart</mat-icon>
         Tablero de indicadores
       </a>
+      }
       <a class="boton boton--primario" routerLink="/seguridad/reportar">
         <mat-icon aria-hidden="true">add</mat-icon>
         Registrar novedad
@@ -63,6 +65,7 @@
       <ng-container *ngTemplateOutlet="tablaRegistrosTemplate"></ng-container>
     </mat-tab>
 
+    @if (pantallas.ordenes) {
     <!-- TAB 3: ÓRDENES DE ACOMPAÑAMIENTO -->
     <mat-tab>
       <ng-template mat-tab-label>
@@ -138,7 +141,9 @@
         <tr mat-row *matRowDef="let row; columns: columnasOrdenes"></tr>
       </table>
     </mat-tab>
+    }
 
+    @if (pantallas.camaras) {
     <!-- TAB 4: CÁMARAS Y EVIDENCIAS -->
     <mat-tab>
       <ng-template mat-tab-label>
@@ -198,6 +203,7 @@
         <tr mat-row *matRowDef="let row; columns: columnasEvidencias"></tr>
       </table>
     </mat-tab>
+    }
 
     <!-- TAB 5: REMISIONES -->
     <mat-tab>
@@ -445,15 +451,19 @@
         </button>
       }
 
+      @if (pantallas.ordenes) {
       <button mat-menu-item (click)="abrirModalNuevaOrden(reg)">
         <mat-icon color="primary" aria-hidden="true">transfer_within_a_station</mat-icon>
         <span>Emitir orden de acompañamiento</span>
       </button>
+      }
 
+      @if (pantallas.camaras) {
       <button mat-menu-item (click)="abrirModalSolicitudCamara(reg)">
         <mat-icon aria-hidden="true">videocam</mat-icon>
         <span>Solicitar grabación de cámara</span>
       </button>
+      }
 
       <button mat-menu-item (click)="abrirModalRemision(reg)">
         <mat-icon aria-hidden="true">send</mat-icon>

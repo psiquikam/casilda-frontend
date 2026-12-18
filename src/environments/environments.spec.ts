@@ -10,6 +10,8 @@ describe('Entornos desplegables', () => {
     expect(produccion.datosDemostracion).toBeFalse();
     expect(produccion.features.assignmentsPrototype).toBeTrue();
     expect(Object.values(produccion.seguridadPyB.mocks).some(Boolean)).toBeFalse();
+    // Sin servicio en el backend: no se ofrecen en producción.
+    expect(Object.values(produccion.seguridadPyB.pantallas).some(Boolean)).toBeFalse();
     // `extensiones` va encendida desde el 2026-12-14 (F1-13): el backend ya admite esos campos y servicios.
     expect(produccion.lineaAlma.extensiones).toBeTrue();
     // Fase 3 (2026-12-14): Backend confirmó las nueve banderas con pruebas en verde. Una bandera nueva obliga a

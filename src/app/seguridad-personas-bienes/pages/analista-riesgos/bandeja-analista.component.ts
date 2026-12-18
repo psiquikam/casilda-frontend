@@ -40,6 +40,7 @@ import {
 import { SolicitudesAcompanamientoSpybComponent } from '../../components/solicitudes-acompanamiento-spyb.component';
 import { SpybSolicitudesAcompanamientoStore } from '../../services/spyb-solicitudes-acompanamiento.store';
 import { SpybAvisoDemoComponent } from '../../shared/spyb-aviso-demo.component';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-bandeja-analista',
@@ -130,18 +131,21 @@ export class BandejaAnalistaComponent implements OnInit {
     this.cargarDatosPestana(pestana);
   }
 
+  protected readonly pantallas = environment.seguridadPyB.pantallas;
+
   alCambiarPestana(indice: number): void {
-    const mapa: Record<number, string> = {
-      0: 'NUEVOS',
-      1: 'REVISION',
-      2: 'PENDIENTE_VINCULACION',
-      3: 'ACOMPANAMIENTOS',
-      4: 'CAMARAS',
-      5: 'REMISIONES',
-      6: 'UAD',
-      7: 'SOLICITUDES',
-      8: 'TODOS'
-    };
+    // El orden sigue al de la plantilla; las pestañas sin servicio no se pintan.
+    const mapa = [
+      'NUEVOS',
+      'REVISION',
+      'PENDIENTE_VINCULACION',
+      ...(this.pantallas.ordenes ? ['ACOMPANAMIENTOS'] : []),
+      ...(this.pantallas.camaras ? ['CAMARAS'] : []),
+      'REMISIONES',
+      'UAD',
+      'SOLICITUDES',
+      'TODOS'
+    ];
     this.pestanaActiva = mapa[indice] || 'NUEVOS';
     this.cargarDatosPestana(this.pestanaActiva);
   }

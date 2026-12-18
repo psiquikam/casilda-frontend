@@ -93,6 +93,8 @@ export const environment = {
     }
   },
   seguridadPyB: {
+    /** Pantallas que se ofrecen. En producción se ocultan las que Backend aún no implementa. */
+    pantallas: { medidas: false, ordenes: false, camaras: false, indicadores: false },
     mocks: {
       catalogos: false,
       registros: false,
